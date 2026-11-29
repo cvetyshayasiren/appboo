@@ -914,5 +914,27 @@
       "screenshots/screenshot-1.webp",
       "screenshots/screenshot-2.webp"
     ]
+  },
+  {
+    "id": "text-diff",
+    "added": "2026-11-29T11:33:41+03:00",
+    "title": "Text Diff",
+    "description": "Сравнивайте два текста с подсветкой добавлений и удалений, несколькими режимами просмотра и локальной историей.",
+    "info": "Локальный инструмент сравнения текстов. Все вычисления и история выполняются в браузере.",
+    "icon": "icon.svg",
+    "color": "#5368D8",
+    "ai": "ChatGPT",
+    "platform": "both",
+    "tags": [
+      "tool",
+      "text",
+      "diff",
+      "utility"
+    ],
+    "languages": [
+      "ru",
+      "en"
+    ],
+    "screenshots": []
   }
 ]
