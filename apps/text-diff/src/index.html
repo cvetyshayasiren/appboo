@@ -84,12 +84,15 @@ function updateCounts(){for(const [el,id] of [[left,'leftCount'],[right,'rightCo
 function setAccent(hex){
   const root=document.documentElement;
   const rgb=parseInt(hex.slice(1),16),r=rgb>>16,g=(rgb>>8)&255,b=rgb&255;
-  const [h,s,l]=(()=>{const v=colorsys.rgb_to_hls(r/255,g/255,b/255);return [v[0]*360,v[2]*100,v[1]*100]})();
+  const max=Math.max(r,g,b)/255,min=Math.min(r,g,b)/255,delta=max-min;
+  let h=0,s=0;const l=(max+min)/2;
+  if(delta){s=delta/(1-Math.abs(2*l-1));switch(max){case r/255:h=((g-b)/255/delta)%6;break;case g/255:h=(b-r)/255/delta+2;break;default:h=(r-g)/255/delta+4}h=(h*60+360)%360}
+  const light=l*100; s=s*100;
   const dark=root.dataset.theme==='dark';
   const hue=Math.round(h);
   const sat=Math.max(22,Math.min(58,s));
   const surface=(lightness, saturation=sat)=>`hsl(${hue} ${Math.round(saturation)}% ${lightness}%)`;
-  const accent=dark?`hsl(${hue} ${Math.max(28,Math.round(s))}% ${Math.max(66,Math.min(80,Math.round(l+28)))}%)`:hex;
+  const accent=dark?`hsl(${hue} ${Math.max(28,Math.round(s))}% ${Math.max(66,Math.min(80,Math.round(light+28)))}%)`:hex;
   const accentInk=dark?'#172019':'#ffffff';
   const vars=dark
     ? {'--bg':surface(9,Math.min(32,sat)),'--surface':surface(14,Math.min(30,sat)),'--surface-2':surface(19,Math.min(32,sat)),'--surface-3':surface(24,Math.min(34,sat)),'--line':surface(29,Math.min(28,sat)),'--text':'#edf2ee','--muted':'#a7b3aa','--accent':accent,'--accent-ink':accentInk,'--accent-soft':surface(27,Math.min(42,sat)),'--shadow':'0 12px 32px rgba(0,0,0,.22)'}
