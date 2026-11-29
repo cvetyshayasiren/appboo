@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- четыре плитки пиксельной панели -->
+  <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.2"/>
+  <rect x="13" y="3.5" width="7.5" height="7.5" rx="1.2"/>
+  <rect x="3.5" y="13" width="7.5" height="7.5" rx="1.2"/>
+  <rect x="13" y="13" width="7.5" height="7.5" rx="1.2"/>
+  <!-- солнце в плитке -->
+  <circle cx="16.75" cy="7.25" r="1.8"/>
+  <!-- волна в плитке -->
+  <path d="M5.3 18.3c.9-1.1 1.8-1.1 2.7 0s1.8 1.1 2.7 0"/>
+</svg>
