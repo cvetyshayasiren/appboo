@@ -1,0 +1,4293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <!-- Адаптивный вьюпорт без горизонтального скролла -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta charset="UTF-8">
+  <title>Калейдоскоп</title>
+  <!-- Подключение Tailwind CSS и шрифта Inter -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #0f1912;
+      --bg-surface: #17261c;
+      --bg-surface-2: #203427;
+      --bg-surface-3: #2a4333;
+      --text-main: #e8f5ec;
+      --text-muted: #9eb8a7;
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.18);
+      --accent-text: #06281b;
+      --border-soft: rgba(232, 245, 236, 0.12);
+      --glass-ring: rgba(52, 211, 153, 0.45);
+      --dock-bottom: 100px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    .app-shell {
+      width: 100vw;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .main-stage {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* На широких экранах: калейдоскоп всегда слева, все вкладки и панель управления — справа */
+    @media (min-width: 900px) {
+      .main-stage {
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: center;
+        gap: 20px;
+        padding: 14px 18px;
+      }
+    }
+
+    .scope-zone {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px 12px 6px;
+      position: relative;
+    }
+
+    @media (min-width: 900px) {
+      .scope-zone {
+        width: auto;
+        height: 100%;
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 12px 8px;
+        justify-content: center;
+      }
+    }
+
+    /* Правая колонка: на мобильных «прозрачна» для детей, на широких экранах — боковая панель */
+    .side-column {
+      display: contents;
+    }
+
+    @media (min-width: 900px) {
+      .side-column {
+        display: flex;
+        flex-direction: column;
+        width: 400px;
+        max-width: 44vw;
+        flex: 0 0 400px;
+        min-height: 0;
+        overflow: hidden;
+        gap: 10px;
+      }
+    }
+
+    .scope-frame {
+      position: relative;
+      border-radius: 9999px;
+      overflow: hidden;
+      touch-action: none;
+      box-shadow:
+        0 0 0 3px var(--glass-ring),
+        0 18px 45px rgba(0, 0, 0, 0.45),
+        inset 0 0 26px rgba(0, 0, 0, 0.35);
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.07), rgba(0,0,0,0.65));
+      flex-shrink: 0;
+    }
+
+    .scope-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Эффекты поверх стекла калейдоскопа */
+    .glass-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .glass-fx-glare {
+      background:
+        linear-gradient(125deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 24%, transparent 46%),
+        radial-gradient(circle at 76% 78%, rgba(255, 255, 255, 0.14), transparent 36%);
+    }
+
+    .glass-fx-prism {
+      background:
+        conic-gradient(from 120deg at 50% 50%, rgba(255,255,255,0.12), rgba(120,255,220,0.09), rgba(255,255,255,0.03), rgba(180,220,255,0.1), rgba(255,255,255,0.12)),
+        linear-gradient(155deg, rgba(255,255,255,0.22) 0%, transparent 40%);
+      box-shadow: inset 0 0 36px rgba(255, 255, 255, 0.16);
+    }
+
+    .glass-fx-frosted {
+      backdrop-filter: blur(1.2px) contrast(1.04);
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.2), transparent 55%),
+        radial-gradient(circle at 50% 50%, transparent 62%, rgba(255, 255, 255, 0.18) 100%);
+    }
+
+    /* Закреплённый блок панели иконок */
+    .icon-strip-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: var(--dock-bottom);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 12px;
+      pointer-events: none;
+      transition: bottom 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    /* Карточка настроек режима: выезжает вниз по всей ширине зоны калейдоскопа */
+    .mode-card {
+      position: absolute;
+      top: 48px;
+      left: 12px;
+      right: 12px;
+      z-index: 30;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      transition: max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .mode-card.open {
+      max-height: 380px;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mode-card-inner {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mc-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mc-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .mc-value {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .mc-row input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      height: 22px;
+      margin: 0;
+    }
+
+    .mc-hint {
+      font-size: 10px;
+      line-height: 1.45;
+      color: var(--text-muted);
+      margin-top: -4px;
+    }
+
+    .mc-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mc-heading {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* Свотчи выбора фона внутри круга */
+    .bg-swatch {
+      width: 26px;
+      height: 26px;
+      min-width: 26px;
+      border-radius: 9999px;
+      border: 2px solid var(--border-soft);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .bg-swatch.selected {
+      border-color: var(--accent);
+      transform: scale(1.08);
+    }
+
+    /* Ячейки набора цветов для режима «Переход цвета»: пикер + кнопка удаления */
+    .bgflow-cell {
+      position: relative;
+    }
+
+    .bgflow-cell input[type="color"] {
+      display: block;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 2px solid var(--border-soft);
+      border-radius: 9999px;
+      background: transparent;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .bgflow-cell input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .bgflow-cell input[type="color"]::-webkit-color-swatch {
+      border: none;
+      border-radius: 9999px;
+    }
+
+    .bgflow-remove {
+      position: absolute;
+      top: -5px;
+      right: -6px;
+      width: 17px;
+      height: 17px;
+      min-width: 17px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-soft);
+      background-color: var(--bg-surface-3);
+      color: var(--text-muted);
+      font-size: 10px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .bgflow-add {
+      width: 30px;
+      height: 30px;
+      min-width: 30px;
+      border-radius: 9999px;
+      border: 2px dashed var(--border-soft);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .icon-strip-scroll {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      max-width: min(100%, 460px);
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      -webkit-overflow-scrolling: touch;
+      padding: 5px 8px;
+      border-radius: 9999px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .icon-strip-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .icon-only-btn {
+      width: 40px;
+      height: 40px;
+      min-width: 40px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-surface-2);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .icon-only-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .icon-only-btn.active {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    .icon-only-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Кнопка Play/Stop чуть больше соседних */
+    .icon-play-btn {
+      width: 47px;
+      height: 47px;
+      min-width: 47px;
+    }
+
+    /* HUD режима плеера: нотка выбора трека и чип с названием трека */
+    .player-hud {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100% - 20px);
+      z-index: 6;
+    }
+
+    .player-note-btn {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .player-note-btn:active {
+      transform: scale(0.94);
+    }
+
+    .player-note-btn.loaded,
+    .player-note-btn.active {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
+    .track-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 62%;
+      padding: 5px 6px 5px 11px;
+      border-radius: 9999px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .track-chip-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .track-exit {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      border-radius: 9999px;
+      border: none;
+      background-color: var(--bg-surface-2);
+      color: var(--text-muted);
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hidden-file-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Кольцо прогресса музыки вокруг рамки калейдоскопа */
+    .scope-stage {
+      position: relative;
+    }
+
+    .progress-ring {
+      position: absolute;
+      inset: -20px;
+      width: calc(100% + 40px);
+      height: calc(100% + 40px);
+      pointer-events: none;
+      touch-action: none;
+      z-index: 5;
+    }
+
+    .pr-track {
+      fill: none;
+      stroke: rgba(232, 245, 236, 0.16);
+      stroke-width: 1.2;
+    }
+
+    #prArc {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.2;
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+      transform-box: view-box;
+    }
+
+    #prGrab {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 7;
+      pointer-events: stroke;
+      cursor: grab;
+    }
+
+    #prHandle {
+      fill: var(--accent);
+      stroke: rgba(0, 0, 0, 0.35);
+      stroke-width: 0.45;
+    }
+
+    .mode-hud {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      z-index: 6;
+    }
+
+    @media (min-width: 900px) {
+      .icon-strip-dock {
+        position: static;
+        padding: 0;
+        pointer-events: auto;
+        justify-content: stretch;
+        flex-shrink: 0;
+      }
+      .icon-strip-scroll {
+        max-width: 100%;
+        box-shadow: none;
+        justify-content: center;
+      }
+    }
+
+    /* Полоса-ручка «Настройки трубы» во всю ширину прямо над нижними вкладками */
+    .tube-handle-bar {
+      width: 100%;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-soft);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 12;
+      transition: background-color 0.15s ease;
+    }
+
+    .tube-handle-bar:active:not(:disabled) {
+      background-color: var(--bg-surface-2);
+    }
+
+    .tube-handle-bar:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    @media (min-width: 900px) {
+      .tube-handle-bar {
+        display: none;
+      }
+    }
+
+    .chip {
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+      background-color: var(--bg-surface-2);
+      color: var(--text-main);
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .chip:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .chip.selected {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .chip:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Выдвижная панель настроек трубы поверх сцены над нижними вкладками */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      bottom: 62px;
+      background: rgba(0, 0, 0, 0.42);
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .scope-drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 62px;
+      max-height: 56dvh;
+      background-color: var(--bg-surface);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      border-top: 1px solid var(--border-soft);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+      z-index: 20;
+      transform: translateY(115%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+      padding: 12px 16px 16px;
+    }
+
+    .scope-drawer.open {
+      transform: translateY(0);
+    }
+
+    @media (min-width: 900px) {
+      .drawer-backdrop {
+        display: none;
+      }
+      .scope-drawer {
+        position: static;
+        transform: none !important;
+        max-height: none;
+        width: 100%;
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        border-radius: 20px;
+        border: 1px solid var(--border-soft);
+        box-shadow: none;
+        padding: 14px 16px;
+      }
+      #btnCloseDrawer {
+        display: none;
+      }
+    }
+
+    /* Контейнер для вкладок 2, 3 и 4 */
+    .tab-panel {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow-y: auto;
+      padding: 12px 14px 18px;
+    }
+
+    @media (min-width: 900px) {
+      .tab-panel {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 2px 2px 12px;
+      }
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 16px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+    }
+
+    /* Свотчи палитры с возможностью открыть цветовой пикер и увидеть HEX */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px;
+    }
+
+    .swatch-tile {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 12px;
+      background-color: var(--bg-surface-2);
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .swatch-tile:hover {
+      border-color: var(--accent);
+      background-color: var(--bg-surface-3);
+    }
+
+    .swatch-tile:active {
+      transform: scale(0.97);
+    }
+
+    .swatch-dot {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .swatch-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .swatch-index {
+      font-size: 10px;
+      line-height: 1.1;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .swatch-hex {
+      font-size: 11px;
+      line-height: 1.25;
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    /* Скрытый нативный input[type="color"], активируемый при нажатии на свотч */
+    .hidden-color-input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+      inset: 0;
+    }
+
+    /* Нижний закреплённый бар из 4 вкладок */
+    .bottom-nav {
+      height: 62px;
+      flex-shrink: 0;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-soft);
+      z-index: 30;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+      font-weight: 700;
+      background-color: var(--accent-soft);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Двухползунковый слайдер выбора диапазона (две риски на одном треке) */
+    .dual-range {
+      position: relative;
+      height: 30px;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .dr-track {
+      position: absolute;
+      left: 9px;
+      right: 9px;
+      top: 50%;
+      height: 6px;
+      margin-top: -3px;
+      border-radius: 9999px;
+      background-color: var(--bg-surface-3);
+    }
+
+    .dr-fill {
+      position: absolute;
+      top: 50%;
+      height: 6px;
+      margin-top: -3px;
+      border-radius: 9999px;
+      background-color: var(--accent);
+    }
+
+    .dr-input {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 30px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      pointer-events: none;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .dr-input:focus {
+      outline: none;
+    }
+
+    .dr-input::-webkit-slider-runnable-track {
+      height: 30px;
+      background: transparent;
+    }
+
+    .dr-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      pointer-events: auto;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: var(--text-main);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+      margin-top: 6px;
+    }
+
+    .dr-input::-moz-range-track {
+      height: 30px;
+      background: transparent;
+    }
+
+    .dr-input::-moz-range-thumb {
+      pointer-events: auto;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background: var(--text-main);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+    }
+
+    .dr-lo {
+      z-index: 2;
+    }
+
+    .dr-hi {
+      z-index: 3;
+    }
+
+    /* Баблы выбора фигур: миниатюра + название */
+    .shape-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px 6px 8px;
+    }
+
+    .shape-thumb {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    /* Анимация лёгкой физической тряски рамки */
+    @keyframes shakePulse {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-4px, 3px) rotate(-0.8deg); }
+      45% { transform: translate(4px, -3px) rotate(0.8deg); }
+      70% { transform: translate(-3px, -2px) rotate(-0.4deg); }
+      100% { transform: translate(0, 0) rotate(0deg); }
+    }
+
+    .shaking {
+      animation: shakePulse 0.35s ease-out;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Основная рабочая область -->
+    <main id="mainStage" class="main-stage">
+      <!-- Зона круга калейдоскопа -->
+      <section id="scopeZone" class="scope-zone">
+        <!-- HUD режима плеера: нотка выбора трека и чип с названием -->
+        <div id="playerHud" class="player-hud">
+          <button id="btnNote" class="player-note-btn" type="button" aria-label="Выбрать аудиофайл" title="Выбрать аудиофайл">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+          </button>
+          <div id="trackChip" class="track-chip hidden">
+            <span id="trackChipName" class="track-chip-name"></span>
+            <button id="btnExitPlayer" class="track-exit" type="button" aria-label="Выйти из режима плеера" title="Выйти из режима плеера">✕</button>
+          </div>
+        </div>
+        <!-- Иконка дополнительных настроек режима (справа сверху, напротив нотки) -->
+        <div id="modeHud" class="mode-hud">
+          <button id="btnModeSettings" class="player-note-btn" type="button" aria-label="Настройки режима" title="Настройки режима">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Карточка настроек режима: выезжает вниз по всей ширине, содержимое зависит от режима -->
+        <div id="modeCard" class="mode-card" aria-hidden="true">
+          <div class="mode-card-inner">
+            <div id="modeCardNormal">
+              <div class="mc-row">
+                <span id="lblModeSpeed" class="mc-label">Скорость потока</span>
+                <input id="sliderModeSpeed" type="range" min="0.2" max="8" step="0.1" value="1.2">
+                <span id="valModeSpeed" class="mc-value">1.2x</span>
+              </div>
+            </div>
+            <div id="modeCardPlayer" class="hidden">
+              <div class="mc-row">
+                <span id="lblVolume" class="mc-label">Громкость</span>
+                <input id="sliderVolume" type="range" min="0" max="100" step="1" value="90">
+                <span id="valVolume" class="mc-value">90%</span>
+              </div>
+              <div class="mc-block">
+                <div id="lblSpinMode" class="mc-heading">Режим вращения пластинки</div>
+                <div class="flex gap-1.5">
+                  <button id="btnSpinKaleido" class="chip flex-1 text-center" type="button"><span id="txtSpinKaleido">Калейдоскоп</span></button>
+                  <button id="btnSpinPapers" class="chip flex-1 text-center" type="button"><span id="txtSpinPapers">Бумажки</span></button>
+                  <button id="btnSpinNone" class="chip flex-1 text-center" type="button"><span id="txtSpinNone">Без вращения</span></button>
+                </div>
+              </div>
+              <div class="mc-row">
+                <span id="lblSpinSpeed" class="mc-label">Скорость вращения</span>
+                <input id="sliderSpinSpeed" type="range" min="0.25" max="2" step="0.05" value="1">
+                <span id="valSpinSpeed" class="mc-value">1x</span>
+              </div>
+              <div class="mc-row">
+                <span id="lblBeatThreshold" class="mc-label">Порог срабатывания</span>
+                <input id="sliderBeatThreshold" type="range" min="0.7" max="2.4" step="0.05" value="1">
+                <span id="valBeatThreshold" class="mc-value">1.00x</span>
+              </div>
+              <div id="txtBeatThresholdHint" class="mc-hint">Меньше порог — встряхиваний от музыки больше; сила рывка зависит от высоты пика</div>
+              <div class="mc-block">
+                <div id="lblNoShake" class="mc-heading">Без тряски</div>
+                <div class="flex gap-1.5">
+                  <button id="btnNoShakeOn" class="chip flex-1 text-center" type="button"><span id="txtNoShakeOn">Вкл</span></button>
+                  <button id="btnNoShakeOff" class="chip flex-1 text-center" type="button"><span id="txtNoShakeOff">Выкл</span></button>
+                </div>
+                <div id="txtNoShakeHint" class="mc-hint">Вкл — музыка не трясёт калейдоскоп; встряхивание кнопкой, датчиками и рывком пальцем работают</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <input id="audioFileInput" type="file" accept="audio/*" class="hidden-file-input" aria-hidden="true" tabindex="-1">
+
+        <div id="scopeStage" class="scope-stage">
+          <div id="scopeFrame" class="scope-frame">
+            <canvas id="scopeCanvas" class="scope-canvas"></canvas>
+            <div id="glassOverlay" class="glass-overlay glass-fx-glare"></div>
+          </div>
+          <!-- Кольцо прогресса музыки (видно только в режиме плеера, не вращается вместе с пластинкой) -->
+          <svg id="progressRing" class="progress-ring hidden" viewBox="0 0 128 128" aria-hidden="true">
+            <circle class="pr-track" cx="64" cy="64" r="61.5"></circle>
+            <circle id="prArc" cx="64" cy="64" r="61.5" stroke-dasharray="0 386"></circle>
+            <circle id="prHandle" cx="64" cy="2.5" r="1.9"></circle>
+            <circle id="prGrab" cx="64" cy="64" r="61.5"></circle>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Правая колонка: панель управления, настройки трубы и вкладки (на мобильных — «прозрачная» обёртка) -->
+      <div id="sideColumn" class="side-column">
+
+      <!-- Панель быстрого управления -->
+      <div id="iconStripDock" class="icon-strip-dock">
+        <div id="iconStripScroll" class="icon-strip-scroll" role="toolbar" aria-label="Быстрые иконки трубы">
+          <button id="btnQuickShake" class="icon-only-btn" type="button" aria-label="Встряхнуть" title="Встряхнуть">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 4c-2.5 2.5-2.5 6.5 0 9"></path>
+              <path d="M17 11c2.5 2.5 2.5 6.5 0 9"></path>
+              <rect x="8.5" y="6.5" width="7" height="11" rx="2" transform="rotate(-18 12 12)"></rect>
+              <path d="M19 4l1.5 1.5L19 7"></path>
+              <path d="M5 17l-1.5 1.5L5 20"></path>
+            </svg>
+          </button>
+          <button id="btnQuickDampen" class="icon-only-btn" type="button" aria-label="Быстро убрать инерцию" title="Быстро убрать инерцию">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"></path>
+              <path d="M9.6 4.6A2 2 0 1 1 11 8H2"></path>
+              <path d="M12.6 19.4A2 2 0 1 0 14 16H2"></path>
+            </svg>
+          </button>
+          <button id="btnQuickPlay" class="icon-only-btn icon-play-btn" type="button" aria-label="Включить автоход" title="Включить автоход">
+            <svg id="iconPlay" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+              <polygon points="8,5 19,12 8,19"></polygon>
+            </svg>
+            <svg id="iconStop" class="hidden" width="21" height="21" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+              <rect x="7" y="7" width="10" height="10" rx="2.2"></rect>
+            </svg>
+          </button>
+          <button id="btnQuickColor" class="icon-only-btn" type="button" aria-label="Плавные переходы цвета" title="Плавные переходы цвета">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.8c3.5 4.2 6.2 7.9 6.2 11.1a6.2 6.2 0 1 1-12.4 0C5.8 10.7 8.5 7 12 2.8z"></path>
+            </svg>
+          </button>
+          <button id="btnQuickReseed" class="icon-only-btn" type="button" aria-label="Пересобрать" title="Пересобрать">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="3.5" width="17" height="17" rx="4.5"></rect>
+              <circle cx="8.4" cy="8.4" r="1.3" fill="currentColor" stroke="none"></circle>
+              <circle cx="15.6" cy="8.4" r="1.3" fill="currentColor" stroke="none"></circle>
+              <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"></circle>
+              <circle cx="8.4" cy="15.6" r="1.3" fill="currentColor" stroke="none"></circle>
+              <circle cx="15.6" cy="15.6" r="1.3" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Полоса-ручка на всю ширину сразу над 4 нижними вкладками -->
+      <button id="btnToggleDrawer" class="tube-handle-bar" type="button">
+        <span class="inline-flex items-center gap-2">
+          <span style="display:inline-block;width:22px;height:4px;border-radius:9999px;background:var(--accent);"></span>
+          <span id="txtToggleDrawer">Настройки трубы</span>
+        </span>
+        <span id="txtDrawerChevron" style="color:var(--text-muted);">▲</span>
+      </button>
+
+      <!-- Затемнение под выдвижной панелью на мобильных -->
+      <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+      <!-- Выдвижная панель настроек калейдоскопа -->
+      <aside id="scopeDrawer" class="scope-drawer" aria-label="Настройки трубы">
+        <div class="flex items-center justify-between mb-2">
+          <span id="lblDrawerTitle" class="text-sm font-bold">Управление трубой</span>
+          <button id="btnCloseDrawer" class="chip py-1 px-2 text-xs" type="button">✕</button>
+        </div>
+
+        <!-- Количество зеркал -->
+        <div class="card">
+          <div class="flex items-center justify-between mb-1">
+            <span id="lblMirrors" class="text-xs font-semibold">Зеркала</span>
+            <span id="valMirrors" class="text-xs font-bold" style="color: var(--accent);">3</span>
+          </div>
+          <input id="sliderMirrors" type="range" min="3" max="24" step="1" value="3">
+          <div class="flex items-center justify-between mt-2">
+            <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+              <input id="chkEvenOnly" type="checkbox" style="accent-color: var(--accent);">
+              <span id="lblEvenOnly">Только чётные</span>
+            </label>
+            <div class="flex gap-1">
+              <button class="chip py-0.5 px-2 text-[11px] mirror-preset" data-mirrors="3" type="button">3</button>
+              <button class="chip py-0.5 px-2 text-[11px] mirror-preset" data-mirrors="6" type="button">6</button>
+              <button class="chip py-0.5 px-2 text-[11px] mirror-preset" data-mirrors="12" type="button">12</button>
+              <button class="chip py-0.5 px-2 text-[11px] mirror-preset" data-mirrors="16" type="button">16</button>
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs cursor-pointer mt-2.5">
+            <input id="chkRealistic" type="checkbox" checked style="accent-color: var(--accent);">
+            <span id="lblRealistic">Реалистичные зеркала</span>
+          </label>
+        </div>
+
+        <!-- Встряхивание: сила импульса и датчики движения -->
+        <div class="card">
+          <div class="flex items-center justify-between mb-1">
+            <span id="lblShakeTitle" class="text-xs font-bold">Встряхивание</span>
+            <span id="valShakePower" class="text-xs font-bold" style="color: var(--accent);">1.0x</span>
+          </div>
+          <input id="sliderShakePower" type="range" min="0.2" max="3" step="0.1" value="1">
+          <button id="btnSensorPerm" class="chip w-full mt-2 text-center" type="button">
+            <span id="txtSensorPerm">Датчики движения / гироскоп</span>
+          </button>
+          <div id="valSensorStatus" class="text-[11px] mt-1.5 text-center" style="color: var(--text-muted);"></div>
+        </div>
+
+        <!-- Инерция: насколько долго сохраняется движение -->
+        <div class="card">
+          <div class="flex items-center justify-between mb-1">
+            <span id="lblInertia" class="text-xs font-bold">Инерция</span>
+            <span id="valInertia" class="text-xs font-bold" style="color: var(--accent);">50%</span>
+          </div>
+          <input id="sliderInertia" type="range" min="0" max="100" step="1" value="50">
+          <div id="txtInertiaHint" class="text-[10px] mt-1" style="color: var(--text-muted);">Мин. — движение гаснет почти сразу, макс. — бумажки и пластинка крутятся очень долго</div>
+        </div>
+
+        <!-- Эффект поверх стекла внизу панели настроек трубы -->
+        <div class="card mb-0 mt-2.5">
+          <div id="lblGlassFx" class="text-xs font-bold mb-2">Эффект поверх стекла</div>
+          <div id="glassFxGrid" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+      </aside>
+
+      <!-- Вкладка 2: Бумажки -->
+      <section id="tabPapers" class="tab-panel hidden">
+        <!-- Стиль бумажек: обычные гладкие или пиксель-арт -->
+        <div class="card">
+          <div id="lblRenderStyle" class="text-xs font-bold mb-2">Стиль бумажек</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnStyleNormal" class="chip text-center" type="button">
+              <span id="txtStyleNormal">Обычные гладкие</span>
+            </button>
+            <button id="btnStylePixel" class="chip text-center" type="button">
+              <span id="txtStylePixel">Пиксель-арт</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="flex items-center justify-between mb-1">
+            <span id="lblSmoothShapes" class="text-xs font-bold">Округлые</span>
+            <button id="btnAllSmooth" class="icon-only-btn" style="width:32px;height:32px;min-width:32px;" type="button" aria-label="Все плавные" title="Все плавные">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="9" cy="10" r="4"></circle>
+                <circle cx="15.5" cy="14.5" r="3.5"></circle>
+              </svg>
+            </button>
+          </div>
+          <div id="smoothShapesGrid" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="card">
+          <div class="flex items-center justify-between mb-2">
+            <span id="lblSharpShapes" class="text-xs font-bold">Острые</span>
+            <button id="btnAllSharp" class="icon-only-btn" style="width:32px;height:32px;min-width:32px;" type="button" aria-label="Все острые" title="Все острые">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12,4 20,18 4,18"></polygon>
+                <polygon points="18,6 21,11 15,11"></polygon>
+              </svg>
+            </button>
+          </div>
+          <div id="sharpShapesGrid" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="card">
+          <div class="flex items-center justify-between mb-1">
+            <span id="lblSizeRange" class="text-xs font-bold">Диапазон размеров</span>
+            <span id="valSizeRange" class="text-xs font-semibold" style="color: var(--accent);">0.04 – 0.14</span>
+          </div>
+          <div class="dual-range" id="dualSize">
+            <div class="dr-track"></div>
+            <div class="dr-fill" id="fillSize"></div>
+            <input id="drSizeLo" class="dr-input dr-lo" type="range" min="0.015" max="0.28" step="0.005" value="0.04" aria-label="Минимальный размер">
+            <input id="drSizeHi" class="dr-input dr-hi" type="range" min="0.015" max="0.28" step="0.005" value="0.14" aria-label="Максимальный размер">
+          </div>
+          <div class="flex justify-between text-[10px] mt-0.5" style="color: var(--text-muted);">
+            <span>0.015</span>
+            <span>0.28</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="flex items-center justify-between mb-1">
+            <span id="lblPaperCount" class="text-xs font-bold">Количество</span>
+            <span id="valPaperCount" class="text-xs font-bold" style="color: var(--accent);">64</span>
+          </div>
+          <input id="sliderPaperCount" type="range" min="20" max="140" step="2" value="64">
+        </div>
+
+        <div class="card">
+          <div class="flex items-center justify-between mb-1">
+            <span id="lblOpacityRange" class="text-xs font-bold">Непрозрачность</span>
+            <span id="valOpacityRange" class="text-xs font-semibold" style="color: var(--accent);">70 – 100%</span>
+          </div>
+          <div class="dual-range" id="dualOpacity">
+            <div class="dr-track"></div>
+            <div class="dr-fill" id="fillOpacity"></div>
+            <input id="drOpacityLo" class="dr-input dr-lo" type="range" min="1" max="100" step="1" value="70" aria-label="Минимальная непрозрачность">
+            <input id="drOpacityHi" class="dr-input dr-hi" type="range" min="1" max="100" step="1" value="100" aria-label="Максимальная непрозрачность">
+          </div>
+          <div class="flex justify-between text-[10px] mt-0.5" style="color: var(--text-muted);">
+            <span>1% — еле видны</span>
+            <span>100% — полностью непрозрачны</span>
+          </div>
+        </div>
+
+        <div class="card mb-0">
+          <button id="btnReseedPapers" class="chip w-full text-center" type="button">
+            <span id="txtReseedPapers">Пересобрать</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Вкладка 3: Палитра -->
+      <section id="tabPalette" class="tab-panel hidden">
+        <!-- Количество цветов и быстрая перегенерация случайной палитры -->
+        <div class="card">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span id="lblPaletteCount" class="text-xs font-bold">Количество цветов</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btnDecPaletteCount" class="chip py-0.5 px-2.5 text-xs font-bold" type="button" aria-label="Уменьшить количество цветов">−</button>
+              <span id="valPaletteCount" class="text-xs font-bold min-w-[24px] text-center" style="color: var(--accent);">5</span>
+              <button id="btnIncPaletteCount" class="chip py-0.5 px-2.5 text-xs font-bold" type="button" aria-label="Увеличить количество цветов">+</button>
+            </div>
+          </div>
+          <input id="sliderPaletteCount" type="range" min="2" max="10" step="1" value="5">
+          <div class="flex items-center justify-between gap-2 mt-2 pt-2" style="border-top: 1px solid var(--border-soft);">
+            <span id="lblRandomAction" class="text-[11px]" style="color: var(--text-muted);">Случайный набор под выбранное число цветов</span>
+            <button id="btnRegenRandomPalette" class="chip py-1 px-2.5 text-xs inline-flex items-center gap-1.5 shrink-0" type="button">
+              <span>🎲</span>
+              <span id="txtRegenRandomPalette">Новая случайная</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Цвет-основа палитры -->
+        <div class="card">
+          <div class="flex items-center justify-between mb-2">
+            <span id="lblPaletteSource" class="text-xs font-bold">Цвет-основа палитры</span>
+            <button id="btnSyncBaseColor" class="chip py-0.5 px-2 text-[11px]" type="button">
+              <span id="txtSyncBaseColor">Взять базовый цвет</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <input id="pickerPaletteSeed" type="color" value="#34d399" class="w-10 h-9 rounded-lg border-0 bg-transparent cursor-pointer">
+            <span id="valPaletteHex" class="text-xs font-mono font-semibold">#34D399</span>
+          </div>
+        </div>
+
+        <!-- Гармония и режимы палитры -->
+        <div class="card">
+          <div id="lblPaletteSchemes" class="text-xs font-bold mb-2">Гармония и режимы палитры</div>
+          <div id="paletteModesGrid" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+
+        <!-- Интерактивные свотчи палитры с цветовыми пикерами и HEX-кодами -->
+        <div class="card">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span id="lblPalettePreview" class="text-xs font-bold">Цвета в наборе</span>
+            <span id="lblSwatchHint" class="text-[11px]" style="color: var(--text-muted);">Нажмите на цвет для пикера</span>
+          </div>
+          <div id="paletteSwatches" class="swatch-grid"></div>
+        </div>
+
+        <!-- Фон внутри круга калейдоскопа: без фона / статичный цвет / переход цвета -->
+        <div class="card mb-0">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span id="lblScopeBg" class="text-xs font-bold">Фон внутри круга</span>
+            <span id="valBgOpacity" class="text-xs font-bold" style="color: var(--accent);">40%</span>
+          </div>
+          <div class="flex gap-1.5 mb-2">
+            <button id="btnBgNone" class="chip flex-1 text-center px-1" type="button">Без фона</button>
+            <button id="btnBgStatic" class="chip flex-1 text-center px-1" type="button">Статичный</button>
+            <button id="btnBgFlow" class="chip flex-1 text-center px-1" type="button">Переход цвета</button>
+          </div>
+
+          <!-- Статичный: свотчи палитры + свой цвет -->
+          <div id="bgStaticBlock" class="hidden">
+            <div id="bgSwatches" class="flex flex-wrap gap-1.5 mb-2"></div>
+            <div class="flex items-center gap-2 mb-2">
+              <input id="pickerBgColor" type="color" value="#22c55e" class="w-9 h-8 rounded-lg border-0 bg-transparent cursor-pointer" aria-label="Свой цвет фона">
+              <span id="lblBgCustom" class="text-[11px]" style="color: var(--text-muted);">Свой цвет</span>
+            </div>
+          </div>
+
+          <!-- Переход цвета: редактируемый набор цветов + быстрые наборы -->
+          <div id="bgFlowBlock" class="hidden">
+            <div id="bgFlowCells" class="flex flex-wrap gap-2 mb-2"></div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button id="btnBgFlowFromPalette" class="chip text-center px-1.5" type="button"><span id="txtBgFlowFromPalette">От палитры</span></button>
+              <button id="btnBgFlowRandom" class="chip text-center px-1.5" type="button"><span id="txtBgFlowRandom">Случайные</span></button>
+              <button id="btnBgFlowNear" class="chip text-center px-1.5" type="button"><span id="txtBgFlowNear">Рядом с первым</span></button>
+            </div>
+          </div>
+
+          <!-- Прозрачность: одинакова для статичного фона и перехода цвета -->
+          <div id="bgOpacityBlock" class="hidden">
+            <div class="flex items-center justify-between mb-1">
+              <span id="lblBgOpacity" class="text-xs font-semibold">Непрозрачность</span>
+            </div>
+            <input id="sliderBgOpacity" type="range" min="0" max="100" step="1" value="40" aria-label="Непрозрачность фона">
+          </div>
+        </div>
+      </section>
+
+      <!-- Вкладка 4: Настройки -->
+      <section id="tabSettings" class="tab-panel hidden">
+        <div class="card">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div id="lblLang" class="text-xs font-bold mb-1.5">Язык</div>
+              <div class="flex gap-1.5">
+                <button id="btnLangRu" class="chip flex-1 text-center" type="button">RU</button>
+                <button id="btnLangEn" class="chip flex-1 text-center" type="button">EN</button>
+              </div>
+            </div>
+            <div>
+              <div id="lblTheme" class="text-xs font-bold mb-1.5">Тема</div>
+              <div class="flex gap-1">
+                <button id="btnThemeSystem" class="chip flex-1 text-center px-1.5" type="button">Авто</button>
+                <button id="btnThemeLight" class="chip flex-1 text-center px-1.5" type="button">Свет</button>
+                <button id="btnThemeDark" class="chip flex-1 text-center px-1.5" type="button">Тьма</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mb-0">
+          <div class="flex items-center justify-between mb-2">
+            <span id="lblBaseColor" class="text-xs font-bold">Базовый цвет (Material You)</span>
+            <div class="flex items-center gap-2">
+              <input id="pickerBaseColor" type="color" value="#22c55e" class="w-8 h-7 rounded border-0 bg-transparent cursor-pointer">
+              <button id="btnRandomBaseColor" class="chip py-1 px-2 text-xs" type="button">🎲</button>
+            </div>
+          </div>
+          <div id="baseColorPresets" class="flex flex-wrap gap-2"></div>
+        </div>
+      </section>
+      </div><!-- /side-column -->
+    </main>
+
+    <!-- Закреплённый нижний бар из 4 вкладок -->
+    <nav class="bottom-nav" aria-label="Навигация">
+      <button id="navTabScope" class="nav-btn active" data-tab="scope" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polygon points="12,5 18,16 6,16"></polygon>
+        </svg>
+        <span id="navTxtScope">Труба</span>
+      </button>
+      <button id="navTabPapers" class="nav-btn" data-tab="papers" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="4" width="7" height="7" rx="2"></rect>
+          <polygon points="17,4 21,11 13,11"></polygon>
+          <circle cx="8" cy="17" r="3.5"></circle>
+          <rect x="14" y="14" width="6" height="6" transform="rotate(45 17 17)"></rect>
+        </svg>
+        <span id="navTxtPapers">Бумажки</span>
+      </button>
+      <button id="navTabPalette" class="nav-btn" data-tab="palette" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 3a9 9 0 0 0 0 18c1.2 0 2-.8 2-2 0-.6-.2-1.1-.6-1.5-.4-.4-.6-.9-.6-1.5 0-1.1.9-2 2-2h2.2a4 4 0 0 0 4-4c0-4.7-4.5-8-11-8z"></path>
+          <circle cx="8" cy="11" r="1.2"></circle>
+          <circle cx="11.5" cy="8" r="1.2"></circle>
+          <circle cx="15.5" cy="9.5" r="1.2"></circle>
+        </svg>
+        <span id="navTxtPalette">Палитра</span>
+      </button>
+      <button id="navTabSettings" class="nav-btn" data-tab="settings" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span id="navTxtSettings">Настройки</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // Каталог фигур: плавные/скруглённые и острые/гранёные (по 10 в каждой группе)
+    const SMOOTH_SHAPES = ['circle', 'pill', 'petal', 'heart', 'cloud', 'ring', 'drop', 'flower', 'moon', 'squircle'];
+    const SHARP_SHAPES = ['triangle', 'diamond', 'star4', 'star5', 'star6', 'star8', 'hexagon', 'shard', 'cross', 'arrow'];
+
+    const BASE_PRESETS = ['#22c55e', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b'];
+
+    const PALETTE_MODES = ['fromBase', 'monochrome', 'analogous', 'complementary', 'triad', 'random'];
+
+    // Каноничное количество цветов для каждого режима палитры
+    const CANONICAL_PALETTE_COUNTS = {
+      complementary: 2,
+      triad: 3,
+      analogous: 3,
+      monochrome: 4,
+      fromBase: 5,
+      random: 6
+    };
+
+    const GLASS_EFFECTS = ['glare', 'prism', 'frosted', 'none'];
+
+    const MIN_PALETTE_COLORS = 2;
+    const MAX_PALETTE_COLORS = 10;
+
+    const I18N = {
+      ru: {
+        quickShake: 'Встряхнуть',
+        quickDampen: 'Быстро убрать инерцию',
+        quickPlayAuto: 'Включить автоход',
+        quickStopAuto: 'Остановить автоход',
+        quickPlayMusic: 'Включить музыку',
+        quickStopMusic: 'Остановить музыку',
+        quickColor: 'Плавные переходы цвета',
+        toggleDrawer: 'Настройки трубы',
+        drawerTitle: 'Управление трубой',
+        mirrors: 'Зеркала',
+        evenOnly: 'Только чётные',
+        realistic: 'Реалистичные зеркала',
+        speed: 'Скорость потока',
+        shakeTitle: 'Встряхивание',
+        inertiaTitle: 'Инерция',
+        inertiaHint: 'Мин. — движение гаснет почти сразу, макс. — бумажки и пластинка крутятся очень долго',
+        selectAudio: 'Выбрать аудиофайл',
+        exitPlayer: 'Выйти из режима плеера',
+        trackLoading: 'Загрузка трека…',
+        decodeError: 'Не удалось прочитать аудиофайл',
+        modeSettings: 'Настройки режима',
+        volume: 'Громкость',
+        spinMode: 'Режим вращения пластинки',
+        spinKaleido: 'Калейдоскоп',
+        spinPapers: 'Бумажки',
+        spinNone: 'Без вращения',
+        spinSpeed: 'Скорость вращения',
+        beatThreshold: 'Порог срабатывания',
+        beatThresholdHint: 'Меньше порог — встряхиваний от музыки больше; сила рывка зависит от высоты пика',
+        noShake: 'Без тряски',
+        noShakeOn: 'Вкл',
+        noShakeOff: 'Выкл',
+        noShakeHint: 'Вкл — биты музыки не дёргают рамку калейдоскопа, бумажки встряхиваются как обычно',
+        bgTitle: 'Фон внутри круга',
+        bgCustom: 'Свой цвет',
+        bgOpacity: 'Непрозрачность',
+        bgNone: 'Без фона',
+        bgStatic: 'Статичный',
+        bgFlow: 'Переход цвета',
+        bgFlowFromPalette: 'От палитры',
+        bgFlowRandom: 'Случайные',
+        bgFlowNear: 'Рядом с первым',
+        bgFlowAdd: 'Добавить цвет',
+        bgFlowRemove: 'Убрать цвет',
+        renderStyle: 'Стиль',
+        sensorPerm: 'Датчики движения / гироскоп',
+        sensorActive: 'Датчики активны',
+        smoothShapes: 'Округлые',
+        sharpShapes: 'Острые',
+        allSmooth: 'Все плавные',
+        allSharp: 'Все острые',
+        sizeRange: 'Диапазон размеров',
+        opacityRange: 'Непрозрачность',
+        paperCount: 'Количество',
+        reseedPapers: 'Пересобрать',
+        paletteCount: 'Количество цветов',
+        randomAction: 'Случайный набор под выбранное число цветов',
+        regenRandomPalette: 'Новая случайная',
+        paletteSource: 'Цвет-основа палитры',
+        syncBaseColor: 'Взять базовый цвет',
+        paletteSchemes: 'Гармония и режимы палитры',
+        palettePreview: 'Цвета в наборе',
+        swatchHint: 'Нажмите на цвет для пикера',
+        colorSlot: 'Цвет',
+        pickColorAria: 'Выбрать цвет',
+        lang: 'Язык',
+        theme: 'Тема',
+        themeSystem: 'Авто',
+        themeLight: 'Свет',
+        themeDark: 'Тьма',
+        baseColor: 'Базовый цвет (Material You)',
+        styleNormal: 'Обычные гладкие',
+        stylePixel: 'Пиксель-арт',
+        glassFx: 'Эффект поверх стекла',
+        navScope: 'Труба',
+        navPapers: 'Бумажки',
+        navPalette: 'Палитра',
+        navSettings: 'Настройки',
+        shapeNames: {
+          circle: 'Круг',
+          pill: 'Капсула',
+          petal: 'Лепесток',
+          heart: 'Сердце',
+          cloud: 'Облако',
+          ring: 'Кольцо',
+          drop: 'Капля',
+          flower: 'Цветок',
+          moon: 'Месяц',
+          squircle: 'Сквиркл',
+          triangle: 'Треугольник',
+          diamond: 'Ромб',
+          star4: '4-лучевая',
+          star5: '5-конечная',
+          star6: '6-лучевая',
+          star8: '8-лучевая',
+          hexagon: 'Шестигранник',
+          shard: 'Осколок',
+          cross: 'Крест',
+          arrow: 'Стрелка'
+        },
+        paletteNames: {
+          fromBase: 'От базового',
+          monochrome: 'Монохром',
+          analogous: 'Аналоговая',
+          complementary: 'Комплементарная',
+          triad: 'Триада',
+          random: 'Случайная'
+        },
+        glassNames: {
+          glare: 'Блики стекла',
+          prism: 'Призма',
+          frosted: 'Матовый край',
+          none: 'Без эффекта'
+        }
+      },
+      en: {
+        quickShake: 'Shake',
+        quickDampen: 'Bleed off inertia quickly',
+        quickPlayAuto: 'Start auto-drift',
+        quickStopAuto: 'Stop auto-drift',
+        quickPlayMusic: 'Play music',
+        quickStopMusic: 'Stop music',
+        quickColor: 'Smooth color shifts',
+        toggleDrawer: 'Tube settings',
+        drawerTitle: 'Tube Controls',
+        mirrors: 'Mirrors',
+        evenOnly: 'Even only',
+        realistic: 'Realistic mirrors',
+        speed: 'Drift speed',
+        shakeTitle: 'Shake',
+        inertiaTitle: 'Inertia',
+        inertiaHint: 'Min — motion dies almost instantly, max — papers and the platter keep spinning',
+        selectAudio: 'Pick an audio file',
+        exitPlayer: 'Exit player mode',
+        trackLoading: 'Loading track…',
+        decodeError: 'Could not decode the audio file',
+        modeSettings: 'Mode settings',
+        volume: 'Volume',
+        spinMode: 'Platter spin mode',
+        spinKaleido: 'Kaleidoscope',
+        spinPapers: 'Papers',
+        spinNone: 'No spin',
+        spinSpeed: 'Spin speed',
+        beatThreshold: 'Trigger threshold',
+        beatThresholdHint: 'Lower threshold — more music shakes; jerk strength depends on peak size',
+        noShake: 'No shaking',
+        noShakeOn: 'On',
+        noShakeOff: 'Off',
+        noShakeHint: 'On — beats do not jerk the kaleidoscope frame, papers keep shaking as usual',
+        bgTitle: 'Circle background',
+        bgCustom: 'Custom color',
+        bgOpacity: 'Opacity',
+        bgNone: 'No background',
+        bgStatic: 'Solid',
+        bgFlow: 'Color shift',
+        bgFlowFromPalette: 'From palette',
+        bgFlowRandom: 'Random',
+        bgFlowNear: 'Near first',
+        bgFlowAdd: 'Add color',
+        bgFlowRemove: 'Remove color',
+        renderStyle: 'Style',
+        sensorPerm: 'Motion / gyroscope sensors',
+        sensorActive: 'Sensors active',
+        smoothShapes: 'Rounded',
+        sharpShapes: 'Sharp',
+        allSmooth: 'All smooth',
+        allSharp: 'All sharp',
+        sizeRange: 'Size range',
+        opacityRange: 'Opacity',
+        paperCount: 'Count',
+        reseedPapers: 'Reseed',
+        paletteCount: 'Number of colors',
+        randomAction: 'Random set matching selected color count',
+        regenRandomPalette: 'New random',
+        paletteSource: 'Palette anchor color',
+        syncBaseColor: 'Use base color',
+        paletteSchemes: 'Palette harmony & modes',
+        palettePreview: 'Active swatches',
+        swatchHint: 'Tap a color to open picker',
+        colorSlot: 'Color',
+        pickColorAria: 'Pick color',
+        lang: 'Language',
+        theme: 'Theme',
+        themeSystem: 'Auto',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        baseColor: 'Base color (Material You)',
+        styleNormal: 'Smooth normal',
+        stylePixel: 'Pixel art',
+        glassFx: 'Glass surface effect',
+        navScope: 'Tube',
+        navPapers: 'Papers',
+        navPalette: 'Palette',
+        navSettings: 'Settings',
+        shapeNames: {
+          circle: 'Circle',
+          pill: 'Pill',
+          petal: 'Petal',
+          heart: 'Heart',
+          cloud: 'Cloud',
+          ring: 'Ring',
+          drop: 'Drop',
+          flower: 'Flower',
+          moon: 'Moon',
+          squircle: 'Squircle',
+          triangle: 'Triangle',
+          diamond: 'Diamond',
+          star4: '4-point',
+          star5: '5-point',
+          star6: '6-point',
+          star8: '8-point',
+          hexagon: 'Hexagon',
+          shard: 'Shard',
+          cross: 'Cross',
+          arrow: 'Arrow'
+        },
+        paletteNames: {
+          fromBase: 'From base',
+          monochrome: 'Monochrome',
+          analogous: 'Analogous',
+          complementary: 'Complementary',
+          triad: 'Triad',
+          random: 'Random'
+        },
+        glassNames: {
+          glare: 'Glass glare',
+          prism: 'Prism',
+          frosted: 'Frosted rim',
+          none: 'None'
+        }
+      }
+    };
+
+    // Единое состояние приложения
+    const state = {
+      activeTab: 'scope',
+      drawerOpen: false,
+      lang: 'ru',
+      themeMode: 'system', // 'system' | 'light' | 'dark'
+      baseColor: '#22c55e',
+      paletteSeed: '#22c55e',
+      paletteMode: 'random',
+      paletteCount: CANONICAL_PALETTE_COUNTS.fromBase,
+      paletteColors: [],
+      mirrors: 3,
+      evenOnly: false,
+      realisticMirrors: true, // точная диэдральная симметрия отражений, вкл. по умолчанию
+      autoMotion: false,
+      speed: 1.2,
+      shakePower: 1.0,
+      beatThreshold: 1.0,   // порог срабатывания битов: меньше — встряхиваний больше
+      noMusicShake: true,   // «без тряски»: биты музыки не дёргают рамку (бумажки встряхиваются всегда)
+      inertia: 0.5, // 0..1: 0 — движение гаснет почти мгновенно, 1 — сохраняется очень долго
+      dampBurstT: 0, // остаток времени усиленного гашения инерции (кнопка на панели)
+      colorFlow: false, // плавные переходы цвета бумажек в пределах палитры
+      scopeBgMode: 'flow',      // 'none' — без фона, 'static' — один цвет, 'flow' — переход цвета
+      scopeBgColor: '#22c55e', // цвет статичного фона внутри круга
+      scopeBgAlpha: 0.4,       // непрозрачность фона (статичного и перехода цвета)
+      scopeBgFlowColors: [],   // набор цветов перехода; по умолчанию — все цвета палитры
+      scopeBgFlowFrom: null,   // цвет-старт текущего сегмента перехода фона {r, g, b}
+      scopeBgFlowSeg: 0,       // индекс целевого цвета набора в текущем сегменте перехода
+      scopeBgFlowF: 0,         // прогресс сегмента перехода фона, 0..1
+      scopeBgFlowCurrent: null, // текущий цвет фона {r, g, b}; при выключении перехода замораживается
+      sensorsEnabled: false,
+      sensorStatusText: '',
+      selectedShapes: ['circle', 'petal', 'triangle', 'diamond', 'star6'],
+      minSize: 0.04,
+      maxSize: 0.14,
+      minOpacity: 70, // проценты: 1 — еле видны, 100 — полностью непрозрачны
+      maxOpacity: 100,
+      paperCount: 64,
+      renderStyle: 'normal', // 'normal' | 'pixel'
+      glassFx: 'glare', // 'glare' | 'prism' | 'frosted' | 'none'
+      papers: [],
+      rotorAngle: 0,
+      rotorVelocity: 0
+    };
+
+    // Режим плеера / светомузыки: калейдоскоп — виниловая пластинка
+    const NOMINAL_OMEGA = (33 + 1 / 3) * Math.PI / 30; // «33⅓ об/мин» ≈ 3.49 рад/с
+    const MIN_PLAY_RATE = 0.06; // ниже — игла почти стоит, звука нет
+    const MAX_PLAY_RATE = 4;    // ограничение слышимой скорости скретча
+    const DAMP_BURST_DURATION = 0.9; // сек усиленного гашения инерции
+
+    const player = {
+      mode: false,          // активен ли режим плеера
+      trackName: '',
+      duration: 0,
+      pos: 0,               // позиция воспроизведения, сек
+      playing: false,
+      buffer: null,
+      reverseBuffer: null,
+      ctx: null,
+      gain: null,
+      analyser: null,
+      freq: null,
+      source: null,
+      sourceDir: 0,         // 1 — вперёд, -1 — назад, 0 — тишина
+      discOmega: 0,         // угловая скорость пластинки, рад/с
+      omegaEma: 0,          // сглаженная скорость скретча для броска
+      scratching: false,    // палец крутит пластинку
+      seeking: false,       // палец тянет кольцо прогресса
+      volume: 0.9,          // громкость 0..1
+      spinMode: 'kaleido',  // 'kaleido' — крутится весь калейдоскоп, 'papers' — бумажки, 'none' — без вращения
+      baseSpeed: 1,         // множитель базовой скорости вращения пластинки
+      scopeAngle: 0,        // угол поворота всего калейдоскопа (режим «kaleido»)
+      ema: [0, 0, 0, 0, 0, 0], // скользящее среднее энергии частотных полос
+      lastBeat: [0, 0, 0, 0, 0, 0],
+      lastShake: 0          // время последнего встряхивания от любого пика (антиспам)
+    };
+
+    // Открыта ли карточка настроек режима (справа сверху вкладки трубы)
+    let modeCardOpen = false;
+
+    // Базовая угловая скорость пластинки с учётом слайдера скорости вращения
+    function baseOmega() {
+      return NOMINAL_OMEGA * player.baseSpeed;
+    }
+
+    // Частотные полосы для «встрягиваний в такт»: саб-бас, бас, низкая/верхняя середина, высокие.
+    // Каждая полоса реагирует на свои пики, сила отклика — от power и высоты пика
+    const BEAT_BANDS = [
+      { from: 1, to: 3, minGap: 0.22, power: 1.1 },    // саб-бас ~85–260 Гц
+      { from: 3, to: 7, minGap: 0.18, power: 0.95 },   // бас ~260–600 Гц
+      { from: 7, to: 16, minGap: 0.16, power: 0.7 },   // низкая середина ~0.6–1.4 кГц
+      { from: 16, to: 34, minGap: 0.14, power: 0.55 }, // середина ~1.4–3 кГц
+      { from: 34, to: 64, minGap: 0.12, power: 0.42 }, // верхняя середина ~3–5.5 кГц
+      { from: 64, to: 110, minGap: 0.12, power: 0.34 } // высокие ~5.5–9.5 кГц
+    ];
+
+    // Инерция → коэффициент затухания: 6.2 (гаснет почти мгновенно) … 0.08 (очень долго)
+    function inertiaDampRate() {
+      const i = Math.min(1, Math.max(0, state.inertia));
+      return 0.08 + (1 - i) * 6.12;
+    }
+
+    // Кнопка «быстро убрать инерцию»: ~0.9 с усиленного (но плавного) затухания
+    function dampBurstFactor() {
+      if (state.dampBurstT <= 0) return 1;
+      const u = state.dampBurstT / DAMP_BURST_DURATION;
+      return 1 + 7 * u * u;
+    }
+
+    // Вспомогательные функции работы с цветом (HEX <-> HSL)
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const full = clean.length === 3
+        ? clean.split('').map((c) => c + c).join('')
+        : clean;
+      const num = parseInt(full, 16);
+      return {
+        r: (num >> 16) & 255,
+        g: (num >> 8) & 255,
+        b: num & 255
+      };
+    }
+
+    function rgbToHex(r, g, b) {
+      const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+      return '#' + [clamp(r), clamp(g), clamp(b)]
+        .map((v) => v.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    function hexToHsl(hex) {
+      const { r: r255, g: g255, b: b255 } = hexToRgb(hex);
+      const r = r255 / 255;
+      const g = g255 / 255;
+      const b = b255 / 255;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      let h = 0;
+      let s = 0;
+      const l = (max + min) / 2;
+
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h *= 60;
+      }
+      return { h, s: s * 100, l: l * 100 };
+    }
+
+    function hslToHex(h, s, l) {
+      const hue = ((h % 360) + 360) % 360;
+      const sat = Math.max(0, Math.min(100, s)) / 100;
+      const light = Math.max(0, Math.min(100, l)) / 100;
+
+      const c = (1 - Math.abs(2 * light - 1)) * sat;
+      const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+      const m = light - c / 2;
+
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (hue < 60) { r1 = c; g1 = x; }
+      else if (hue < 120) { r1 = x; g1 = c; }
+      else if (hue < 180) { g1 = c; b1 = x; }
+      else if (hue < 240) { g1 = x; b1 = c; }
+      else if (hue < 300) { r1 = x; b1 = c; }
+      else { r1 = c; b1 = x; }
+
+      return rgbToHex((r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255);
+    }
+
+    // Применение палитры Material You на основе базового цвета и режима темы
+    function applyMaterialYouTheme() {
+      const root = document.documentElement;
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = state.themeMode === 'dark' || (state.themeMode === 'system' && prefersDark);
+      const { h, s } = hexToHsl(state.baseColor);
+      const tintedSat = Math.min(42, Math.max(14, (s || 68) * 0.48));
+      const accentHex = hslToHex(h, Math.max(62, s || 72), isDark ? 56 : 42);
+
+      if (isDark) {
+        root.style.setProperty('--bg-app', hslToHex(h, tintedSat, 7));
+        root.style.setProperty('--bg-surface', hslToHex(h, tintedSat, 12));
+        root.style.setProperty('--bg-surface-2', hslToHex(h, tintedSat, 17));
+        root.style.setProperty('--bg-surface-3', hslToHex(h, tintedSat, 23));
+        root.style.setProperty('--text-main', hslToHex(h, Math.min(25, tintedSat), 94));
+        root.style.setProperty('--text-muted', hslToHex(h, Math.min(25, tintedSat), 66));
+        root.style.setProperty('--border-soft', 'rgba(255, 255, 255, 0.11)');
+        root.style.setProperty('--accent-text', '#051b11');
+      } else {
+        root.style.setProperty('--bg-app', hslToHex(h, tintedSat, 95));
+        root.style.setProperty('--bg-surface', hslToHex(h, tintedSat, 99));
+        root.style.setProperty('--bg-surface-2', hslToHex(h, tintedSat, 91));
+        root.style.setProperty('--bg-surface-3', hslToHex(h, tintedSat, 85));
+        root.style.setProperty('--text-main', hslToHex(h, Math.min(35, tintedSat), 12));
+        root.style.setProperty('--text-muted', hslToHex(h, Math.min(25, tintedSat), 38));
+        root.style.setProperty('--border-soft', 'rgba(15, 23, 42, 0.12)');
+        root.style.setProperty('--accent-text', '#ffffff');
+      }
+
+      root.style.setProperty('--accent', accentHex);
+      const { r, g, b } = hexToRgb(accentHex);
+      root.style.setProperty('--accent-soft', `rgba(${r}, ${g}, ${b}, 0.18)`);
+      root.style.setProperty('--glass-ring', `rgba(${r}, ${g}, ${b}, 0.52)`);
+    }
+
+    // Генерация одного цвета для слота idx из заданного количества count с учётом канона схемы
+    function generateColorAtIndex(idx, count, mode, seedHex) {
+      const { h, s, l } = hexToHsl(seedHex);
+      const baseSat = Math.max(60, Math.min(92, s || 72));
+      const baseLight = Math.max(46, Math.min(66, l || 55));
+      const canon = CANONICAL_PALETTE_COUNTS[mode] || count;
+      const isExtra = idx >= canon;
+      const extraIndex = Math.max(0, idx - canon);
+      const extraCount = Math.max(1, count - canon);
+      const norm = count > 1 ? idx / (count - 1) : 0.5;
+      const centered = norm * 2 - 1; // от -1 до +1
+
+      switch (mode) {
+        case 'monochrome': {
+          // Канон (4): плавный градиент от глубокого к светлому; при увеличении добавляем промежуточные/акцентные ступени
+          const t = canon > 1 ? Math.min(1, idx / (canon - 1)) : 0.5;
+          if (!isExtra) {
+            const light = 34 + t * 44;
+            const sat = Math.max(38, baseSat - Math.max(0, (t - 0.65) * 42));
+            return hslToHex(h, sat, light);
+          }
+          const extraNorm = (extraIndex + 1) / (extraCount + 1);
+          const light = 26 + extraNorm * 60;
+          const sat = Math.max(30, baseSat - (extraIndex % 2) * 18);
+          return hslToHex(h + ((extraIndex % 2 === 0 ? 1 : -1) * 4), sat, light);
+        }
+        case 'analogous': {
+          // Канон (3): h - 24, h, h + 24; при увеличении расширяем веер аналоговых оттенков вокруг них
+          if (idx === 0) return hslToHex(h - 24, baseSat, baseLight);
+          if (idx === 1) return hslToHex(h, baseSat, Math.min(76, baseLight + 4));
+          if (idx === 2) return hslToHex(h + 24, baseSat, baseLight);
+
+          const dir = extraIndex % 2 === 0 ? -1 : 1;
+          const step = Math.floor(extraIndex / 2) + 1;
+          const hueShift = dir * (24 + step * 16);
+          const lightShift = dir * 6 - step * 2;
+          return hslToHex(h + hueShift, Math.max(50, baseSat - step * 4), Math.max(38, Math.min(76, baseLight + lightShift)));
+        }
+        case 'complementary': {
+          // Канон (2): основной h и комплементарный h + 180; при увеличении — гармоничные вариации вокруг них
+          if (idx === 0) return hslToHex(h, baseSat, baseLight);
+          if (idx === 1) return hslToHex(h + 180, baseSat, baseLight);
+
+          const anchorHue = extraIndex % 2 === 0 ? h : h + 180;
+          const tier = Math.floor(extraIndex / 2) + 1;
+          const sign = tier % 2 === 1 ? 1 : -1;
+          const hueOffset = sign * Math.min(34, tier * 14);
+          const lightOffset = (tier % 2 === 1 ? 1 : -1) * Math.min(18, tier * 9);
+          return hslToHex(
+            anchorHue + hueOffset,
+            Math.max(46, baseSat - tier * 6),
+            Math.max(35, Math.min(78, baseLight + lightOffset))
+          );
+        }
+        case 'triad': {
+          // Канон (3): h, h + 120, h + 240; при увеличении добавляем гармоничные оттенки вокруг триады
+          const triadOffsets = [0, 120, 240];
+          if (idx < 3) {
+            return hslToHex(h + triadOffsets[idx], baseSat, baseLight);
+          }
+          const baseTriad = triadOffsets[extraIndex % 3];
+          const cycle = Math.floor(extraIndex / 3) + 1;
+          const hueFine = (cycle % 2 === 1 ? 1 : -1) * Math.min(24, cycle * 11);
+          const lightFine = (cycle % 2 === 1 ? 10 : -9) * Math.min(1.4, cycle * 0.75);
+          return hslToHex(
+            h + baseTriad + hueFine,
+            Math.max(48, baseSat - cycle * 7),
+            Math.max(36, Math.min(76, baseLight + lightFine))
+          );
+        }
+        case 'random': {
+          const baseHue = ((idx * (360 / Math.max(1, count))) + Math.random() * 42) % 360;
+          const sat = 66 + Math.random() * 24;
+          const light = 46 + Math.random() * 20;
+          return hslToHex(baseHue, sat, light);
+        }
+        case 'fromBase':
+        default: {
+          const hueShift = centered * Math.min(64, 16 + count * 5);
+          const light = Math.max(36, Math.min(76, baseLight + centered * 13));
+          const sat = Math.max(46, baseSat - Math.abs(centered) * 14);
+          return hslToHex(h + hueShift, sat, light);
+        }
+      }
+    }
+
+    // Привязка существующих бумажек к актуальному списку цветов палитры
+    function syncPapersWithPalette() {
+      const colors = state.paletteColors.length ? state.paletteColors : ['#22c55e'];
+      state.papers.forEach((p, idx) => {
+        const slot = ((p.colorOffset ?? idx) % colors.length + colors.length) % colors.length;
+        p.colorOffset = slot;
+        if (!state.colorFlow) p.color = colors[slot];
+      });
+      refreshPaletteRgb();
+    }
+
+    // RGB-представление палитры для плавных переходов цвета бумажек
+    let paletteRgb = [];
+
+    function refreshPaletteRgb() {
+      paletteRgb = (state.paletteColors.length ? state.paletteColors : ['#22c55e']).map((hex) => hexToRgb(hex));
+    }
+
+    // Плавный переход цвета каждой бумажки по градиенту палитры
+    function advancePaperColors(dt) {
+      if (paletteRgb.length < 2) return;
+      const n = paletteRgb.length;
+      for (const p of state.papers) {
+        if (p.colorFlowSpeed == null) continue;
+        p.colorPhase = (p.colorPhase + p.colorFlowSpeed * dt) % 1;
+        const t = p.colorPhase * n;
+        const i = Math.floor(t) % n;
+        const j = (i + 1) % n;
+        const f = t - Math.floor(t);
+        const a = paletteRgb[i];
+        const b = paletteRgb[j];
+        p.color = `rgb(${Math.round(a.r + (b.r - a.r) * f)}, ${Math.round(a.g + (b.g - a.g) * f)}, ${Math.round(a.b + (b.b - a.b) * f)})`;
+      }
+    }
+
+    // Плавный переход цвета фона по набору цветов: анимируется только при включённом
+    // режиме «плавные переходы цвета» (иконка в быстрых настройках). При выключении
+    // фон остаётся на текущем цвете; при включении переход стартует с текущего цвета
+    const BG_FLOW_SPEED = 1 / 26; // полный цикл набора примерно за 26 секунд
+
+    // Привязка перехода к текущему отображаемому цвету: включение перехода или правка
+    // набора не «перепрыгивает» на другой цвет, а плавно уходит от текущего к ближайшему
+    // следующему цвету набора
+    function reanchorScopeBgFlow() {
+      if (state.scopeBgMode !== 'flow') return;
+      const colors = state.scopeBgFlowColors;
+      const n = colors.length;
+      if (!n) return;
+      const cur = state.scopeBgFlowCurrent || hexToRgb(colors[0]);
+      let best = 0;
+      let bestD = Infinity;
+      for (let i = 0; i < n; i++) {
+        const c = hexToRgb(colors[i]);
+        const d = (c.r - cur.r) ** 2 + (c.g - cur.g) ** 2 + (c.b - cur.b) ** 2;
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      state.scopeBgFlowFrom = cur;
+      state.scopeBgFlowSeg = (best + 1) % n;
+      state.scopeBgFlowF = 0;
+    }
+
+    function advanceScopeBgColor(dt) {
+      if (state.scopeBgMode !== 'flow' || !state.colorFlow) return;
+      const colors = state.scopeBgFlowColors;
+      const n = colors.length;
+      if (n === 0) { state.scopeBgFlowCurrent = null; return; }
+      if (!state.scopeBgFlowFrom) {
+        // Первый запуск: старт с первого цвета набора, движение к второму
+        state.scopeBgFlowFrom = hexToRgb(colors[0]);
+        state.scopeBgFlowSeg = 1 % n;
+        state.scopeBgFlowF = 0;
+      }
+      // Сегмент = 26/n секунд: от стартового цвета сегмента к целевому
+      state.scopeBgFlowF += BG_FLOW_SPEED * n * dt;
+      while (state.scopeBgFlowF >= 1) {
+        state.scopeBgFlowF -= 1;
+        state.scopeBgFlowFrom = hexToRgb(colors[state.scopeBgFlowSeg]);
+        state.scopeBgFlowSeg = (state.scopeBgFlowSeg + 1) % n;
+      }
+      const a = state.scopeBgFlowFrom;
+      const b = hexToRgb(colors[state.scopeBgFlowSeg]);
+      const f = state.scopeBgFlowF;
+      state.scopeBgFlowCurrent = {
+        r: Math.round(a.r + (b.r - a.r) * f),
+        g: Math.round(a.g + (b.g - a.g) * f),
+        b: Math.round(a.b + (b.b - a.b) * f)
+      };
+    }
+
+    // Случайный насыщенный цвет для набора «перехода цвета»
+    function randomFlowColor() {
+      return hslToHex(Math.random() * 360, 66 + Math.random() * 24, 46 + Math.random() * 20);
+    }
+
+    // В режим «Случайная» цвет-основа палитры всегда входит в набор (на случайной позиции)
+    function ensureSeedInRandomPalette() {
+      if (state.paletteMode !== 'random' || state.paletteColors.length === 0) return;
+      const seed = state.paletteSeed.toLowerCase();
+      if (state.paletteColors.some((hex) => hex.toLowerCase() === seed)) return;
+      const slot = Math.floor(Math.random() * state.paletteColors.length);
+      state.paletteColors[slot] = seed;
+    }
+
+    // Полная пересборка набора цветов палитры под текущие режим, основу и количество
+    function buildPaletteColors() {
+      const count = Math.max(MIN_PALETTE_COLORS, Math.min(MAX_PALETTE_COLORS, state.paletteCount));
+      state.paletteCount = count;
+      const seed = state.paletteMode === 'fromBase' ? state.baseColor : state.paletteSeed;
+
+      state.paletteColors = Array.from({ length: count }, (_, idx) =>
+        generateColorAtIndex(idx, count, state.paletteMode, seed)
+      );
+      ensureSeedInRandomPalette();
+      syncPapersWithPalette();
+    }
+
+    // Переключение режима палитры с установкой каноничного числа цветов для выбранной схемы
+    function selectPaletteMode(mode) {
+      state.paletteMode = mode;
+      const canonicalCount = CANONICAL_PALETTE_COUNTS[mode];
+      if (typeof canonicalCount === 'number') {
+        state.paletteCount = Math.max(MIN_PALETTE_COLORS, Math.min(MAX_PALETTE_COLORS, canonicalCount));
+      }
+      if (mode === 'random') {
+        regenerateRandomPalette(true);
+      } else {
+        buildPaletteColors();
+      }
+    }
+
+    // Изменение количества цветов с сохранением существующих слотов/ручных правок при расширении или укорачивании
+    function resizePaletteColors(newCount) {
+      const targetCount = Math.max(MIN_PALETTE_COLORS, Math.min(MAX_PALETTE_COLORS, Number(newCount) || 5));
+      const prevColors = [...state.paletteColors];
+      const seed = state.paletteMode === 'fromBase' ? state.baseColor : state.paletteSeed;
+
+      state.paletteCount = targetCount;
+      const nextColors = [];
+
+      for (let idx = 0; idx < targetCount; idx++) {
+        if (idx < prevColors.length) {
+          nextColors.push(prevColors[idx]);
+        } else {
+          nextColors.push(generateColorAtIndex(idx, targetCount, state.paletteMode, seed));
+        }
+      }
+
+      state.paletteColors = nextColors;
+      ensureSeedInRandomPalette();
+      syncPapersWithPalette();
+    }
+
+    // Генерация новой случайной палитры заданной длины (и перевод в режим random при необходимости)
+    function regenerateRandomPalette(switchToRandomMode = true) {
+      if (switchToRandomMode) {
+        state.paletteMode = 'random';
+      }
+      const count = Math.max(MIN_PALETTE_COLORS, Math.min(MAX_PALETTE_COLORS, state.paletteCount));
+      state.paletteCount = count;
+      state.paletteColors = Array.from({ length: count }, (_, idx) =>
+        generateColorAtIndex(idx, count, 'random', state.paletteSeed)
+      );
+      ensureSeedInRandomPalette();
+      syncPapersWithPalette();
+    }
+
+    // Обновление конкретного цвета палитры (например, из color picker)
+    function setPaletteColorAt(index, hexValue) {
+      if (index < 0 || index >= state.paletteColors.length) return;
+      const normalized = /^#[0-9a-fA-F]{6}$/.test(hexValue) ? hexValue.toLowerCase() : state.paletteColors[index];
+      state.paletteColors[index] = normalized;
+      syncPapersWithPalette();
+    }
+
+    // Генерация бумажек по всему кругу
+    function createPaperPiece(index) {
+      const pool = state.selectedShapes.length > 0 ? state.selectedShapes : ['circle', 'triangle'];
+      const shape = pool[index % pool.length];
+      const minS = Math.min(state.minSize, state.maxSize);
+      const maxS = Math.max(state.minSize, state.maxSize);
+      const size = minS + Math.random() * Math.max(0.005, maxS - minS);
+
+      const radiusNorm = Math.sqrt(Math.random()) * 0.94;
+      const angle = Math.random() * Math.PI * 2;
+      const x = Math.cos(angle) * radiusNorm;
+      const y = Math.sin(angle) * radiusNorm;
+
+      const colors = state.paletteColors.length ? state.paletteColors : ['#22c55e'];
+      const colorOffset = index % colors.length;
+
+      const minOpacity = Math.min(state.minOpacity, state.maxOpacity) / 100;
+      const maxOpacity = Math.max(state.minOpacity, state.maxOpacity) / 100;
+      const alphaNorm = Math.random();
+      const alpha = minOpacity + alphaNorm * (maxOpacity - minOpacity);
+
+      return {
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 0.08,
+        vy: (Math.random() - 0.5) * 0.08,
+        size,
+        rotation: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 1.4,
+        shape,
+        color: colors[colorOffset],
+        colorOffset,
+        colorPhase: Math.random(),          // позиция в градиенте палитры для плавных переходов
+        colorFlowSpeed: 0.035 + Math.random() * 0.09,
+        alphaNorm,
+        alpha
+      };
+    }
+
+    // Пересчёт непрозрачности существующих бумажек под выбранный диапазон
+    function applyOpacityRange() {
+      const minO = Math.min(state.minOpacity, state.maxOpacity) / 100;
+      const maxO = Math.max(state.minOpacity, state.maxOpacity) / 100;
+      state.papers.forEach((p) => {
+        p.alpha = minO + (p.alphaNorm ?? 0.8) * (maxO - minO);
+      });
+    }
+
+    function reseedPapers() {
+      state.papers = Array.from({ length: state.paperCount }, (_, i) => createPaperPiece(i));
+    }
+
+    function refreshPaperShapesAndSizes() {
+      const pool = state.selectedShapes.length > 0 ? state.selectedShapes : ['circle', 'triangle'];
+      const minS = Math.min(state.minSize, state.maxSize);
+      const maxS = Math.max(state.minSize, state.maxSize);
+
+      state.papers.forEach((p, i) => {
+        if (!pool.includes(p.shape)) {
+          p.shape = pool[i % pool.length];
+        }
+        if (p.size < minS || p.size > maxS) {
+          p.size = minS + Math.random() * Math.max(0.005, maxS - minS);
+        }
+      });
+    }
+
+    // Физический толчок при нажатии «Встряхнуть», встряхивании устройства или бите музыки.
+    // noFrame — биты при включённой «без тряски»: бумажки встряхиваются, но рамка калейдоскопа не дёргается
+    function triggerShakeImpulse(intensity = 1.0, noFrame = false) {
+      if (!noFrame) {
+        const frame = document.getElementById('scopeFrame');
+        frame.classList.remove('shaking');
+        void frame.offsetWidth;
+        frame.classList.add('shaking');
+      }
+
+      // Настройка силы импульса применяется и к кнопке, и к жесту, и к рывку пальцем
+      const boost = (0.65 + Math.random() * 0.75) * state.speed * intensity * state.shakePower;
+
+      // В режиме плеера вращение пластинки остаётся чистым — встряхиваются только бумажки
+      if (!player.mode) {
+        state.rotorVelocity += (Math.random() > 0.5 ? 1 : -1) * boost * 0.85;
+      }
+
+      state.papers.forEach((p) => {
+        const theta = Math.random() * Math.PI * 2;
+        const mag = (0.35 + Math.random() * 0.95) * boost;
+        p.vx += Math.cos(theta) * mag;
+        p.vy += Math.sin(theta) * mag;
+        p.vRot += (Math.random() - 0.5) * 6.5 * intensity;
+      });
+    }
+
+    // Проверка попадания точки в N-лучевую звезду (для пиксель-арта)
+    function starRadialInside(nx, ny, spikes, inner, outer, phase) {
+      const r = Math.hypot(nx, ny);
+      if (r > outer) return false;
+      const a = Math.atan2(ny, nx) + phase;
+      const seg = Math.PI / spikes;
+      const m = ((a % (2 * seg)) + 2 * seg) % (2 * seg);
+      const tri = m <= seg ? (seg - m) / seg : (m - seg) / seg;
+      return r <= inner + (outer - inner) * tri;
+    }
+
+    // Отрисовка отдельной бумажки (обычный или пиксель-арт стиль)
+    function drawPaperShape(ctx, paper, rPx, styleOverride) {
+      const x = paper.x * rPx;
+      const y = paper.y * rPx;
+      const s = paper.size * rPx;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(paper.rotation);
+      ctx.globalAlpha = paper.alpha;
+      ctx.fillStyle = paper.color;
+
+      if ((styleOverride || state.renderStyle) === 'pixel') {
+        const grid = 9;
+        const cell = Math.max(2, (s * 2) / grid);
+        ctx.translate(-s, -s);
+
+        for (let gy = 0; gy < grid; gy++) {
+          for (let gx = 0; gx < grid; gx++) {
+            const nx = (gx + 0.5) / grid * 2 - 1;
+            const ny = (gy + 0.5) / grid * 2 - 1;
+            const dist = Math.hypot(nx, ny);
+            let inside = false;
+
+            switch (paper.shape) {
+              case 'circle':
+              case 'petal':
+              case 'cloud':
+                inside = dist <= 0.92;
+                break;
+              case 'ring':
+                inside = dist <= 0.95 && dist >= 0.42;
+                break;
+              case 'pill':
+                inside = Math.abs(nx) <= 0.9 && Math.abs(ny) <= 0.52;
+                break;
+              case 'heart':
+                inside = (nx * nx + Math.pow(ny - Math.abs(nx) * 0.55, 2)) <= 0.88;
+                break;
+              case 'drop': {
+                const inDropBall = nx * nx + Math.pow(ny - 0.3, 2) <= 0.55 * 0.55;
+                const inDropTip = ny <= 0.3 && ny >= -0.85 && Math.abs(nx) <= 0.55 * (ny + 0.85) / 1.15;
+                inside = inDropBall || inDropTip;
+                break;
+              }
+              case 'flower': {
+                let inFlower = nx * nx + ny * ny <= 0.26 * 0.26;
+                if (!inFlower) {
+                  for (let k = 0; k < 5; k++) {
+                    const fang = (k * Math.PI * 2) / 5 - Math.PI / 2;
+                    const fdx = nx - Math.cos(fang) * 0.42;
+                    const fdy = ny - Math.sin(fang) * 0.42;
+                    if (fdx * fdx + fdy * fdy <= 0.28 * 0.28) {
+                      inFlower = true;
+                      break;
+                    }
+                  }
+                }
+                inside = inFlower;
+                break;
+              }
+              case 'moon':
+                inside = dist <= 0.85 && Math.hypot(nx - 0.6, ny) >= 0.5;
+                break;
+              case 'squircle':
+                inside = Math.abs(nx) <= 0.62 && Math.abs(ny) <= 0.62 && Math.abs(nx) + Math.abs(ny) <= 0.98;
+                break;
+              case 'triangle':
+              case 'shard':
+                inside = ny >= -0.85 && ny <= 0.85 && Math.abs(nx) <= (ny + 0.85) * 0.58;
+                break;
+              case 'diamond':
+                inside = Math.abs(nx) + Math.abs(ny) <= 0.95;
+                break;
+              case 'star4':
+                inside = Math.abs(nx) + Math.abs(ny) <= 0.95 && (Math.abs(nx) < 0.35 || Math.abs(ny) < 0.35);
+                break;
+              case 'star5':
+                inside = starRadialInside(nx, ny, 5, 0.36, 0.88, Math.PI / 2);
+                break;
+              case 'star8':
+                inside = starRadialInside(nx, ny, 8, 0.44, 0.86, Math.PI / 2);
+                break;
+              case 'cross':
+                inside = (Math.abs(nx) <= 0.3 && Math.abs(ny) <= 0.85) || (Math.abs(ny) <= 0.3 && Math.abs(nx) <= 0.85);
+                break;
+              case 'arrow':
+                inside = (nx >= -0.85 && nx <= 0.12 && Math.abs(ny) <= 0.18)
+                  || (nx > 0.12 && Math.abs(ny) <= 0.58 * (0.85 - nx) / 0.73);
+                break;
+              case 'star6':
+              case 'hexagon':
+              default:
+                inside = Math.max(Math.abs(nx), Math.abs(ny) * 0.86) <= 0.85;
+                break;
+            }
+
+            if (inside) {
+              ctx.fillRect(
+                Math.round(gx * cell),
+                Math.round(gy * cell),
+                Math.ceil(cell * 0.92),
+                Math.ceil(cell * 0.92)
+              );
+            }
+          }
+        }
+        ctx.restore();
+        return;
+      }
+
+      ctx.beginPath();
+      switch (paper.shape) {
+        case 'circle':
+          ctx.arc(0, 0, s * 0.65, 0, Math.PI * 2);
+          break;
+        case 'pill':
+          ctx.roundRect(-s * 0.8, -s * 0.38, s * 1.6, s * 0.76, s * 0.38);
+          break;
+        case 'petal':
+          ctx.ellipse(0, 0, s * 0.85, s * 0.42, 0, 0, Math.PI * 2);
+          break;
+        case 'heart': {
+          const h = s * 0.65;
+          ctx.moveTo(0, h * 0.85);
+          ctx.bezierCurveTo(-h * 1.3, h * 0.1, -h * 1.1, -h * 0.9, 0, -h * 0.25);
+          ctx.bezierCurveTo(h * 1.1, -h * 0.9, h * 1.3, h * 0.1, 0, h * 0.85);
+          break;
+        }
+        case 'cloud':
+          ctx.arc(-s * 0.35, s * 0.08, s * 0.38, 0, Math.PI * 2);
+          ctx.arc(s * 0.35, s * 0.08, s * 0.38, 0, Math.PI * 2);
+          ctx.arc(0, -s * 0.14, s * 0.46, 0, Math.PI * 2);
+          break;
+        case 'ring':
+          ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2);
+          ctx.arc(0, 0, s * 0.32, 0, Math.PI * 2, true);
+          break;
+        case 'triangle':
+          ctx.moveTo(0, -s * 0.75);
+          ctx.lineTo(s * 0.7, s * 0.6);
+          ctx.lineTo(-s * 0.7, s * 0.6);
+          ctx.closePath();
+          break;
+        case 'diamond':
+          ctx.moveTo(0, -s * 0.82);
+          ctx.lineTo(s * 0.58, 0);
+          ctx.lineTo(0, s * 0.82);
+          ctx.lineTo(-s * 0.58, 0);
+          ctx.closePath();
+          break;
+        case 'star4': {
+          const outer = s * 0.85;
+          const inner = s * 0.28;
+          for (let i = 0; i < 8; i++) {
+            const rad = i % 2 === 0 ? outer : inner;
+            const ang = (i * Math.PI) / 4;
+            if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          }
+          ctx.closePath();
+          break;
+        }
+        case 'star6': {
+          const outer = s * 0.84;
+          const inner = s * 0.42;
+          for (let i = 0; i < 12; i++) {
+            const rad = i % 2 === 0 ? outer : inner;
+            const ang = (i * Math.PI) / 6;
+            if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+            else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          }
+          ctx.closePath();
+          break;
+        }
+        case 'hexagon':
+          for (let i = 0; i < 6; i++) {
+            const ang = (i * Math.PI) / 3;
+            const px = Math.cos(ang) * s * 0.72;
+            const py = Math.sin(ang) * s * 0.72;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          break;
+        case 'drop':
+          ctx.moveTo(0, -s * 0.85);
+          ctx.bezierCurveTo(s * 0.42, -s * 0.38, s * 0.55, -s * 0.05, s * 0.55, s * 0.3);
+          ctx.arc(0, s * 0.3, s * 0.55, 0, Math.PI);
+          ctx.bezierCurveTo(-s * 0.55, -s * 0.05, -s * 0.42, -s * 0.38, 0, -s * 0.85);
+          ctx.closePath();
+          break;
+        case 'flower': {
+          for (let k = 0; k < 5; k++) {
+            const fang = (k * Math.PI * 2) / 5 - Math.PI / 2;
+            const fx = Math.cos(fang) * s * 0.42;
+            const fy = Math.sin(fang) * s * 0.42;
+            ctx.moveTo(fx + Math.cos(fang) * s * 0.36, fy + Math.sin(fang) * s * 0.36);
+            ctx.ellipse(fx, fy, s * 0.36, s * 0.22, fang, 0, Math.PI * 2);
+          }
+          ctx.moveTo(s * 0.24, 0);
+          ctx.arc(0, 0, s * 0.24, 0, Math.PI * 2);
+          break;
+        }
+        case 'moon':
+          ctx.arc(0, 0, s * 0.85, 0, Math.PI * 2);
+          ctx.moveTo(s * 1.1, 0);
+          ctx.arc(s * 0.6, 0, s * 0.5, 0, Math.PI * 2, true);
+          break;
+        case 'squircle':
+          ctx.roundRect(-s * 0.62, -s * 0.62, s * 1.24, s * 1.24, s * 0.3);
+          break;
+        case 'star5': {
+          const outer5 = s * 0.88;
+          const inner5 = s * 0.36;
+          for (let i = 0; i < 10; i++) {
+            const rad = i % 2 === 0 ? outer5 : inner5;
+            const ang = (i * Math.PI) / 5 - Math.PI / 2;
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          break;
+        }
+        case 'star8': {
+          const outer8 = s * 0.86;
+          const inner8 = s * 0.44;
+          for (let i = 0; i < 16; i++) {
+            const rad = i % 2 === 0 ? outer8 : inner8;
+            const ang = (i * Math.PI) / 8 - Math.PI / 2;
+            const px = Math.cos(ang) * rad;
+            const py = Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          break;
+        }
+        case 'cross': {
+          const cw = s * 0.3;
+          const ch = s * 0.85;
+          ctx.moveTo(-cw, -ch);
+          ctx.lineTo(cw, -ch);
+          ctx.lineTo(cw, -cw);
+          ctx.lineTo(ch, -cw);
+          ctx.lineTo(ch, cw);
+          ctx.lineTo(cw, cw);
+          ctx.lineTo(cw, ch);
+          ctx.lineTo(-cw, ch);
+          ctx.lineTo(-cw, cw);
+          ctx.lineTo(-ch, cw);
+          ctx.lineTo(-ch, -cw);
+          ctx.lineTo(-cw, -cw);
+          ctx.closePath();
+          break;
+        }
+        case 'arrow': {
+          const shaft = s * 0.18;
+          const head = s * 0.58;
+          ctx.moveTo(-s * 0.85, -shaft);
+          ctx.lineTo(s * 0.12, -shaft);
+          ctx.lineTo(s * 0.12, -head);
+          ctx.lineTo(s * 0.85, 0);
+          ctx.lineTo(s * 0.12, head);
+          ctx.lineTo(s * 0.12, shaft);
+          ctx.lineTo(-s * 0.85, shaft);
+          ctx.closePath();
+          break;
+        }
+        case 'shard':
+        default:
+          ctx.moveTo(-s * 0.75, -s * 0.45);
+          ctx.lineTo(s * 0.82, -s * 0.15);
+          ctx.lineTo(s * 0.25, s * 0.78);
+          ctx.lineTo(-s * 0.4, s * 0.2);
+          ctx.closePath();
+          break;
+      }
+      // Для «месяца» нужны два контура с правилом even-odd (вырезание внутренней окружности)
+      ctx.fill(paper.shape === 'moon' ? 'evenodd' : 'nonzero');
+      ctx.restore();
+    }
+
+    // Чтение CSS-переменной темы (для цвета миниатюр)
+    function cssVarValue(name) {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name);
+      return v ? v.trim() : '';
+    }
+
+    // Миниатюры фигур для баблов бумажек: одинаковые во всех режимах (гладкая отрисовка)
+    let shapeThumbCache = { color: '', urls: {} };
+
+    function getShapeThumbUrl(shape, colorHex) {
+      const color = colorHex || '#34d399';
+      if (shapeThumbCache.color !== color) {
+        shapeThumbCache = { color, urls: {} };
+      }
+      if (!shapeThumbCache.urls[shape]) {
+        const thumbCanvas = document.createElement('canvas');
+        thumbCanvas.width = 44;
+        thumbCanvas.height = 44;
+        const thumbCtx = thumbCanvas.getContext('2d');
+        // Фигура рисуется в координатах сцены: сдвигаемся в центр холста, иначе она оказывается в углу
+        thumbCtx.translate(22, 22);
+        drawPaperShape(thumbCtx, { x: 0, y: 0, size: 0.88, rotation: 0, alpha: 1, color, shape }, 22, 'normal');
+        shapeThumbCache.urls[shape] = thumbCanvas.toDataURL('image/png');
+      }
+      return shapeThumbCache.urls[shape];
+    }
+
+    // Универсальный двухползунковый слайдер диапазона: две риски на одном треке
+    function setupDualRange(loInput, hiInput, fillEl, gap, onInput) {
+      const min = Number(loInput.min);
+      const max = Number(hiInput.max);
+      const span = max - min;
+
+      const paint = () => {
+        const a = Number(loInput.value);
+        const b = Number(hiInput.value);
+        const loFrac = span > 0 ? (a - min) / span : 0;
+        const hiFrac = span > 0 ? (b - min) / span : 0;
+        fillEl.style.left = `calc(9px + (100% - 18px) * ${loFrac})`;
+        fillEl.style.width = `calc((100% - 18px) * ${Math.max(0, hiFrac - loFrac)})`;
+      };
+
+      const handleLo = () => {
+        let a = Number(loInput.value);
+        const b = Number(hiInput.value);
+        if (a > b - gap) {
+          a = b - gap;
+          if (a < min) {
+            a = min;
+            hiInput.value = String(Math.min(max, min + gap));
+          }
+          loInput.value = String(a);
+        }
+        paint();
+        onInput(Number(loInput.value), Number(hiInput.value));
+      };
+
+      const handleHi = () => {
+        const a = Number(loInput.value);
+        let b = Number(hiInput.value);
+        if (b < a + gap) {
+          b = a + gap;
+          if (b > max) {
+            b = max;
+            loInput.value = String(Math.max(min, max - gap));
+          }
+          hiInput.value = String(b);
+        }
+        paint();
+        onInput(Number(loInput.value), Number(hiInput.value));
+      };
+
+      loInput.addEventListener('input', () => {
+        loInput.style.zIndex = '4';
+        hiInput.style.zIndex = '3';
+        handleLo();
+      });
+
+      hiInput.addEventListener('input', () => {
+        hiInput.style.zIndex = '4';
+        loInput.style.zIndex = '3';
+        handleHi();
+      });
+
+      paint();
+
+      return {
+        set(a, b) {
+          loInput.value = String(a);
+          hiInput.value = String(b);
+          paint();
+        }
+      };
+    }
+
+    // Ссылки на собранные двойные слайдеры (создаются в bindEvents)
+    let drSize = null;
+    let drOpacity = null;
+
+    // Отрисовка всего поля бумажек с полным заполнением круга
+    function drawSceneLayer(ctx, rPx) {
+      const bgGrad = ctx.createRadialGradient(0, 0, rPx * 0.05, 0, 0, rPx);
+      bgGrad.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+      bgGrad.addColorStop(0.75, 'rgba(0, 0, 0, 0.16)');
+      bgGrad.addColorStop(1, 'rgba(0, 0, 0, 0.34)');
+      ctx.fillStyle = bgGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, rPx, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.rotate(state.rotorAngle);
+
+      const wrapOffsets = [
+        [0, 0],
+        [0.45, 0],
+        [-0.45, 0],
+        [0, 0.45],
+        [0, -0.45]
+      ];
+
+      for (const paper of state.papers) {
+        const dist = Math.hypot(paper.x, paper.y);
+        drawPaperShape(ctx, paper, rPx);
+
+        if (dist > 0.62) {
+          for (const [ox, oy] of wrapOffsets) {
+            if (ox === 0 && oy === 0) continue;
+            const ghost = { ...paper, x: paper.x + ox * 0.35, y: paper.y + oy * 0.35, alpha: paper.alpha * 0.72 };
+            if (Math.hypot(ghost.x, ghost.y) <= 1.08) {
+              drawPaperShape(ctx, ghost, rPx);
+            }
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // Математика зеркал калейдоскопа
+    function renderKaleidoscope(ctx, widthPx, heightPx) {
+      const size = Math.min(widthPx, heightPx);
+      const rPx = size / 2;
+
+      ctx.clearRect(0, 0, widthPx, heightPx);
+      ctx.save();
+      ctx.translate(widthPx / 2, heightPx / 2);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, rPx, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Фон внутри круга: без фона / статичный цвет / переход цвета (под вуалью и бумажками)
+      let scopeBgFill = null;
+      if (state.scopeBgMode === 'static') {
+        if (state.scopeBgAlpha > 0.001) scopeBgFill = hexToRgb(state.scopeBgColor);
+      } else if (state.scopeBgMode === 'flow') {
+        if (state.scopeBgAlpha > 0.001) {
+          // при выключенном переходе current заморожен — фон остаётся на текущем цвете
+          scopeBgFill = state.scopeBgFlowCurrent || hexToRgb(state.scopeBgFlowColors[0] || '#22c55e');
+        }
+      }
+      if (scopeBgFill) {
+        ctx.fillStyle = `rgba(${scopeBgFill.r}, ${scopeBgFill.g}, ${scopeBgFill.b}, ${state.scopeBgAlpha})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, rPx, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Режим вращения «калейдоскоп»: крутится весь узор целиком, бумажки внутри не поворачиваются
+      if (player.mode && player.spinMode === 'kaleido') {
+        ctx.rotate(player.scopeAngle);
+      }
+
+      const n = Math.max(3, state.mirrors);
+      const wedgeAngle = Math.PI / n;
+      const totalSectors = n * 2;
+      const clipRadius = rPx * 1.45;
+
+      for (let i = 0; i < totalSectors; i++) {
+        ctx.save();
+        ctx.rotate(i * wedgeAngle);
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, clipRadius, 0, wedgeAngle);
+        ctx.closePath();
+        ctx.clip();
+
+        if (i % 2 === 1) {
+          if (state.realisticMirrors) {
+            // Реалистичные зеркала: клин [i*w, (i+1)*w] — точное зеркальное отражение базового
+            // клина сцены [0, w] относительно его биссектрисы: Ref_a = R_2a ∘ flipY, a = (i+1)*w/2.
+            // Дополнительный поворот на w даёт R_(i+1)*w ∘ flipY, что переводит базовый клин
+            // ровно в границы клипа, и узор на зеркальных линиях совпадает без швов.
+            ctx.rotate(wedgeAngle);
+          } else {
+            // Упрощённый (прежний) режим: отражается соседний клин сцены [-w, 0]
+          }
+          ctx.scale(1, -1);
+        }
+
+        drawSceneLayer(ctx, rPx);
+        ctx.restore();
+
+        ctx.save();
+        ctx.rotate(i * wedgeAngle);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(rPx, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // Физический шаг
+    function stepPhysics(dt) {
+      const clampedDt = Math.min(dt, 0.05);
+
+      // Кнопка «быстро убрать инерцию»: усиленное затухание ~0.9 с, плавно ослабевает
+      if (state.dampBurstT > 0) {
+        state.dampBurstT = Math.max(0, state.dampBurstT - clampedDt);
+      }
+
+      const dampRate = inertiaDampRate() * dampBurstFactor();
+      const damping = Math.exp(-dampRate * clampedDt);
+
+      if (player.mode) {
+        // Режим плеера: калейдоскоп — пластинка, вращением управляет угловой момент
+        stepPlayerPhysics(clampedDt, dampRate);
+      } else if (state.autoMotion) {
+        const driftSpeed = 0.24 * state.speed;
+        state.rotorAngle += driftSpeed * clampedDt;
+        state.papers.forEach((p, idx) => {
+          const dir = idx % 2 === 0 ? 1 : -1;
+          p.x += (p.vx + Math.cos(p.rotation + state.rotorAngle) * 0.05 * state.speed) * clampedDt;
+          p.y += (p.vy + Math.sin(p.rotation + state.rotorAngle) * 0.05 * state.speed) * clampedDt;
+          p.rotation += (p.vRot * 0.25 + dir * 0.35 * state.speed) * clampedDt;
+        });
+      }
+
+      if (!player.mode) {
+        state.rotorAngle += state.rotorVelocity * clampedDt;
+        state.rotorVelocity *= damping;
+        if (Math.abs(state.rotorVelocity) < 0.002) state.rotorVelocity = 0;
+      }
+
+      for (const p of state.papers) {
+        p.x += p.vx * clampedDt;
+        p.y += p.vy * clampedDt;
+        p.rotation += p.vRot * clampedDt;
+
+        p.vx *= damping;
+        p.vy *= damping;
+        p.vRot *= damping;
+
+        if (Math.hypot(p.vx, p.vy) < 0.002) { p.vx = 0; p.vy = 0; }
+        if (Math.abs(p.vRot) < 0.005) p.vRot = 0;
+
+        const dist = Math.hypot(p.x, p.y);
+        const maxR = 0.93;
+        if (dist > maxR) {
+          const nx = p.x / dist;
+          const ny = p.y / dist;
+          p.x = nx * maxR;
+          p.y = ny * maxR;
+          const dot = p.vx * nx + p.vy * ny;
+          if (dot > 0) {
+            p.vx -= 1.6 * dot * nx;
+            p.vy -= 1.6 * dot * ny;
+          }
+        }
+      }
+
+      if (state.colorFlow) advancePaperColors(clampedDt);
+      advanceScopeBgColor(clampedDt);
+    }
+
+    // Визуальный поворот от пластинки по выбранному режиму вращения
+    function applyDiscRotation(dAngle) {
+      if (!player.mode || dAngle === 0) return;
+      if (player.spinMode === 'papers') {
+        state.rotorAngle += dAngle;
+      } else if (player.spinMode === 'kaleido') {
+        player.scopeAngle += dAngle;
+      }
+      // 'none': вращения нет, остальные функции (звук, скретч, биты) работают
+    }
+
+    // Физика пластинки: номинал держит мотор, избыток и обратное вращение гаснут по инерции
+    function stepPlayerPhysics(dt, rate) {
+      if (player.scratching) {
+        // угол задаёт палец напрямую в applyScratch, мотор не вмешивается
+      } else {
+        const base = baseOmega();
+        if (player.playing) {
+          const dev = player.discOmega - base;
+          const k = (dev > 0 || player.discOmega < 0) ? rate : 3.2; // раскрутка мотором быстрее, затухание — по инерции
+          player.discOmega = base + dev * Math.exp(-k * dt);
+        } else {
+          player.discOmega *= Math.exp(-rate * dt);
+          if (Math.abs(player.discOmega) < 0.01) player.discOmega = 0;
+        }
+        applyDiscRotation(player.discOmega * dt);
+      }
+      updateAudioTransport(dt);
+    }
+
+    // Аудио-граф: источник → гейн → анализатор → выход
+    function ensureAudioGraph() {
+      if (!player.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        player.ctx = new AC();
+        player.gain = player.ctx.createGain();
+        player.analyser = player.ctx.createAnalyser();
+        player.analyser.fftSize = 512;
+        player.analyser.smoothingTimeConstant = 0.55;
+        player.freq = new Uint8Array(player.analyser.frequencyBinCount);
+        player.gain.gain.value = player.volume;
+        player.gain.connect(player.analyser);
+        player.analyser.connect(player.ctx.destination);
+      }
+      if (player.ctx.state === 'suspended') {
+        player.ctx.resume();
+      }
+      return true;
+    }
+
+    function stopAudioSource() {
+      if (player.source) {
+        try { player.source.stop(); } catch (_) { /* уже остановлен */ }
+        try { player.source.disconnect(); } catch (_) { /* уже отключён */ }
+        player.source = null;
+      }
+      player.sourceDir = 0;
+    }
+
+    // Запуск источника в нужном направлении (обратный буфер — для скретча назад)
+    function startAudioSource(dir, rate) {
+      stopAudioSource();
+      if (!player.ctx || !player.buffer || dir === 0) return;
+      const buf = dir > 0 ? player.buffer : player.reverseBuffer;
+      const offset = dir > 0 ? player.pos : Math.max(0, player.duration - player.pos);
+      const src = player.ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = Math.max(MIN_PLAY_RATE, rate);
+      src.connect(player.gain);
+      src.start(0, Math.min(offset, Math.max(0, buf.duration - 0.02)));
+      player.source = src;
+      player.sourceDir = dir;
+    }
+
+    // Синхронизация звука с пластинкой: скорость = ω/номинал, направление = знак ω
+    function updateAudioTransport(dt) {
+      if (!player.buffer || !player.ctx) return;
+      const rate = player.discOmega / baseOmega();
+
+      if (player.sourceDir !== 0) {
+        player.pos += rate * dt;
+      }
+
+      if (player.duration > 0 && player.pos >= player.duration) {
+        if (!player.seeking && player.playing && rate > 0) {
+          player.pos -= player.duration; // зацикливание воспроизведения
+          startAudioSource(player.sourceDir, Math.abs(rate));
+        } else {
+          // на перемотке кольцом и в покое — упор в конце пластинки
+          player.pos = player.duration;
+          stopAudioSource();
+        }
+      }
+      if (player.pos < 0) {
+        player.pos = 0;
+        if (rate < 0) stopAudioSource(); // упор в начале пластинки
+      }
+
+      const wantDir = (player.playing && Math.abs(rate) >= MIN_PLAY_RATE && !player.seeking) ? Math.sign(rate) : 0;
+      const wantRate = Math.min(MAX_PLAY_RATE, Math.max(MIN_PLAY_RATE, Math.abs(rate)));
+
+      if (wantDir === 0) {
+        if (player.sourceDir !== 0) stopAudioSource();
+      } else if (player.sourceDir !== wantDir) {
+        startAudioSource(wantDir, wantRate);
+      } else if (player.source && Math.abs(player.source.playbackRate.value - wantRate) > 0.004) {
+        player.source.playbackRate.value = wantRate;
+      }
+
+      updateBeatShakes();
+    }
+
+    // Встряхивания в такт: пики в шести частотных полосах; порог задан относительно
+    // среднего уровня своей полосы, поэтому высокие частоты реагируют так же охотно, как низкие.
+    // Амплитуда встряхивания растёт с высотой пика; «порог срабатывания» настраивает чувствительность.
+    // Бумажки встряхиваются всегда; при включённой «без тряски» не дёргается только рамка
+    function updateBeatShakes() {
+      if (!player.analyser || !player.playing || player.sourceDir === 0) return;
+      player.analyser.getByteFrequencyData(player.freq);
+      const now = performance.now() / 1000;
+
+      BEAT_BANDS.forEach((band, bi) => {
+        let sum = 0;
+        let n = 0;
+        for (let i = band.from; i < band.to && i < player.freq.length; i++) {
+          sum += player.freq[i];
+          n++;
+        }
+        if (!n) return;
+        const energy = (sum / n) / 255;
+        const ema = player.ema[bi];
+        player.ema[bi] = ema + (energy - ema) * 0.14;
+
+        // Пик = энергия в ratio раз выше скользящего среднего полосы (floor страхует деление)
+        const ratio = energy / Math.max(ema, 0.012);
+        const thr = 1.35 * state.beatThreshold;
+        if (energy > 0.02 && ratio > thr && now - player.lastBeat[bi] > band.minGap && now - player.lastShake > 0.06) {
+          player.lastBeat[bi] = now;
+          player.lastShake = now;
+          // Сила рывка: от лёгкого щелчка у едва пробитого порога до сильного толчка на высоком пике
+          const excess = (ratio - thr) / thr;
+          const punch = 0.5 + Math.min(1.6, excess) * 0.85;
+          triggerShakeImpulse(band.power * punch, state.noMusicShake);
+        }
+      });
+    }
+
+    // Обратная копия буфера для воспроизведения назад (скретч в обратную сторону)
+    function buildReverseBuffer(buffer) {
+      const len = buffer.length;
+      const rev = player.ctx.createBuffer(buffer.numberOfChannels, len, buffer.sampleRate);
+      for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+        const src = buffer.getChannelData(ch);
+        const dst = rev.getChannelData(ch);
+        for (let i = 0, j = len - 1; i < len; i++, j--) dst[i] = src[j];
+      }
+      return rev;
+    }
+
+    // Кольцо прогресса вокруг калейдоскопа (не вращается вместе с пластинкой)
+    const PR_RING_R = 61.5;
+    const PR_RING_CIRC = 2 * Math.PI * PR_RING_R;
+
+    function updateProgressRing() {
+      const ring = document.getElementById('progressRing');
+      if (!ring || ring.classList.contains('hidden')) return;
+      const frac = player.duration > 0 ? Math.min(1, Math.max(0, player.pos / player.duration)) : 0;
+      document.getElementById('prArc').setAttribute('stroke-dasharray', `${(frac * PR_RING_CIRC).toFixed(2)} ${PR_RING_CIRC.toFixed(2)}`);
+      const ang = -Math.PI / 2 + frac * Math.PI * 2;
+      document.getElementById('prHandle').setAttribute('cx', (64 + Math.cos(ang) * PR_RING_R).toFixed(2));
+      document.getElementById('prHandle').setAttribute('cy', (64 + Math.sin(ang) * PR_RING_R).toFixed(2));
+    }
+
+    // Загрузка выбранного аудиофайла и вход в режим плеера
+    async function loadAudioTrack(file) {
+      const t = I18N[state.lang];
+      setTrackChip(t.trackLoading, true);
+      try {
+        if (!ensureAudioGraph()) throw new Error('Web Audio API недоступен');
+        const raw = await file.arrayBuffer();
+        const buffer = await player.ctx.decodeAudioData(raw);
+        stopAudioSource();
+        player.buffer = buffer;
+        player.reverseBuffer = buildReverseBuffer(buffer);
+        player.duration = buffer.duration;
+        player.pos = 0;
+        player.playing = false;
+        player.discOmega = 0;
+        player.omegaEma = 0;
+        player.ema = [0, 0, 0, 0, 0, 0];
+        player.lastBeat = [0, 0, 0, 0, 0, 0];
+        player.lastShake = 0;
+        player.trackName = file.name.replace(/\.[^.]+$/, '');
+        player.mode = true;
+        state.autoMotion = false; // автохода в режиме плеера нет
+        modeCardOpen = false; // при смене режима карточка настроек скрывается
+        setTrackChip(player.trackName, false);
+        updateUI();
+        resizeScopeLayout();
+      } catch (err) {
+        setTrackChip(t.decodeError, true);
+        setTimeout(() => setTrackChip(player.mode ? player.trackName : '', player.mode), 2600);
+      }
+    }
+
+    function setTrackChip(text, transitory) {
+      const chip = document.getElementById('trackChip');
+      const name = document.getElementById('trackChipName');
+      if (!text) {
+        chip.classList.add('hidden');
+        return;
+      }
+      name.textContent = text;
+      chip.classList.remove('hidden');
+      const noteBtn = document.getElementById('btnNote');
+      if (!transitory) noteBtn.classList.toggle('loaded', !!player.mode);
+    }
+
+    function exitPlayerMode() {
+      stopAudioSource();
+      player.mode = false;
+      player.playing = false;
+      player.discOmega = 0;
+      player.omegaEma = 0;
+      modeCardOpen = false; // при смене режима карточка настроек скрывается
+      setTrackChip('', false);
+      document.getElementById('btnNote').classList.remove('loaded');
+      updateUI();
+      resizeScopeLayout();
+    }
+
+    // Синхронизация положения панели управления над ручкой или выдвижным окном трубы
+    function syncIconDockPosition() {
+      const root = document.documentElement;
+      const dock = document.getElementById('iconStripDock');
+      const handle = document.getElementById('btnToggleDrawer');
+      const drawer = document.getElementById('scopeDrawer');
+      const zone = document.getElementById('scopeZone');
+      const navHeight = 62;
+      const isWide = window.innerWidth >= 900;
+      const isScope = state.activeTab === 'scope';
+
+      // На широких экранах калейдоскоп и панель управления видны всегда; на мобильных — только на вкладке трубы
+      dock.classList.toggle('hidden', !isScope && !isWide);
+      handle.classList.toggle('hidden', !isScope);
+      zone.classList.toggle('hidden', !isScope && !isWide);
+
+      if (!isScope && !isWide) return;
+
+      if (isWide) {
+        root.style.setProperty('--dock-bottom', '0px');
+        return;
+      }
+
+      const handleHeight = handle ? handle.getBoundingClientRect().height : 36;
+      const drawerHeight = drawer ? drawer.getBoundingClientRect().height : 0;
+      const targetBottom = state.drawerOpen && drawerHeight > 0
+        ? navHeight + drawerHeight
+        : navHeight + handleHeight;
+
+      root.style.setProperty('--dock-bottom', `${Math.round(targetBottom)}px`);
+    }
+
+    // Адаптивный расчёт размера круга калейдоскопа без нахлёста на полосу иконок
+    function resizeScopeLayout() {
+      syncIconDockPosition();
+
+      const zone = document.getElementById('scopeZone');
+      const frame = document.getElementById('scopeFrame');
+      const canvas = document.getElementById('scopeCanvas');
+      const dock = document.getElementById('iconStripDock');
+      if (!zone || !frame || !canvas) return;
+
+      const rect = zone.getBoundingClientRect();
+      const strip = document.getElementById('iconStripScroll');
+      const stripH = strip ? strip.getBoundingClientRect().height : 50;
+      const dockHeight = (window.innerWidth < 900 && dock && !dock.classList.contains('hidden'))
+        ? stripH + 12
+        : 12;
+
+      // В режиме плеера вокруг рамки остаётся место под кольцо прогресса
+      const ringPad = player.mode ? 38 : 0;
+      const availW = Math.max(130, rect.width - 16 - ringPad);
+      const availH = Math.max(130, rect.height - dockHeight - 16 - ringPad);
+      const diameter = Math.floor(Math.min(availW, availH));
+
+      if (window.innerWidth < 900) {
+        const freeSpaceAboveDock = Math.max(0, rect.height - dockHeight - diameter);
+        const topPad = Math.max(10, Math.floor(freeSpaceAboveDock * 0.45));
+        zone.style.justifyContent = 'flex-start';
+        zone.style.paddingTop = `${topPad}px`;
+      } else {
+        zone.style.justifyContent = 'center';
+        zone.style.paddingTop = '12px';
+      }
+
+      frame.style.width = `${diameter}px`;
+      frame.style.height = `${diameter}px`;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(diameter * dpr));
+      canvas.height = Math.max(1, Math.floor(diameter * dpr));
+
+      const ctx = canvas.getContext('2d');
+      renderKaleidoscope(ctx, canvas.width, canvas.height);
+    }
+
+    // Отрисовка интерактивных свотчей палитры с цвевыми пикерами и HEX-кодами
+    function renderPaletteSwatches(t) {
+      const swatches = document.getElementById('paletteSwatches');
+      swatches.innerHTML = '';
+
+      state.paletteColors.forEach((hex, idx) => {
+        const upperHex = hex.toUpperCase();
+
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'swatch-tile';
+        tile.setAttribute('aria-label', `${t.pickColorAria} #${idx + 1} (${upperHex})`);
+        tile.title = `${t.colorSlot} #${idx + 1}: ${upperHex} — ${t.swatchHint}`;
+
+        const dot = document.createElement('span');
+        dot.className = 'swatch-dot';
+        dot.style.backgroundColor = hex;
+
+        const meta = document.createElement('span');
+        meta.className = 'swatch-meta';
+
+        const labelEl = document.createElement('span');
+        labelEl.className = 'swatch-index';
+        labelEl.textContent = `${t.colorSlot} #${idx + 1}`;
+
+        const hexEl = document.createElement('span');
+        hexEl.className = 'swatch-hex';
+        hexEl.textContent = upperHex;
+
+        const picker = document.createElement('input');
+        picker.type = 'color';
+        picker.className = 'hidden-color-input';
+        picker.value = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#34d399';
+        picker.tabIndex = -1;
+
+        // Открываем нативный цветовой пикер при нажатии на свотч
+        tile.addEventListener('click', () => {
+          picker.value = state.paletteColors[idx] || '#34d399';
+          if (typeof picker.showPicker === 'function') {
+            try {
+              picker.showPicker();
+              return;
+            } catch (_) {
+              // Fallback на click() в браузерах без поддержки showPicker()
+            }
+          }
+          picker.click();
+        });
+
+        // Мгновенное обновление цвета палитры, HEX-кода и всех привязанных бумажек
+        picker.addEventListener('input', (e) => {
+          const nextHex = e.target.value.toLowerCase();
+          setPaletteColorAt(idx, nextHex);
+          dot.style.backgroundColor = nextHex;
+          hexEl.textContent = nextHex.toUpperCase();
+          tile.setAttribute('aria-label', `${t.pickColorAria} #${idx + 1} (${nextHex.toUpperCase()})`);
+        });
+
+        picker.addEventListener('change', (e) => {
+          const nextHex = e.target.value.toLowerCase();
+          setPaletteColorAt(idx, nextHex);
+          dot.style.backgroundColor = nextHex;
+          hexEl.textContent = nextHex.toUpperCase();
+        });
+
+        meta.appendChild(labelEl);
+        meta.appendChild(hexEl);
+        tile.appendChild(dot);
+        tile.appendChild(meta);
+        tile.appendChild(picker);
+        swatches.appendChild(tile);
+      });
+    }
+
+    // Обновление текстов интерфейса и активных состояний
+    function updateUI() {
+      const t = I18N[state.lang];
+
+      const btnQuickShake = document.getElementById('btnQuickShake');
+      const btnQuickDampen = document.getElementById('btnQuickDampen');
+      const btnQuickPlay = document.getElementById('btnQuickPlay');
+      const btnQuickColor = document.getElementById('btnQuickColor');
+      const btnQuickReseed = document.getElementById('btnQuickReseed');
+
+      btnQuickShake.setAttribute('aria-label', t.quickShake);
+      btnQuickShake.setAttribute('title', t.quickShake);
+      btnQuickDampen.setAttribute('aria-label', t.quickDampen);
+      btnQuickDampen.setAttribute('title', t.quickDampen);
+      btnQuickColor.setAttribute('aria-label', t.quickColor);
+      btnQuickColor.setAttribute('title', t.quickColor);
+      btnQuickReseed.setAttribute('aria-label', t.reseedPapers);
+      btnQuickReseed.setAttribute('title', t.reseedPapers);
+
+      // Play/Stop: в обычном режиме — автоход, в режиме плеера — музыка
+      const isPlaying = player.mode ? player.playing : state.autoMotion;
+      const playLabel = player.mode
+        ? (player.playing ? t.quickStopMusic : t.quickPlayMusic)
+        : (state.autoMotion ? t.quickStopAuto : t.quickPlayAuto);
+      btnQuickPlay.setAttribute('aria-label', playLabel);
+      btnQuickPlay.setAttribute('title', playLabel);
+      document.getElementById('iconPlay').classList.toggle('hidden', isPlaying);
+      document.getElementById('iconStop').classList.toggle('hidden', !isPlaying);
+      btnQuickPlay.classList.toggle('active', isPlaying);
+      btnQuickPlay.disabled = player.mode && !player.buffer;
+      btnQuickColor.classList.toggle('active', state.colorFlow);
+
+      document.getElementById('txtToggleDrawer').textContent = t.toggleDrawer;
+      document.getElementById('txtDrawerChevron').textContent = state.drawerOpen ? '▼' : '▲';
+      document.getElementById('valSensorStatus').textContent = state.sensorStatusText;
+
+      // HUD режима плеера: нотка, чип трека, кольцо прогресса
+      document.getElementById('btnNote').setAttribute('aria-label', t.selectAudio);
+      document.getElementById('btnNote').setAttribute('title', t.selectAudio);
+      document.getElementById('btnExitPlayer').setAttribute('aria-label', t.exitPlayer);
+      document.getElementById('btnExitPlayer').setAttribute('title', t.exitPlayer);
+      document.getElementById('trackChip').classList.toggle('hidden', !player.mode);
+      document.getElementById('progressRing').classList.toggle('hidden', !player.mode);
+
+      document.getElementById('lblDrawerTitle').textContent = t.drawerTitle;
+      document.getElementById('lblMirrors').textContent = t.mirrors;
+      document.getElementById('lblEvenOnly').textContent = t.evenOnly;
+      document.getElementById('lblRealistic').textContent = t.realistic;
+      document.getElementById('txtSensorPerm').textContent = state.sensorsEnabled ? t.sensorActive : t.sensorPerm;
+
+      // Карточка «Встряхивание» и карточка «Инерция» в окне трубы
+      document.getElementById('lblShakeTitle').textContent = t.shakeTitle;
+      const sliderShakePower = document.getElementById('sliderShakePower');
+      sliderShakePower.value = String(state.shakePower);
+      document.getElementById('valShakePower').textContent = `${state.shakePower.toFixed(1)}x`;
+      document.getElementById('lblInertia').textContent = t.inertiaTitle;
+      const sliderInertia = document.getElementById('sliderInertia');
+      sliderInertia.value = String(Math.round(state.inertia * 100));
+      document.getElementById('valInertia').textContent = `${Math.round(state.inertia * 100)}%`;
+      document.getElementById('txtInertiaHint').textContent = t.inertiaHint;
+
+      document.getElementById('lblSmoothShapes').textContent = t.smoothShapes;
+      document.getElementById('lblSharpShapes').textContent = t.sharpShapes;
+      const btnAllSmooth = document.getElementById('btnAllSmooth');
+      const btnAllSharp = document.getElementById('btnAllSharp');
+      btnAllSmooth.setAttribute('aria-label', t.allSmooth);
+      btnAllSmooth.setAttribute('title', t.allSmooth);
+      btnAllSharp.setAttribute('aria-label', t.allSharp);
+      btnAllSharp.setAttribute('title', t.allSharp);
+
+      const allSmoothSelected = SMOOTH_SHAPES.every((sh) => state.selectedShapes.includes(sh));
+      const allSharpSelected = SHARP_SHAPES.every((sh) => state.selectedShapes.includes(sh));
+      btnAllSmooth.classList.toggle('active', allSmoothSelected);
+      btnAllSharp.classList.toggle('active', allSharpSelected);
+      document.getElementById('lblSizeRange').textContent = t.sizeRange;
+      document.getElementById('lblOpacityRange').textContent = t.opacityRange;
+      document.getElementById('lblPaperCount').textContent = t.paperCount;
+      document.getElementById('txtReseedPapers').textContent = t.reseedPapers;
+
+      // Вкладка Палитра: количество цветов, случайная палитра и свотчи
+      document.getElementById('lblPaletteCount').textContent = t.paletteCount;
+      document.getElementById('valPaletteCount').textContent = String(state.paletteCount);
+      document.getElementById('sliderPaletteCount').value = String(state.paletteCount);
+      document.getElementById('btnDecPaletteCount').disabled = state.paletteCount <= MIN_PALETTE_COLORS;
+      document.getElementById('btnIncPaletteCount').disabled = state.paletteCount >= MAX_PALETTE_COLORS;
+      document.getElementById('lblRandomAction').textContent = t.randomAction;
+      document.getElementById('txtRegenRandomPalette').textContent = t.regenRandomPalette;
+
+      document.getElementById('lblPaletteSource').textContent = t.paletteSource;
+      document.getElementById('txtSyncBaseColor').textContent = t.syncBaseColor;
+      document.getElementById('lblPaletteSchemes').textContent = t.paletteSchemes;
+      document.getElementById('lblPalettePreview').textContent = t.palettePreview;
+      document.getElementById('lblSwatchHint').textContent = t.swatchHint;
+
+      // Фон внутри круга: без фона / статичный / переход цвета
+      document.getElementById('lblScopeBg').textContent = t.bgTitle;
+      document.getElementById('lblBgCustom').textContent = t.bgCustom;
+      document.getElementById('lblBgOpacity').textContent = t.bgOpacity;
+      document.getElementById('btnBgNone').textContent = t.bgNone;
+      document.getElementById('btnBgStatic').textContent = t.bgStatic;
+      document.getElementById('btnBgFlow').textContent = t.bgFlow;
+      document.getElementById('btnBgNone').classList.toggle('selected', state.scopeBgMode === 'none');
+      document.getElementById('btnBgStatic').classList.toggle('selected', state.scopeBgMode === 'static');
+      document.getElementById('btnBgFlow').classList.toggle('selected', state.scopeBgMode === 'flow');
+      document.getElementById('bgStaticBlock').classList.toggle('hidden', state.scopeBgMode !== 'static');
+      document.getElementById('bgFlowBlock').classList.toggle('hidden', state.scopeBgMode !== 'flow');
+      document.getElementById('bgOpacityBlock').classList.toggle('hidden', state.scopeBgMode === 'none');
+      document.getElementById('valBgOpacity').classList.toggle('hidden', state.scopeBgMode === 'none');
+      document.getElementById('valBgOpacity').textContent = `${Math.round(state.scopeBgAlpha * 100)}%`;
+      document.getElementById('sliderBgOpacity').value = String(Math.round(state.scopeBgAlpha * 100));
+      document.getElementById('pickerBgColor').value = state.scopeBgColor;
+      document.getElementById('txtBgFlowFromPalette').textContent = t.bgFlowFromPalette;
+      document.getElementById('txtBgFlowRandom').textContent = t.bgFlowRandom;
+      document.getElementById('txtBgFlowNear').textContent = t.bgFlowNear;
+
+      // Свотчи статичного фона из текущей палитры
+      const bgSwatches = document.getElementById('bgSwatches');
+      bgSwatches.innerHTML = '';
+      (state.paletteColors.length ? state.paletteColors : ['#22c55e']).forEach((hex) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bg-swatch' + (hex.toLowerCase() === state.scopeBgColor.toLowerCase() ? ' selected' : '');
+        btn.style.backgroundColor = hex;
+        btn.setAttribute('aria-label', hex);
+        btn.addEventListener('click', () => {
+          state.scopeBgColor = hex;
+          updateUI();
+        });
+        bgSwatches.appendChild(btn);
+      });
+
+      // Ячейки набора «переход цвета»: клик по цвету меняет его, ✕ удаляет, + добавляет
+      const flowCells = document.getElementById('bgFlowCells');
+      flowCells.innerHTML = '';
+      state.scopeBgFlowColors.forEach((hex, idx) => {
+        const cell = document.createElement('div');
+        cell.className = 'bgflow-cell';
+
+        const input = document.createElement('input');
+        input.type = 'color';
+        input.value = hex;
+        input.addEventListener('input', (e) => {
+          state.scopeBgFlowColors[idx] = e.target.value;
+          if (state.colorFlow) reanchorScopeBgFlow();
+        });
+        cell.appendChild(input);
+
+        if (state.scopeBgFlowColors.length > 1) {
+          const rm = document.createElement('button');
+          rm.type = 'button';
+          rm.className = 'bgflow-remove';
+          rm.textContent = '✕';
+          rm.setAttribute('aria-label', t.bgFlowRemove);
+          rm.title = t.bgFlowRemove;
+          rm.addEventListener('click', () => {
+            state.scopeBgFlowColors.splice(idx, 1);
+            if (state.colorFlow) reanchorScopeBgFlow();
+            updateUI();
+          });
+          cell.appendChild(rm);
+        }
+        flowCells.appendChild(cell);
+      });
+
+      const bgFlowAdd = document.createElement('button');
+      bgFlowAdd.type = 'button';
+      bgFlowAdd.className = 'bgflow-add';
+      bgFlowAdd.textContent = '+';
+      bgFlowAdd.setAttribute('aria-label', t.bgFlowAdd);
+      bgFlowAdd.title = t.bgFlowAdd;
+      bgFlowAdd.addEventListener('click', () => {
+        state.scopeBgFlowColors.push(randomFlowColor());
+        if (state.colorFlow) reanchorScopeBgFlow();
+        updateUI();
+      });
+      flowCells.appendChild(bgFlowAdd);
+
+      document.getElementById('lblLang').textContent = t.lang;
+      document.getElementById('lblTheme').textContent = t.theme;
+      document.getElementById('btnThemeSystem').textContent = t.themeSystem;
+      document.getElementById('btnThemeLight').textContent = t.themeLight;
+      document.getElementById('btnThemeDark').textContent = t.themeDark;
+      document.getElementById('lblBaseColor').textContent = t.baseColor;
+      document.getElementById('lblRenderStyle').textContent = t.renderStyle;
+      document.getElementById('txtStyleNormal').textContent = t.styleNormal;
+      document.getElementById('txtStylePixel').textContent = t.stylePixel;
+      document.getElementById('lblGlassFx').textContent = t.glassFx;
+
+      document.getElementById('navTxtScope').textContent = t.navScope;
+      document.getElementById('navTxtPapers').textContent = t.navPapers;
+      document.getElementById('navTxtPalette').textContent = t.navPalette;
+      document.getElementById('navTxtSettings').textContent = t.navSettings;
+
+      // Карточка настроек режима (справа сверху вкладки трубы)
+      document.getElementById('btnModeSettings').setAttribute('aria-label', t.modeSettings);
+      document.getElementById('btnModeSettings').setAttribute('title', t.modeSettings);
+      document.getElementById('btnModeSettings').classList.toggle('active', modeCardOpen);
+      document.getElementById('modeCard').classList.toggle('open', modeCardOpen);
+      document.getElementById('modeCard').setAttribute('aria-hidden', modeCardOpen ? 'false' : 'true');
+      document.getElementById('modeCardNormal').classList.toggle('hidden', player.mode);
+      document.getElementById('modeCardPlayer').classList.toggle('hidden', !player.mode);
+      document.getElementById('lblModeSpeed').textContent = t.speed;
+      document.getElementById('sliderModeSpeed').value = String(state.speed);
+      document.getElementById('valModeSpeed').textContent = `${state.speed.toFixed(1)}x`;
+      document.getElementById('lblVolume').textContent = t.volume;
+      document.getElementById('sliderVolume').value = String(Math.round(player.volume * 100));
+      document.getElementById('valVolume').textContent = `${Math.round(player.volume * 100)}%`;
+      document.getElementById('lblSpinMode').textContent = t.spinMode;
+      document.getElementById('txtSpinKaleido').textContent = t.spinKaleido;
+      document.getElementById('txtSpinPapers').textContent = t.spinPapers;
+      document.getElementById('txtSpinNone').textContent = t.spinNone;
+      document.getElementById('btnSpinKaleido').classList.toggle('selected', player.spinMode === 'kaleido');
+      document.getElementById('btnSpinPapers').classList.toggle('selected', player.spinMode === 'papers');
+      document.getElementById('btnSpinNone').classList.toggle('selected', player.spinMode === 'none');
+      document.getElementById('lblSpinSpeed').textContent = t.spinSpeed;
+      document.getElementById('sliderSpinSpeed').value = String(player.baseSpeed);
+      document.getElementById('sliderSpinSpeed').disabled = player.spinMode === 'none';
+      document.getElementById('valSpinSpeed').textContent = `${player.baseSpeed.toFixed(2).replace(/\.?0+$/, '')}x`;
+      document.getElementById('lblBeatThreshold').textContent = t.beatThreshold;
+      document.getElementById('txtBeatThresholdHint').textContent = t.beatThresholdHint;
+      document.getElementById('sliderBeatThreshold').value = String(state.beatThreshold);
+      document.getElementById('valBeatThreshold').textContent = `${state.beatThreshold.toFixed(2)}x`;
+      document.getElementById('lblNoShake').textContent = t.noShake;
+      document.getElementById('txtNoShakeOn').textContent = t.noShakeOn;
+      document.getElementById('txtNoShakeOff').textContent = t.noShakeOff;
+      document.getElementById('txtNoShakeHint').textContent = t.noShakeHint;
+      document.getElementById('btnNoShakeOn').classList.toggle('selected', state.noMusicShake);
+      document.getElementById('btnNoShakeOff').classList.toggle('selected', !state.noMusicShake);
+
+      const sliderMirrors = document.getElementById('sliderMirrors');
+      sliderMirrors.step = state.evenOnly ? '2' : '1';
+      sliderMirrors.min = state.evenOnly ? '4' : '3';
+      if (state.evenOnly && state.mirrors % 2 !== 0) {
+        state.mirrors = state.mirrors < 24 ? state.mirrors + 1 : 24;
+      }
+      sliderMirrors.value = String(state.mirrors);
+      document.getElementById('valMirrors').textContent = String(state.mirrors);
+      document.getElementById('chkEvenOnly').checked = state.evenOnly;
+      document.getElementById('chkRealistic').checked = state.realisticMirrors;
+
+      document.querySelectorAll('.mirror-preset').forEach((btn) => {
+        const mVal = Number(btn.dataset.mirrors);
+        btn.classList.toggle('selected', mVal === state.mirrors);
+      });
+
+      document.getElementById('valSizeRange').textContent = `${state.minSize.toFixed(2)} – ${state.maxSize.toFixed(2)}`;
+      if (drSize) drSize.set(state.minSize, state.maxSize);
+      document.getElementById('valOpacityRange').textContent = `${state.minOpacity} – ${state.maxOpacity}%`;
+      if (drOpacity) drOpacity.set(state.minOpacity, state.maxOpacity);
+      document.getElementById('valPaperCount').textContent = String(state.paperCount);
+      document.getElementById('sliderPaperCount').value = String(state.paperCount);
+
+      const smoothGrid = document.getElementById('smoothShapesGrid');
+      const sharpGrid = document.getElementById('sharpShapesGrid');
+      smoothGrid.innerHTML = '';
+      sharpGrid.innerHTML = '';
+
+      // Миниатюры одинаковы во всех режимах (гладкие и пиксель-арт): рисуются всегда гладко
+      const renderShapeList = (list, container) => {
+        const accentColor = cssVarValue('--accent') || '#34d399';
+        const accentTextColor = cssVarValue('--accent-text') || '#06281b';
+        list.forEach((sh) => {
+          const selected = state.selectedShapes.includes(sh);
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'chip shape-chip' + (selected ? ' selected' : '');
+
+          const img = document.createElement('img');
+          img.className = 'shape-thumb';
+          img.alt = '';
+          img.draggable = false;
+          img.src = getShapeThumbUrl(sh, selected ? accentTextColor : accentColor);
+
+          const label = document.createElement('span');
+          label.textContent = t.shapeNames[sh] || sh;
+
+          b.appendChild(img);
+          b.appendChild(label);
+          b.addEventListener('click', () => {
+            if (state.selectedShapes.includes(sh)) {
+              if (state.selectedShapes.length > 1) {
+                state.selectedShapes = state.selectedShapes.filter((x) => x !== sh);
+              }
+            } else {
+              state.selectedShapes.push(sh);
+            }
+            refreshPaperShapesAndSizes();
+            updateUI();
+          });
+          container.appendChild(b);
+        });
+      };
+
+      renderShapeList(SMOOTH_SHAPES, smoothGrid);
+      renderShapeList(SHARP_SHAPES, sharpGrid);
+
+      document.getElementById('pickerPaletteSeed').value = state.paletteSeed;
+      document.getElementById('valPaletteHex').textContent = state.paletteSeed.toUpperCase();
+
+      const modesGrid = document.getElementById('paletteModesGrid');
+      modesGrid.innerHTML = '';
+      PALETTE_MODES.forEach((mode) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip text-center' + (state.paletteMode === mode ? ' selected' : '');
+        b.textContent = t.paletteNames[mode] || mode;
+        b.addEventListener('click', () => {
+          selectPaletteMode(mode);
+          updateUI();
+        });
+        modesGrid.appendChild(b);
+      });
+
+      renderPaletteSwatches(t);
+
+      document.getElementById('btnLangRu').classList.toggle('selected', state.lang === 'ru');
+      document.getElementById('btnLangEn').classList.toggle('selected', state.lang === 'en');
+
+      document.getElementById('btnThemeSystem').classList.toggle('selected', state.themeMode === 'system');
+      document.getElementById('btnThemeLight').classList.toggle('selected', state.themeMode === 'light');
+      document.getElementById('btnThemeDark').classList.toggle('selected', state.themeMode === 'dark');
+
+      document.getElementById('pickerBaseColor').value = state.baseColor;
+      const presetsWrap = document.getElementById('baseColorPresets');
+      presetsWrap.innerHTML = '';
+      BASE_PRESETS.forEach((hex) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.width = '26px';
+        btn.style.height = '26px';
+        btn.style.borderRadius = '9999px';
+        btn.style.backgroundColor = hex;
+        btn.style.border = state.baseColor.toLowerCase() === hex.toLowerCase()
+          ? '3px solid var(--text-main)'
+          : '1px solid var(--border-soft)';
+        btn.style.cursor = 'pointer';
+        btn.addEventListener('click', () => {
+          state.baseColor = hex;
+          if (state.paletteMode === 'fromBase') buildPaletteColors();
+          applyMaterialYouTheme();
+          updateUI();
+        });
+        presetsWrap.appendChild(btn);
+      });
+
+      document.getElementById('btnStyleNormal').classList.toggle('selected', state.renderStyle === 'normal');
+      document.getElementById('btnStylePixel').classList.toggle('selected', state.renderStyle === 'pixel');
+
+      const glassGrid = document.getElementById('glassFxGrid');
+      glassGrid.innerHTML = '';
+      GLASS_EFFECTS.forEach((fx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip text-center' + (state.glassFx === fx ? ' selected' : '');
+        b.textContent = t.glassNames[fx] || fx;
+        b.addEventListener('click', () => {
+          state.glassFx = fx;
+          updateUI();
+        });
+        glassGrid.appendChild(b);
+      });
+
+      const glassOverlay = document.getElementById('glassOverlay');
+      glassOverlay.className = 'glass-overlay';
+      if (state.glassFx === 'glare') glassOverlay.classList.add('glass-fx-glare');
+      if (state.glassFx === 'prism') glassOverlay.classList.add('glass-fx-prism');
+      if (state.glassFx === 'frosted') glassOverlay.classList.add('glass-fx-frosted');
+
+      const isScopeTab = state.activeTab === 'scope';
+      document.getElementById('scopeDrawer').classList.toggle('hidden', !isScopeTab);
+      document.getElementById('drawerBackdrop').classList.toggle('open', isScopeTab && state.drawerOpen);
+      document.getElementById('scopeDrawer').classList.toggle('open', isScopeTab && state.drawerOpen);
+
+      document.getElementById('tabPapers').classList.toggle('hidden', state.activeTab !== 'papers');
+      document.getElementById('tabPalette').classList.toggle('hidden', state.activeTab !== 'palette');
+      document.getElementById('tabSettings').classList.toggle('hidden', state.activeTab !== 'settings');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === state.activeTab);
+      });
+
+      requestAnimationFrame(() => {
+        if (isScopeTab) {
+          resizeScopeLayout();
+        } else {
+          syncIconDockPosition();
+        }
+      });
+    }
+
+    // Запрос прав и подключение датчиков встряхивания устройства
+    async function enableMotionSensors() {
+      const isRu = state.lang === 'ru';
+      if (state.sensorsEnabled) {
+        state.sensorStatusText = isRu
+          ? 'Слушатели активны. Встряхните устройство.'
+          : 'Listeners active. Shake your device.';
+        updateUI();
+        return;
+      }
+
+      if (window.isSecureContext === false && location.hostname !== 'localhost') {
+        state.sensorStatusText = isRu
+          ? 'Датчикам нужен защищённый контекст (HTTPS) или локальный запуск.'
+          : 'Sensors require a secure context (HTTPS) or localhost.';
+        updateUI();
+        return;
+      }
+
+      try {
+        // iOS 13+ требует явного запроса разрешения из обработчика жеста пользователя
+        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+          const perm = await DeviceMotionEvent.requestPermission();
+          if (perm !== 'granted') {
+            state.sensorStatusText = isRu
+              ? 'Доступ к датчикам не выдан системой/браузером.'
+              : 'Sensor permission was not granted.';
+            updateUI();
+            return;
+          }
+        }
+        // На части сборок iOS события движения не приходят, пока не выдано и разрешение на ориентацию
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            await DeviceOrientationEvent.requestPermission();
+          } catch (_) {
+            // не критично: orientation не обязателен для devicemotion
+          }
+        }
+
+        let lastShake = 0;
+        let receivedAnySample = false;
+        let lastStatusPaint = 0;
+
+        // Chrome на ПК присылает devicemotion с объектом, но null-полями — учитываем только реальные значения
+        const readAcc = (ev) => {
+          const ag = ev.accelerationIncludingGravity;
+          if (ag && (ag.x != null || ag.y != null || ag.z != null)) {
+            return { x: ag.x || 0, y: ag.y || 0, z: ag.z || 0, withGravity: true };
+          }
+          const a = ev.acceleration;
+          if (a && (a.x != null || a.y != null || a.z != null)) {
+            return { x: a.x || 0, y: a.y || 0, z: a.z || 0, withGravity: false };
+          }
+          return null;
+        };
+
+        const handleMotion = (ev) => {
+          const acc = readAcc(ev);
+          if (!acc) return;
+          receivedAnySample = true;
+
+          const mag = Math.hypot(acc.x, acc.y, acc.z);
+          // С гравитацией в покое модуль ~9.81 м/с², без неё ~0: считаем отклонение от покоя
+          const calm = acc.withGravity ? 9.81 : 0;
+          const deviation = Math.abs(mag - calm);
+
+          const now = Date.now();
+          // Живой индикатор в статусе, чтобы было видно, что датчики реально шлют данные
+          if (now - lastStatusPaint > 250) {
+            lastStatusPaint = now;
+            state.sensorStatusText = isRu
+              ? `Датчики активны · |a| = ${mag.toFixed(1)} м/с²`
+              : `Sensors live · |a| = ${mag.toFixed(1)} m/s²`;
+            const statusEl = document.getElementById('valSensorStatus');
+            if (statusEl) statusEl.textContent = state.sensorStatusText;
+          }
+
+          if (deviation > 8 && now - lastShake > 400) {
+            lastShake = now;
+            triggerShakeImpulse(Math.min(2, 0.7 + deviation / 14));
+          }
+        };
+
+        window.addEventListener('devicemotion', handleMotion, { passive: true });
+        state.sensorsEnabled = true;
+        state.sensorStatusText = isRu
+          ? 'Ожидание сигнала датчиков... (в окне предпросмотра датчики могут блокироваться)'
+          : 'Waiting for sensor signal... (embedded previews may block sensors)';
+        updateUI();
+
+        setTimeout(() => {
+          if (state.sensorsEnabled && !receivedAnySample) {
+            state.sensorStatusText = isRu
+              ? 'Сигнал не пришёл: в iframe-предпросмотре нужен allow="accelerometer; gyroscope", на ПК датчиков может не быть.'
+              : 'No sensor events: iframe previews need allow="accelerometer; gyroscope"; desktops may lack sensors.';
+            updateUI();
+          }
+        }, 2500);
+      } catch (e) {
+        state.sensorStatusText = isRu
+          ? 'Не удалось запросить датчики в текущем окружении.'
+          : 'Could not request motion sensors in this environment.';
+        updateUI();
+      }
+    }
+
+    // Привязка обработчиков событий
+    function bindEvents() {
+      const scopeFrame = document.getElementById('scopeFrame');
+      let pointerActive = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      let lastPointerTime = 0;
+      let scratch = null; // { prevAng, lastT }
+
+      const frameCenter = () => {
+        const rect = scopeFrame.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      };
+
+      // Обычный режим: свайп двигает бумажки и подкручивает ротор
+      const applyPointerDrag = (clientX, clientY, now) => {
+        if (!pointerActive) return;
+        const rect = scopeFrame.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const radius = Math.max(1, rect.width / 2);
+
+        const dx = clientX - lastPointerX;
+        const dy = clientY - lastPointerY;
+        const dtSec = Math.max(0.008, (now - lastPointerTime) / 1000);
+
+        const prevAng = Math.atan2(lastPointerY - cy, lastPointerX - cx);
+        const currAng = Math.atan2(clientY - cy, clientX - cx);
+        let dAng = currAng - prevAng;
+        if (dAng > Math.PI) dAng -= Math.PI * 2;
+        if (dAng < -Math.PI) dAng += Math.PI * 2;
+
+        state.rotorAngle += dAng;
+        state.rotorVelocity = Math.max(-14, Math.min(14, (dAng / dtSec) * 0.45));
+
+        const nx = (dx / radius) * 2.4;
+        const ny = (dy / radius) * 2.4;
+        const speedMag = Math.hypot(dx, dy) / dtSec;
+
+        state.papers.forEach((p, idx) => {
+          const weight = 0.55 + ((idx % 5) * 0.18);
+          p.vx += nx * weight;
+          p.vy += ny * weight;
+          p.vRot += dAng * 12 * weight;
+        });
+
+        if (speedMag > 950) {
+          triggerShakeImpulse(0.95);
+        }
+
+        lastPointerX = clientX;
+        lastPointerY = clientY;
+        lastPointerTime = now;
+      };
+
+      // Режим плеера: свайп — скретч пластинки (звук меняет скорость, бумажки не двигаются)
+      const applyScratch = (clientX, clientY, now) => {
+        if (!pointerActive || !scratch) return;
+        const c = frameCenter();
+        const ang = Math.atan2(clientY - c.y, clientX - c.x);
+        let dAng = ang - scratch.prevAng;
+        if (dAng > Math.PI) dAng -= Math.PI * 2;
+        if (dAng < -Math.PI) dAng += Math.PI * 2;
+        scratch.prevAng = ang;
+
+        const dtSec = Math.max(0.008, (now - scratch.lastT) / 1000);
+        scratch.lastT = now;
+
+        // Пластинка следует за пальцем; скорость сглаживается для момента на отпускании
+        applyDiscRotation(dAng);
+        const omega = Math.max(-28, Math.min(28, dAng / dtSec));
+        player.omegaEma = player.omegaEma * 0.35 + omega * 0.65;
+        player.discOmega = player.omegaEma;
+      };
+
+      scopeFrame.addEventListener('pointerdown', (e) => {
+        pointerActive = true;
+        scopeFrame.setPointerCapture(e.pointerId);
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        lastPointerTime = performance.now();
+        if (player.mode) {
+          const c = frameCenter();
+          scratch = { prevAng: Math.atan2(e.clientY - c.y, e.clientX - c.x), lastT: performance.now() };
+          player.omegaEma = player.discOmega;
+          player.scratching = true;
+        }
+      });
+
+      scopeFrame.addEventListener('pointermove', (e) => {
+        if (!pointerActive) return;
+        if (player.mode) {
+          applyScratch(e.clientX, e.clientY, performance.now());
+        } else {
+          applyPointerDrag(e.clientX, e.clientY, performance.now());
+        }
+      });
+
+      const endPointerDrag = (e) => {
+        if (pointerActive && scopeFrame.hasPointerCapture && scopeFrame.hasPointerCapture(e.pointerId)) {
+          scopeFrame.releasePointerCapture(e.pointerId);
+        }
+        pointerActive = false;
+        if (player.mode && scratch) {
+          // Бросок: пластинка получает угловой момент от скорости свайпа
+          player.scratching = false;
+          player.discOmega = Math.max(-28, Math.min(28, player.omegaEma));
+          scratch = null;
+        }
+      };
+
+      scopeFrame.addEventListener('pointerup', endPointerDrag);
+      scopeFrame.addEventListener('pointercancel', endPointerDrag);
+
+      // Кольцо прогресса: перетаскивание = прямая перемотка без инерции
+      const ringGrab = document.getElementById('prGrab');
+      let ringDrag = null; // { prevAng, startPos, total }
+
+      const ringAngleOf = (e, c) => Math.atan2(e.clientY - c.y, e.clientX - c.x);
+
+      ringGrab.addEventListener('pointerdown', (e) => {
+        if (!player.mode || !player.duration) return;
+        e.preventDefault();
+        ringGrab.setPointerCapture(e.pointerId);
+        const c = frameCenter();
+        ringDrag = { prevAng: ringAngleOf(e, c), startPos: player.pos, total: 0 };
+        player.seeking = true;
+        stopAudioSource();
+      });
+
+      ringGrab.addEventListener('pointermove', (e) => {
+        if (!ringDrag) return;
+        const c = frameCenter();
+        const a = ringAngleOf(e, c);
+        let d = a - ringDrag.prevAng;
+        if (d > Math.PI) d -= Math.PI * 2;
+        if (d < -Math.PI) d += Math.PI * 2;
+        ringDrag.prevAng = a;
+        ringDrag.total += d;
+        player.pos = Math.min(player.duration, Math.max(0, ringDrag.startPos + (ringDrag.total / (Math.PI * 2)) * player.duration));
+        updateProgressRing();
+      });
+
+      const endRingDrag = () => {
+        if (!ringDrag) return;
+        ringDrag = null;
+        player.seeking = false;
+        if (player.playing) {
+          const rate = Math.abs(player.discOmega / baseOmega());
+          if (rate >= MIN_PLAY_RATE) {
+            startAudioSource(Math.sign(player.discOmega || 1), Math.min(MAX_PLAY_RATE, rate));
+          }
+        }
+        updateProgressRing();
+      };
+
+      ringGrab.addEventListener('pointerup', endRingDrag);
+      ringGrab.addEventListener('pointercancel', endRingDrag);
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          if (state.activeTab !== 'scope') state.drawerOpen = false;
+          updateUI();
+        });
+      });
+
+      document.getElementById('btnToggleDrawer').addEventListener('click', () => {
+        state.drawerOpen = !state.drawerOpen;
+        updateUI();
+      });
+
+      document.getElementById('btnQuickReseed').addEventListener('click', () => {
+        reseedPapers();
+        triggerShakeImpulse(0.65);
+        updateUI();
+      });
+
+      document.getElementById('btnCloseDrawer').addEventListener('click', () => {
+        state.drawerOpen = false;
+        updateUI();
+      });
+
+      document.getElementById('drawerBackdrop').addEventListener('click', () => {
+        state.drawerOpen = false;
+        updateUI();
+      });
+
+      document.getElementById('btnQuickShake').addEventListener('click', () => {
+        triggerShakeImpulse(1.15);
+      });
+
+      // Быстро (но не моментально) убрать инерцию: бумажки и пластинка плавно гасят движение
+      document.getElementById('btnQuickDampen').addEventListener('click', () => {
+        state.dampBurstT = DAMP_BURST_DURATION;
+      });
+
+      // Play/Stop: автоход в обычном режиме, музыка в режиме плеера
+      document.getElementById('btnQuickPlay').addEventListener('click', () => {
+        if (player.mode) {
+          if (!player.buffer) return;
+          player.playing = !player.playing;
+          if (player.playing) {
+            ensureAudioGraph();
+            // мотор подхватывает пластинку
+            if (Math.abs(player.discOmega) < baseOmega() * 0.4) {
+              player.discOmega = baseOmega() * 0.4;
+            }
+          } else {
+            // игла поднимается: звук стихает сразу, пластинка докручивается по инерции
+            stopAudioSource();
+          }
+        } else {
+          state.autoMotion = !state.autoMotion;
+        }
+        updateUI();
+      });
+
+      // Включение/выключение плавных переходов цвета бумажек (в пределах палитры);
+      // фон «Перехода цвета» при включении продолжает с текущего цвета без скачка
+      document.getElementById('btnQuickColor').addEventListener('click', () => {
+        state.colorFlow = !state.colorFlow;
+        if (state.colorFlow) {
+          refreshPaletteRgb();
+          reanchorScopeBgFlow();
+        }
+        updateUI();
+      });
+
+      document.getElementById('sliderMirrors').addEventListener('input', (e) => {
+        state.mirrors = Number(e.target.value);
+        updateUI();
+      });
+
+      document.getElementById('chkEvenOnly').addEventListener('change', (e) => {
+        state.evenOnly = e.target.checked;
+        if (state.evenOnly && state.mirrors % 2 !== 0) {
+          state.mirrors = Math.min(24, state.mirrors + 1);
+        }
+        updateUI();
+      });
+
+      document.querySelectorAll('.mirror-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.mirrors);
+          if (state.evenOnly && val % 2 !== 0) state.evenOnly = false;
+          state.mirrors = val;
+          updateUI();
+        });
+      });
+
+      document.getElementById('chkRealistic').addEventListener('change', (e) => {
+        state.realisticMirrors = e.target.checked;
+        updateUI();
+      });
+
+      // Карточка настроек режима: выезд/скрытие по иконке справа сверху
+      document.getElementById('btnModeSettings').addEventListener('click', () => {
+        modeCardOpen = !modeCardOpen;
+        updateUI();
+      });
+
+      // Скорость потока (карточка настроек обычного режима), макс. 8x
+      document.getElementById('sliderModeSpeed').addEventListener('input', (e) => {
+        state.speed = Number(e.target.value);
+        document.getElementById('valModeSpeed').textContent = `${state.speed.toFixed(1)}x`;
+      });
+
+      // Громкость музыки
+      document.getElementById('sliderVolume').addEventListener('input', (e) => {
+        player.volume = Number(e.target.value) / 100;
+        document.getElementById('valVolume').textContent = `${e.target.value}%`;
+        if (player.gain) player.gain.gain.value = player.volume;
+      });
+
+      // Режим вращения пластинки: калейдоскоп / бумажки / без вращения
+      const setSpinMode = (mode) => {
+        player.spinMode = mode;
+        updateUI();
+      };
+      document.getElementById('btnSpinKaleido').addEventListener('click', () => setSpinMode('kaleido'));
+      document.getElementById('btnSpinPapers').addEventListener('click', () => setSpinMode('papers'));
+      document.getElementById('btnSpinNone').addEventListener('click', () => setSpinMode('none'));
+
+      // Базовая скорость вращения пластинки (неактивна без вращения)
+      document.getElementById('sliderSpinSpeed').addEventListener('input', (e) => {
+        player.baseSpeed = Number(e.target.value);
+        document.getElementById('valSpinSpeed').textContent = `${player.baseSpeed.toFixed(2).replace(/\.?0+$/, '')}x`;
+      });
+
+      // Порог срабатывания битов: ниже порог — чаще встряхивания от музыки
+      document.getElementById('sliderBeatThreshold').addEventListener('input', (e) => {
+        state.beatThreshold = Number(e.target.value);
+        document.getElementById('valBeatThreshold').textContent = `${state.beatThreshold.toFixed(2)}x`;
+      });
+
+      // «Без тряски»: включено — биты музыки не трясут калейдоскоп (по умолчанию включено)
+      document.getElementById('btnNoShakeOn').addEventListener('click', () => {
+        if (!state.noMusicShake) {
+          state.noMusicShake = true;
+          updateUI();
+        }
+      });
+      document.getElementById('btnNoShakeOff').addEventListener('click', () => {
+        if (state.noMusicShake) {
+          state.noMusicShake = false;
+          updateUI();
+        }
+      });
+
+      // Фон внутри круга: выбор состояния
+      document.getElementById('btnBgNone').addEventListener('click', () => {
+        state.scopeBgMode = 'none';
+        updateUI();
+      });
+      document.getElementById('btnBgStatic').addEventListener('click', () => {
+        state.scopeBgMode = 'static';
+        updateUI();
+      });
+      document.getElementById('btnBgFlow').addEventListener('click', () => {
+        state.scopeBgMode = 'flow';
+        updateUI();
+      });
+
+      // Статичный фон: свой цвет и прозрачность
+      document.getElementById('pickerBgColor').addEventListener('input', (e) => {
+        state.scopeBgColor = e.target.value;
+      });
+      document.getElementById('pickerBgColor').addEventListener('change', () => {
+        updateUI();
+      });
+
+      document.getElementById('sliderBgOpacity').addEventListener('input', (e) => {
+        state.scopeBgAlpha = Number(e.target.value) / 100;
+        document.getElementById('valBgOpacity').textContent = `${e.target.value}%`;
+      });
+
+      // Наборы для «перехода цвета»
+      document.getElementById('btnBgFlowFromPalette').addEventListener('click', () => {
+        state.scopeBgFlowColors = [...state.paletteColors];
+        if (state.colorFlow) reanchorScopeBgFlow();
+        updateUI();
+      });
+      document.getElementById('btnBgFlowRandom').addEventListener('click', () => {
+        if (!state.scopeBgFlowColors.length) state.scopeBgFlowColors = [...state.paletteColors];
+        state.scopeBgFlowColors = state.scopeBgFlowColors.map(() => randomFlowColor());
+        if (state.colorFlow) reanchorScopeBgFlow();
+        updateUI();
+      });
+      document.getElementById('btnBgFlowNear').addEventListener('click', () => {
+        if (!state.scopeBgFlowColors.length) state.scopeBgFlowColors = [...state.paletteColors];
+        const first = state.scopeBgFlowColors[0];
+        const { h, s, l } = hexToHsl(first);
+        state.scopeBgFlowColors = state.scopeBgFlowColors.map((hex, idx) => {
+          if (idx === 0) return hex;
+          return hslToHex(
+            h + (Math.random() - 0.5) * 40,
+            Math.max(45, Math.min(90, s + (Math.random() - 0.5) * 24)),
+            Math.max(40, Math.min(72, l + (Math.random() - 0.5) * 22))
+          );
+        });
+        if (state.colorFlow) reanchorScopeBgFlow();
+        updateUI();
+      });
+
+      // Сила импульса встряхивания (карточка «Встряхивание» в окне трубы)
+      document.getElementById('sliderShakePower').addEventListener('input', (e) => {
+        state.shakePower = Number(e.target.value);
+        document.getElementById('valShakePower').textContent = `${state.shakePower.toFixed(1)}x`;
+      });
+
+      // Инерция: как долго бумажки и пластинка сохраняют движение после толчка
+      document.getElementById('sliderInertia').addEventListener('input', (e) => {
+        state.inertia = Number(e.target.value) / 100;
+        document.getElementById('valInertia').textContent = `${Math.round(state.inertia * 100)}%`;
+      });
+
+      // Режим плеера: выбор аудиофайла по нажатию на нотку
+      document.getElementById('btnNote').addEventListener('click', () => {
+        document.getElementById('audioFileInput').click();
+      });
+
+      document.getElementById('audioFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        await loadAudioTrack(file);
+      });
+
+      document.getElementById('btnExitPlayer').addEventListener('click', exitPlayerMode);
+
+      document.getElementById('btnSensorPerm').addEventListener('click', enableMotionSensors);
+
+      // Переключение выделения строго внутри лагеря плавных фигур
+      document.getElementById('btnAllSmooth').addEventListener('click', () => {
+        const allSmoothSelected = SMOOTH_SHAPES.every((sh) => state.selectedShapes.includes(sh));
+        const oppositeShapes = state.selectedShapes.filter((sh) => SHARP_SHAPES.includes(sh));
+
+        if (allSmoothSelected) {
+          state.selectedShapes = oppositeShapes.length > 0 ? oppositeShapes : ['triangle'];
+        } else {
+          state.selectedShapes = [...new Set([...oppositeShapes, ...SMOOTH_SHAPES])];
+        }
+
+        refreshPaperShapesAndSizes();
+        updateUI();
+      });
+
+      // Переключение выделения строго внутри лагеря острых фигур
+      document.getElementById('btnAllSharp').addEventListener('click', () => {
+        const allSharpSelected = SHARP_SHAPES.every((sh) => state.selectedShapes.includes(sh));
+        const oppositeShapes = state.selectedShapes.filter((sh) => SMOOTH_SHAPES.includes(sh));
+
+        if (allSharpSelected) {
+          state.selectedShapes = oppositeShapes.length > 0 ? oppositeShapes : ['circle'];
+        } else {
+          state.selectedShapes = [...new Set([...oppositeShapes, ...SHARP_SHAPES])];
+        }
+
+        refreshPaperShapesAndSizes();
+        updateUI();
+      });
+
+      // Двойной слайдер диапазона размеров (две риски на одном треке)
+      drSize = setupDualRange(
+        document.getElementById('drSizeLo'),
+        document.getElementById('drSizeHi'),
+        document.getElementById('fillSize'),
+        0.005,
+        (lo, hi) => {
+          state.minSize = lo;
+          state.maxSize = hi;
+          refreshPaperShapesAndSizes();
+          updateUI();
+        }
+      );
+
+      // Двойной слайдер диапазона непрозрачности: 1% — еле видны, 100% — непрозрачны
+      drOpacity = setupDualRange(
+        document.getElementById('drOpacityLo'),
+        document.getElementById('drOpacityHi'),
+        document.getElementById('fillOpacity'),
+        1,
+        (lo, hi) => {
+          state.minOpacity = lo;
+          state.maxOpacity = hi;
+          applyOpacityRange();
+          updateUI();
+        }
+      );
+
+      document.getElementById('sliderPaperCount').addEventListener('input', (e) => {
+        state.paperCount = Number(e.target.value);
+        reseedPapers();
+        updateUI();
+      });
+
+      document.getElementById('btnReseedPapers').addEventListener('click', () => {
+        reseedPapers();
+        updateUI();
+      });
+
+      // Управление количеством цветов в палитре (слайдер и кнопки - / +)
+      document.getElementById('sliderPaletteCount').addEventListener('input', (e) => {
+        resizePaletteColors(Number(e.target.value));
+        updateUI();
+      });
+
+      document.getElementById('btnDecPaletteCount').addEventListener('click', () => {
+        resizePaletteColors(state.paletteCount - 1);
+        updateUI();
+      });
+
+      document.getElementById('btnIncPaletteCount').addEventListener('click', () => {
+        resizePaletteColors(state.paletteCount + 1);
+        updateUI();
+      });
+
+      // Перегенерация случайной палитры под текущее количество цветов
+      document.getElementById('btnRegenRandomPalette').addEventListener('click', () => {
+        regenerateRandomPalette(true);
+        updateUI();
+      });
+
+      document.getElementById('pickerPaletteSeed').addEventListener('input', (e) => {
+        state.paletteSeed = e.target.value;
+        if (state.paletteMode === 'fromBase') state.paletteMode = 'analogous';
+        buildPaletteColors();
+        updateUI();
+      });
+
+      document.getElementById('btnSyncBaseColor').addEventListener('click', () => {
+        state.paletteSeed = state.baseColor;
+        selectPaletteMode('fromBase');
+        updateUI();
+      });
+
+      document.getElementById('btnLangRu').addEventListener('click', () => {
+        state.lang = 'ru';
+        updateUI();
+      });
+
+      document.getElementById('btnLangEn').addEventListener('click', () => {
+        state.lang = 'en';
+        updateUI();
+      });
+
+      document.getElementById('btnThemeSystem').addEventListener('click', () => {
+        state.themeMode = 'system';
+        applyMaterialYouTheme();
+        updateUI();
+      });
+
+      document.getElementById('btnThemeLight').addEventListener('click', () => {
+        state.themeMode = 'light';
+        applyMaterialYouTheme();
+        updateUI();
+      });
+
+      document.getElementById('btnThemeDark').addEventListener('click', () => {
+        state.themeMode = 'dark';
+        applyMaterialYouTheme();
+        updateUI();
+      });
+
+      document.getElementById('pickerBaseColor').addEventListener('input', (e) => {
+        state.baseColor = e.target.value;
+        if (state.paletteMode === 'fromBase') buildPaletteColors();
+        applyMaterialYouTheme();
+        updateUI();
+      });
+
+      document.getElementById('btnRandomBaseColor').addEventListener('click', () => {
+        state.baseColor = hslToHex(Math.random() * 360, 74, 52);
+        if (state.paletteMode === 'fromBase') buildPaletteColors();
+        applyMaterialYouTheme();
+        updateUI();
+      });
+
+      document.getElementById('btnStyleNormal').addEventListener('click', () => {
+        state.renderStyle = 'normal';
+        updateUI();
+      });
+
+      document.getElementById('btnStylePixel').addEventListener('click', () => {
+        state.renderStyle = 'pixel';
+        updateUI();
+      });
+
+      window.addEventListener('resize', resizeScopeLayout);
+      if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+          if (state.themeMode === 'system') {
+            applyMaterialYouTheme();
+            updateUI();
+          }
+        });
+      }
+    }
+
+    // Главный цикл анимации
+    let lastFrameTime = performance.now();
+    function loop(now) {
+      const dt = (now - lastFrameTime) / 1000;
+      lastFrameTime = now;
+
+      stepPhysics(dt);
+
+      if (player.mode) {
+        updateProgressRing();
+      }
+
+      // Рендер идёт, пока круг виден: на широких экранах калейдоскоп остаётся на экране
+      // и при уходе с вкладки трубы, поэтому движение там не должно замирать
+      const scopeZoneEl = document.getElementById('scopeZone');
+      if (scopeZoneEl && !scopeZoneEl.classList.contains('hidden')) {
+        const canvas = document.getElementById('scopeCanvas');
+        if (canvas && canvas.width > 0 && canvas.height > 0) {
+          const ctx = canvas.getContext('2d');
+          renderKaleidoscope(ctx, canvas.width, canvas.height);
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    function initApp() {
+      applyMaterialYouTheme();
+      state.paletteCount = CANONICAL_PALETTE_COUNTS[state.paletteMode] ?? state.paletteCount;
+      buildPaletteColors();
+      // Дефолтный фон — «переход цвета» по всем цветам текущей палитры
+      if (!state.scopeBgFlowColors.length) state.scopeBgFlowColors = [...state.paletteColors];
+      reseedPapers();
+      bindEvents();
+      updateUI();
+      requestAnimationFrame(loop);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
