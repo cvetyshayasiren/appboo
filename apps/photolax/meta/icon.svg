@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- два фото-слоя, разъехавшихся параллаксом -->
+  <rect x="8.5" y="3.5" width="12" height="12" rx="2.2"/>
+  <rect x="3.5" y="8.5" width="12" height="12" rx="2.2"/>
+  <!-- гора и солнце на переднем слое -->
+  <path d="M5.2 18.6l3.3-3.9 2.8 3 2.1-2.2 1.9 2"/>
+  <circle cx="7.2" cy="12.5" r="1"/>
+</svg>
