@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- голова робота -->
+  <rect x="5.5" y="8" width="13" height="10.5" rx="2.2"/>
+  <!-- антенна с шариком -->
+  <path d="M12 8V5.6"/>
+  <circle cx="12" cy="4.4" r="1.1"/>
+  <!-- глаза-фонари -->
+  <circle cx="9.3" cy="12.2" r="1.15"/>
+  <circle cx="14.7" cy="12.2" r="1.15"/>
+  <!-- решётка-динамик -->
+  <path d="M9.4 15.7h5.2"/>
+  <!-- заклёпки на корпусе -->
+  <path d="M7.4 10.1h.01M16.6 10.1h.01M7.4 17.1h.01M16.6 17.1h.01"/>
+</svg>
