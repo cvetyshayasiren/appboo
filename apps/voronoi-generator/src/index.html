@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Voronoi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Базовые стили полноэкранного холста без прокрутки */
+    :root {
+      --md-seed-h: 220;
+      --md-seed-s: 80%;
+      --md-seed-l: 56%;
+
+      --md-primary: #2563eb;
+      --md-on-primary: #ffffff;
+      --md-primary-container: #dbeafe;
+      --md-on-primary-container: #0f296a;
+
+      --md-bg: #f8fafc;
+      --md-surface: #ffffff;
+      --md-surface-container: #f1f5f9;
+      --md-surface-container-high: #e2e8f0;
+      --md-on-surface: #0f172a;
+      --md-on-surface-variant: #475569;
+      --md-outline: #94a3b8;
+      --md-outline-variant: #cbd5e1;
+
+      --md-edge: #1e293b;
+      --md-contour: #0ea5e9;
+      --md-axis: #0ea5e9;
+      --md-link: rgba(37, 99, 235, 0.45);
+      --md-hatch: rgba(15, 23, 42, 0.22);
+      --md-grid: rgba(15, 23, 42, 0.08);
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--md-bg);
+      color: var(--md-on-surface);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+
+    #canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* Тонкий кастомный скроллбар внутри выдвижного меню */
+    .drawer-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .drawer-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: var(--md-outline-variant);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Основной холст на весь экран -->
+  <canvas id="canvas"></canvas>
+
+  <!-- Верхняя панель управления -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button
+        id="btnMenu"
+        type="button"
+        class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl shadow-md border text-sm font-medium transition active:scale-95"
+        style="background: var(--md-surface); border-color: var(--md-outline-variant); color: var(--md-on-surface);"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <span data-i18n="menu">Меню</span>
+      </button>
+
+      <div
+        class="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl shadow-md border text-sm font-semibold"
+        style="background: var(--md-surface); border-color: var(--md-outline-variant); color: var(--md-on-surface);"
+      >
+        <span class="w-2.5 h-2.5 rounded-full" style="background: var(--md-primary);"></span>
+        <span>Voronoi</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button
+        id="btnRegenerate"
+        type="button"
+        class="flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-md text-sm font-medium transition active:scale-95"
+        style="background: var(--md-primary); color: var(--md-on-primary);"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span data-i18n="regenerate">Перегенерировать</span>
+      </button>
+
+      <button
+        id="btnCenter"
+        type="button"
+        class="p-2.5 rounded-2xl shadow-md border transition active:scale-95"
+        style="background: var(--md-surface); border-color: var(--md-outline-variant); color: var(--md-on-surface);"
+        title="0, 0"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <path stroke-linecap="round" d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Наглядная шкала масштаба и координаты в левом нижнем углу -->
+  <aside class="fixed bottom-3 left-3 z-20 flex flex-col gap-1.5 pointer-events-none">
+    <div
+      class="px-3 py-2 rounded-2xl shadow-md border backdrop-blur-sm text-xs font-medium"
+      style="background: color-mix(in srgb, var(--md-surface) 88%, transparent); border-color: var(--md-outline-variant); color: var(--md-on-surface);"
+    >
+      <div class="flex items-center justify-between gap-4 mb-1">
+        <span id="scaleLabel">20 м</span>
+        <span id="zoomPercentLabel" style="color: var(--md-on-surface-variant);">100%</span>
+      </div>
+      <div id="scaleBar" class="h-2 border-x-2 border-b-2 rounded-b-sm" style="border-color: var(--md-primary); width: 80px;"></div>
+    </div>
+
+    <div
+      id="coordsBadge"
+      class="px-3 py-1.5 rounded-xl shadow border text-xs font-mono"
+      style="background: color-mix(in srgb, var(--md-surface) 88%, transparent); border-color: var(--md-outline-variant); color: var(--md-on-surface-variant);"
+    >
+      X: 0.0 м | Y: 0.0 м
+    </div>
+  </aside>
+
+  <!-- Затемнение при открытом меню -->
+  <div
+    id="drawerBackdrop"
+    class="fixed inset-0 z-30 bg-black/40 opacity-0 pointer-events-none transition-opacity duration-200"
+  ></div>
+
+  <!-- Боковое меню настроек -->
+  <aside
+    id="drawer"
+    class="fixed top-0 left-0 bottom-0 z-40 w-full max-w-md shadow-2xl border-r flex flex-col -translate-x-full transition-transform duration-200"
+    style="background: var(--md-surface); border-color: var(--md-outline-variant); color: var(--md-on-surface);"
+  >
+    <!-- Шапка меню -->
+    <div class="flex items-center justify-between px-4 py-3.5 border-b" style="border-color: var(--md-outline-variant);">
+      <h2 class="text-base font-semibold" data-i18n="settingsTitle">Настройки</h2>
+      <button
+        id="btnCloseDrawer"
+        type="button"
+        class="p-2 rounded-xl transition active:scale-95"
+        style="background: var(--md-surface-container); color: var(--md-on-surface);"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Прокручиваемый список настроек -->
+    <div class="drawer-scroll flex-1 overflow-y-auto p-4 space-y-5">
+      <!-- Язык и тема -->
+      <section class="p-3.5 rounded-2xl border space-y-3" style="background: var(--md-surface-container); border-color: var(--md-outline-variant);">
+        <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--md-on-surface-variant);" data-i18n="secAppearance">
+          Внешний вид и язык
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-lang="ru" class="lang-btn py-2 px-3 rounded-xl text-sm font-medium border transition">Русский</button>
+          <button type="button" data-lang="en" class="lang-btn py-2 px-3 rounded-xl text-sm font-medium border transition">English</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-theme="system" class="theme-btn py-2 px-2 rounded-xl text-xs font-medium border transition" data-i18n="themeSystem">Системная</button>
+          <button type="button" data-theme="light" class="theme-btn py-2 px-2 rounded-xl text-xs font-medium border transition" data-i18n="themeLight">Светлая</button>
+          <button type="button" data-theme="dark" class="theme-btn py-2 px-2 rounded-xl text-xs font-medium border transition" data-i18n="themeDark">Тёмная</button>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between text-xs font-medium">
+            <span data-i18n="seedColor">Базовый цвет</span>
+            <div class="flex items-center gap-2">
+              <button
+                id="btnRandomSeed"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium border transition active:scale-95"
+                style="background: var(--md-surface); border-color: var(--md-outline-variant);"
+                data-i18n="randomColor"
+              >
+                Рандом
+              </button>
+              <input id="seedPicker" type="color" value="#2563eb" class="w-8 h-7 rounded-lg cursor-pointer border-0 bg-transparent" />
+            </div>
+          </div>
+          <div id="seedPresets" class="flex flex-wrap gap-2"></div>
+        </div>
+      </section>
+
+      <!-- Масштаб и метрика -->
+      <section class="p-3.5 rounded-2xl border space-y-3" style="background: var(--md-surface-container); border-color: var(--md-outline-variant);">
+        <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--md-on-surface-variant);" data-i18n="secMetric">
+          Масштаб и метрика
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-unit="m" class="unit-btn py-2 px-2 rounded-xl text-xs font-medium border transition" data-i18n="unitM">Метры (м)</button>
+          <button type="button" data-unit="u" class="unit-btn py-2 px-2 rounded-xl text-xs font-medium border transition" data-i18n="unitU">Единицы (ед.)</button>
+          <button type="button" data-unit="px" class="unit-btn py-2 px-2 rounded-xl text-xs font-medium border transition" data-i18n="unitPx">Пиксели (px)</button>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="metersPerScreen">Ширина экрана</span>
+            <span id="viewSpanVal" class="font-mono">120 м</span>
+          </div>
+          <input id="viewSpanRange" type="range" min="30" max="600" step="10" value="120" class="w-full" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="cellSpacing">Среднее расстояние генераторов</span>
+            <span id="cellSpacingVal" class="font-mono">24 м</span>
+          </div>
+          <input id="cellSpacingRange" type="range" min="10" max="100" step="2" value="24" class="w-full" />
+        </div>
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="showGrid">Координатная сетка</span>
+          <input id="chkShowGrid" type="checkbox" checked class="w-4 h-4 rounded" />
+        </label>
+      </section>
+
+      <!-- Генераторы, связи и разрезы -->
+      <section class="p-3.5 rounded-2xl border space-y-3" style="background: var(--md-surface-container); border-color: var(--md-outline-variant);">
+        <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--md-on-surface-variant);" data-i18n="secLinksAndCuts">
+          Точки-генераторы и разрезы
+        </div>
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="showGenerators">Показывать точки-генераторы</span>
+          <input id="chkShowGenerators" type="checkbox" checked class="w-4 h-4 rounded" />
+        </label>
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="showLinks">Соединять ближайшие генераторы</span>
+          <input id="chkShowLinks" type="checkbox" checked class="w-4 h-4 rounded" />
+        </label>
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="enableCuts">Разрез ребра при пересечении линией</span>
+          <input id="chkEnableCuts" type="checkbox" checked class="w-4 h-4 rounded" />
+        </label>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="cutWidth">Ширина разреза</span>
+            <span id="cutWidthVal" class="font-mono">5.0 м</span>
+          </div>
+          <input id="cutWidthRange" type="range" min="0.5" max="20" step="0.5" value="5" class="w-full" />
+        </div>
+      </section>
+
+      <!-- Порог близости и объединение ячеек -->
+      <section class="p-3.5 rounded-2xl border space-y-3" style="background: var(--md-surface-container); border-color: var(--md-outline-variant);">
+        <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--md-on-surface-variant);" data-i18n="secProximity">
+          Порог близости и объединение
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="proximityThreshold">Порог близости точек</span>
+            <span id="proximityThresholdVal" class="font-mono">15.5 м</span>
+          </div>
+          <input id="proximityThresholdRange" type="range" min="0" max="20" step="0.5" value="15.5" class="w-full" />
+        </div>
+
+        <div>
+          <label class="block text-xs mb-1" data-i18n="closeEdgeMode">Поведение общего ребра при близости</label>
+          <select
+            id="closeEdgeModeSelect"
+            class="w-full px-3 py-2 rounded-xl text-xs font-medium border"
+            style="background: var(--md-surface); border-color: var(--md-outline-variant); color: var(--md-on-surface);"
+          >
+            <option value="merge_axis" data-i18n="modeMergeAxis">Объединить + дорожка по удалённому ребру</option>
+            <option value="merge_only" data-i18n="modeMergeOnly">Объединить + удалить ребро</option>
+            <option value="cut_only" data-i18n="modeCutOnly">Объединить + оставить разрез</option>
+            <option value="trim_shorter" data-i18n="modeTrimShorter">Удалить меньший кусочек после разреза</option>
+            <option value="trim_longer" data-i18n="modeTrimLonger">Удалить больший кусочек после разреза</option>
+            <option value="trim_random" data-i18n="modeTrimRandom">Удалить случайный кусочек после разреза</option>
+          </select>
+        </div>
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="colorMerged">Закрашивать ячейки и точки объединения</span>
+          <input id="chkColorMerged" type="checkbox" checked class="w-4 h-4 rounded" />
+        </label>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="fillOpacity">Прозрачность заливки ячеек</span>
+            <span id="fillOpacityVal" class="font-mono">14%</span>
+          </div>
+          <input id="fillOpacityRange" type="range" min="0" max="60" step="1" value="14" class="w-full" />
+        </div>
+
+        <div id="clusterColorsGrid" class="grid grid-cols-4 gap-2 pt-1"></div>
+      </section>
+
+      <!-- Рёбра, контуры и штриховка -->
+      <section class="p-3.5 rounded-2xl border space-y-3" style="background: var(--md-surface-container); border-color: var(--md-outline-variant);">
+        <div class="text-xs font-semibold uppercase tracking-wider" style="color: var(--md-on-surface-variant);" data-i18n="secEdgesAndContours">
+          Рёбра, контуры и штриховка
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="edgeThickness">Толщина рёбер</span>
+            <span id="edgeThicknessVal" class="font-mono">1.4 м</span>
+          </div>
+          <input id="edgeThicknessRange" type="range" min="0.4" max="10" step="0.2" value="1.4" class="w-full" />
+        </div>
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="randomEdgeThickness">Случайная толщина сегментов</span>
+          <input id="chkRandomEdgeThickness" type="checkbox" class="w-4 h-4 rounded" />
+        </label>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="edgeInset">Укорачивание рёбер с концов</span>
+            <span id="edgeInsetVal" class="font-mono">0.0 м</span>
+          </div>
+          <input id="edgeInsetRange" type="range" min="0" max="12" step="0.2" value="0" class="w-full" />
+        </div>
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="trimShortestBranch">Убирать самый короткий луч в стыке (3+)</span>
+          <input id="chkTrimShortestBranch" type="checkbox" class="w-4 h-4 rounded" />
+        </label>
+
+        <hr style="border-color: var(--md-outline-variant);" />
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="showContour">Внешний контур вокруг рёбер</span>
+          <input id="chkShowContour" type="checkbox" checked class="w-4 h-4 rounded" />
+        </label>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="contourOffset">Отступ внешнего контура</span>
+            <span id="contourOffsetVal" class="font-mono">1.8 м</span>
+          </div>
+          <input id="contourOffsetRange" type="range" min="0.5" max="16" step="0.5" value="1.8" class="w-full" />
+        </div>
+
+        <div class="flex items-center justify-between text-xs">
+          <span data-i18n="contourColor">Цвет внешнего контура и дорожек</span>
+          <input id="contourColorPicker" type="color" value="#0ea5e9" class="w-8 h-7 rounded-lg cursor-pointer border-0 bg-transparent" />
+        </div>
+
+        <hr style="border-color: var(--md-outline-variant);" />
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="showHatch">Внутренняя штриховка ячеек</span>
+          <input id="chkShowHatch" type="checkbox" checked class="w-4 h-4 rounded" />
+        </label>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="hatchInset">Отступ штриховки от границ</span>
+            <span id="hatchInsetVal" class="font-mono">5.5 м</span>
+          </div>
+          <input id="hatchInsetRange" type="range" min="1" max="24" step="0.5" value="5.5" class="w-full" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span data-i18n="hatchSpacing">Шаг линий штриховки</span>
+            <span id="hatchSpacingVal" class="font-mono">3.0 м</span>
+          </div>
+          <input id="hatchSpacingRange" type="range" min="1" max="12" step="0.5" value="3" class="w-full" />
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Словарь локализации RU / EN ---
+      const I18N = {
+        ru: {
+          menu: 'Меню',
+          regenerate: 'Перегенерировать',
+          settingsTitle: 'Настройки',
+          secAppearance: 'Внешний вид и язык',
+          themeSystem: 'Системная',
+          themeLight: 'Светлая',
+          themeDark: 'Тёмная',
+          seedColor: 'Базовый цвет',
+          randomColor: 'Рандом',
+          secMetric: 'Масштаб и метрика',
+          unitM: 'Метры (м)',
+          unitU: 'Единицы (ед.)',
+          unitPx: 'Пиксели (px)',
+          metersPerScreen: 'Ширина экрана',
+          cellSpacing: 'Среднее расстояние генераторов',
+          showGrid: 'Координатная сетка',
+          secLinksAndCuts: 'Точки-генераторы и разрезы',
+          showGenerators: 'Показывать точки-генераторы',
+          showLinks: 'Соединять ближайшие генераторы',
+          enableCuts: 'Разрез ребра при пересечении линией',
+          cutWidth: 'Ширина разреза',
+          secProximity: 'Порог близости и объединение',
+          proximityThreshold: 'Порог близости точек',
+          closeEdgeMode: 'Поведение общего ребра при близости',
+          modeMergeAxis: 'Объединить + дорожка по удалённому ребру',
+          modeMergeOnly: 'Объединить + удалить ребро',
+          modeCutOnly: 'Объединить + оставить разрез',
+          modeTrimShorter: 'Удалить меньший кусочек после разреза',
+          modeTrimLonger: 'Удалить больший кусочек после разреза',
+          modeTrimRandom: 'Удалить случайный кусочек после разреза',
+          colorMerged: 'Закрашивать ячейки и точки объединения',
+          fillOpacity: 'Прозрачность заливки ячеек',
+          secEdgesAndContours: 'Рёбра, контуры и штриховка',
+          edgeThickness: 'Толщина рёбер',
+          randomEdgeThickness: 'Случайная толщина сегментов',
+          edgeInset: 'Укорачивание рёбер с концов',
+          trimShortestBranch: 'Убирать самый короткий луч в стыке (3+)',
+          showContour: 'Внешний контур вокруг рёбер',
+          contourOffset: 'Отступ внешнего контура',
+          contourColor: 'Цвет внешнего контура и дорожек',
+          showHatch: 'Внутренняя штриховка ячеек',
+          hatchInset: 'Отступ штриховки от границ',
+          hatchSpacing: 'Шаг линий штриховки'
+        },
+        en: {
+          menu: 'Menu',
+          regenerate: 'Regenerate',
+          settingsTitle: 'Settings',
+          secAppearance: 'Appearance & Language',
+          themeSystem: 'System',
+          themeLight: 'Light',
+          themeDark: 'Dark',
+          seedColor: 'Seed color',
+          randomColor: 'Random',
+          secMetric: 'Scale & Metric',
+          unitM: 'Meters (m)',
+          unitU: 'Units (u)',
+          unitPx: 'Pixels (px)',
+          metersPerScreen: 'Screen width',
+          cellSpacing: 'Average generator spacing',
+          showGrid: 'Coordinate grid',
+          secLinksAndCuts: 'Generators & Cuts',
+          showGenerators: 'Show generator points',
+          showLinks: 'Connect nearest generators',
+          enableCuts: 'Cut edge where link crosses it',
+          cutWidth: 'Cut width',
+          secProximity: 'Proximity & Merging',
+          proximityThreshold: 'Proximity threshold',
+          closeEdgeMode: 'Shared edge mode when close',
+          modeMergeAxis: 'Merge + path along removed edge',
+          modeMergeOnly: 'Merge + remove edge',
+          modeCutOnly: 'Merge + keep cut',
+          modeTrimShorter: 'Remove shorter piece after cut',
+          modeTrimLonger: 'Remove longer piece after cut',
+          modeTrimRandom: 'Remove random piece after cut',
+          colorMerged: 'Color merged cells & generators',
+          fillOpacity: 'Cell fill opacity',
+          secEdgesAndContours: 'Edges, Contours & Hatch',
+          edgeThickness: 'Edge thickness',
+          randomEdgeThickness: 'Random segment thickness',
+          edgeInset: 'Inset edge ends',
+          trimShortestBranch: 'Trim shortest ray at 3+ junction',
+          showContour: 'Outer contour around edges',
+          contourOffset: 'Outer contour offset',
+          contourColor: 'Outer contour & path color',
+          showHatch: 'Inner cell hatching',
+          hatchInset: 'Hatch inset from borders',
+          hatchSpacing: 'Hatch line spacing'
+        }
+      };
+
+      const UNIT_LABELS = {
+        ru: { m: 'м', u: 'ед.', px: 'px' },
+        en: { m: 'm', u: 'u', px: 'px' }
+      };
+
+      const SEED_PRESETS = ['#2563eb', '#0d9488', '#7c3aed', '#db2777', '#ea580c', '#16a34a'];
+
+      // --- Состояние приложения ---
+      const state = {
+        lang: 'ru',
+        theme: 'system',
+        seedColor: '#2563eb',
+        worldSeed: 1337,
+
+        unit: 'm',
+        viewSpan: 120,      // сколько единиц помещается по ширине экрана
+        cellSpacing: 24,    // средний размер ячейки в единицах
+        showGrid: true,
+
+        panX: 0,            // центр экрана в мировых координатах (X)
+        panY: 0,            // центр экрана в мировых координатах (Y)
+
+        showGenerators: true,
+        showLinks: true,
+        enableCuts: true,
+        cutWidth: 5,
+
+        proximityThreshold: 15.5,
+        closeEdgeMode: 'merge_axis',
+        colorMerged: true,
+        fillOpacity: 0.14,
+        clusterColors: ['#3b82f6', '#10b981', '#f59e0b', '#ec4899'],
+
+        edgeThickness: 1.4,
+        randomEdgeThickness: false,
+        edgeInset: 0,
+        trimShortestBranch: false,
+
+        showContour: true,
+        contourOffset: 1.8,
+        contourColor: '#0ea5e9',
+
+        showHatch: true,
+        hatchInset: 5.5,
+        hatchSpacing: 3
+      };
+
+      // --- Детерминированный ГСЧ и утилиты хеширования ---
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function hash2D(x, y, seed) {
+        let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, 1442695041);
+        h = (h ^ (h >>> 13)) >>> 0;
+        h = Math.imul(h, 1274126177) >>> 0;
+        return (h ^ (h >>> 16)) >>> 0;
+      }
+
+      function hexToRgb(hex) {
+        const clean = (hex || '#2563eb').replace('#', '');
+        const full = clean.length === 3
+          ? clean.split('').map(c => c + c).join('')
+          : clean.padEnd(6, '0').slice(0, 6);
+        const num = parseInt(full, 16);
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255
+        };
+      }
+
+      function hexToHsl(hex) {
+        const { r: r255, g: g255, b: b255 } = hexToRgb(hex);
+        const r = r255 / 255;
+        const g = g255 / 255;
+        const b = b255 / 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        let h = 0;
+        let s = 0;
+        const l = (max + min) * 0.5;
+
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            case b: h = (r - g) / d + 4; break;
+          }
+          h *= 60;
+        }
+        return { h, s: Math.round(s * 100), l: Math.round(l * 100) };
+      }
+
+      function hslCss(h, s, l) {
+        const hue = ((h % 360) + 360) % 360;
+        const sat = Math.max(0, Math.min(100, s));
+        const lig = Math.max(0, Math.min(100, l));
+        return `hsl(${hue.toFixed(1)} ${sat.toFixed(1)}% ${lig.toFixed(1)}%)`;
+      }
+
+      function hexToRgba(hex, alpha) {
+        const { r, g, b } = hexToRgb(hex);
+        return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+      }
+
+      function resolveIsDark() {
+        if (state.theme === 'dark') return true;
+        if (state.theme === 'light') return false;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+
+      function applyThemeAndPalette() {
+        const isDark = resolveIsDark();
+        document.documentElement.classList.toggle('dark', isDark);
+
+        const { h, s } = hexToHsl(state.seedColor);
+        const tintSat = Math.min(28, Math.max(10, Math.round(s * 0.35)));
+        const accentSat = Math.max(55, Math.min(90, s || 75));
+        const root = document.documentElement.style;
+
+        root.setProperty('--md-seed-h', String(h));
+        root.setProperty('--md-seed-s', `${accentSat}%`);
+
+        if (isDark) {
+          root.setProperty('--md-primary', hslCss(h, accentSat, 66));
+          root.setProperty('--md-on-primary', hslCss(h, accentSat, 12));
+          root.setProperty('--md-primary-container', hslCss(h, Math.min(70, accentSat), 24));
+          root.setProperty('--md-on-primary-container', hslCss(h, accentSat, 88));
+
+          root.setProperty('--md-bg', hslCss(h, tintSat, 8));
+          root.setProperty('--md-surface', hslCss(h, tintSat, 12));
+          root.setProperty('--md-surface-container', hslCss(h, tintSat, 17));
+          root.setProperty('--md-surface-container-high', hslCss(h, tintSat, 22));
+          root.setProperty('--md-on-surface', hslCss(h, Math.min(18, tintSat), 93));
+          root.setProperty('--md-on-surface-variant', hslCss(h, Math.min(20, tintSat), 70));
+          root.setProperty('--md-outline', hslCss(h, tintSat, 42));
+          root.setProperty('--md-outline-variant', hslCss(h, tintSat, 27));
+
+          root.setProperty('--md-edge', hslCss(h, Math.min(24, tintSat), 86));
+          root.setProperty('--md-link', `hsla(${h.toFixed(1)}, ${accentSat}%, 68%, 0.45)`);
+          root.setProperty('--md-hatch', `hsla(${h.toFixed(1)}, ${tintSat}%, 78%, 0.22)`);
+          root.setProperty('--md-grid', `hsla(${h.toFixed(1)}, ${tintSat}%, 75%, 0.08)`);
+        } else {
+          root.setProperty('--md-primary', hslCss(h, accentSat, 48));
+          root.setProperty('--md-on-primary', '#ffffff');
+          root.setProperty('--md-primary-container', hslCss(h, Math.min(80, accentSat), 90));
+          root.setProperty('--md-on-primary-container', hslCss(h, accentSat, 16));
+
+          root.setProperty('--md-bg', hslCss(h, tintSat, 97));
+          root.setProperty('--md-surface', hslCss(h, Math.min(16, tintSat), 99));
+          root.setProperty('--md-surface-container', hslCss(h, tintSat, 93));
+          root.setProperty('--md-surface-container-high', hslCss(h, tintSat, 88));
+          root.setProperty('--md-on-surface', hslCss(h, Math.min(26, tintSat), 12));
+          root.setProperty('--md-on-surface-variant', hslCss(h, Math.min(22, tintSat), 38));
+          root.setProperty('--md-outline', hslCss(h, tintSat, 62));
+          root.setProperty('--md-outline-variant', hslCss(h, tintSat, 82));
+
+          root.setProperty('--md-edge', hslCss(h, Math.min(30, tintSat), 18));
+          root.setProperty('--md-link', `hsla(${h.toFixed(1)}, ${accentSat}%, 45%, 0.45)`);
+          root.setProperty('--md-hatch', `hsla(${h.toFixed(1)}, ${tintSat}%, 20%, 0.22)`);
+          root.setProperty('--md-grid', `hsla(${h.toFixed(1)}, ${tintSat}%, 25%, 0.08)`);
+        }
+
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+          const active = btn.dataset.lang === state.lang;
+          btn.style.background = active ? 'var(--md-primary-container)' : 'var(--md-surface)';
+          btn.style.color = active ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)';
+          btn.style.borderColor = active ? 'var(--md-primary)' : 'var(--md-outline-variant)';
+        });
+
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+          const active = btn.dataset.theme === state.theme;
+          btn.style.background = active ? 'var(--md-primary-container)' : 'var(--md-surface)';
+          btn.style.color = active ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)';
+          btn.style.borderColor = active ? 'var(--md-primary)' : 'var(--md-outline-variant)';
+        });
+
+        document.querySelectorAll('.unit-btn').forEach(btn => {
+          const active = btn.dataset.unit === state.unit;
+          btn.style.background = active ? 'var(--md-primary-container)' : 'var(--md-surface)';
+          btn.style.color = active ? 'var(--md-on-primary-container)' : 'var(--md-on-surface)';
+          btn.style.borderColor = active ? 'var(--md-primary)' : 'var(--md-outline-variant)';
+        });
+      }
+
+      function applyLanguage() {
+        const dict = I18N[state.lang] || I18N.ru;
+        document.documentElement.lang = state.lang;
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) {
+            el.textContent = dict[key];
+          }
+        });
+        syncLabels();
+      }
+
+      function syncLabels() {
+        const u = UNIT_LABELS[state.lang][state.unit];
+        const setText = (id, text) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = text;
+        };
+        setText('viewSpanVal', `${Math.round(state.viewSpan)} ${u}`);
+        setText('cellSpacingVal', `${Math.round(state.cellSpacing)} ${u}`);
+        setText('cutWidthVal', `${state.cutWidth.toFixed(1)} ${u}`);
+        setText('proximityThresholdVal', `${state.proximityThreshold.toFixed(1)} ${u}`);
+        setText('fillOpacityVal', `${Math.round(state.fillOpacity * 100)}%`);
+        setText('edgeThicknessVal', `${state.edgeThickness.toFixed(1)} ${u}`);
+        setText('edgeInsetVal', `${state.edgeInset.toFixed(1)} ${u}`);
+        setText('contourOffsetVal', `${state.contourOffset.toFixed(1)} ${u}`);
+        setText('hatchInsetVal', `${state.hatchInset.toFixed(1)} ${u}`);
+        setText('hatchSpacingVal', `${state.hatchSpacing.toFixed(1)} ${u}`);
+      }
+
+      // --- Геометрия Вороного, обрезка и построение сцены ---
+      function generateGenerators(minX, maxX, minY, maxY, spacing) {
+        const cellSize = Math.max(4, spacing);
+        const gx0 = Math.floor(minX / cellSize);
+        const gx1 = Math.ceil(maxX / cellSize);
+        const gy0 = Math.floor(minY / cellSize);
+        const gy1 = Math.ceil(maxY / cellSize);
+
+        const gens = [];
+        for (let gy = gy0; gy <= gy1; gy++) {
+          for (let gx = gx0; gx <= gx1; gx++) {
+            const h = hash2D(gx, gy, state.worldSeed);
+            const rng = mulberry32(h);
+            // Небольшой отступ от краёв ячейки решётки для устойчивости разбиения
+            const jx = 0.15 + rng() * 0.7;
+            const jy = 0.15 + rng() * 0.7;
+            const wx = (gx + jx) * cellSize;
+            const wy = (gy + jy) * cellSize;
+            gens.push({
+              id: `${gx}:${gy}`,
+              gx,
+              gy,
+              x: wx,
+              y: wy,
+              colorHash: h
+            });
+          }
+        }
+        return gens;
+      }
+
+      function clipPolygonByBisector(poly, gen, other) {
+        if (!poly || poly.length < 3) return [];
+
+        // Полуплоскость точек, ближе к `gen`, чем к `other`:
+        // (p - gen) · (other - gen) <= 0.5 * |other - gen|^2
+        const nx = other.x - gen.x;
+        const ny = other.y - gen.y;
+        const midX = (gen.x + other.x) * 0.5;
+        const midY = (gen.y + other.y) * 0.5;
+        const rhs = nx * midX + ny * midY;
+
+        const out = [];
+        const n = poly.length;
+
+        for (let i = 0; i < n; i++) {
+          const cur = poly[i];
+          const nxt = poly[(i + 1) % n];
+          const dCur = nx * cur.x + ny * cur.y - rhs;
+          const dNxt = nx * nxt.x + ny * nxt.y - rhs;
+          const inCur = dCur <= 1e-7;
+          const inNxt = dNxt <= 1e-7;
+
+          if (inCur && inNxt) {
+            out.push({ x: nxt.x, y: nxt.y, neighborId: nxt.neighborId });
+          } else if (inCur && !inNxt) {
+            const denom = dCur - dNxt;
+            const t = Math.abs(denom) > 1e-12 ? Math.max(0, Math.min(1, dCur / denom)) : 0;
+            const ix = cur.x + (nxt.x - cur.x) * t;
+            const iy = cur.y + (nxt.y - cur.y) * t;
+            out.push({ x: ix, y: iy, neighborId: other.id });
+          } else if (!inCur && inNxt) {
+            const denom = dCur - dNxt;
+            const t = Math.abs(denom) > 1e-12 ? Math.max(0, Math.min(1, dCur / denom)) : 0;
+            const ix = cur.x + (nxt.x - cur.x) * t;
+            const iy = cur.y + (nxt.y - cur.y) * t;
+            out.push({ x: ix, y: iy, neighborId: cur.neighborId });
+            out.push({ x: nxt.x, y: nxt.y, neighborId: nxt.neighborId });
+          }
+        }
+
+        // Удаляем дублирующиеся близкие вершины
+        const cleaned = [];
+        for (const pt of out) {
+          const prev = cleaned[cleaned.length - 1];
+          if (!prev || Math.hypot(pt.x - prev.x, pt.y - prev.y) > 1e-5) {
+            cleaned.push(pt);
+          }
+        }
+        if (cleaned.length > 2) {
+          const first = cleaned[0];
+          const last = cleaned[cleaned.length - 1];
+          if (Math.hypot(first.x - last.x, first.y - last.y) <= 1e-5) {
+            cleaned.pop();
+          }
+        }
+        return cleaned;
+      }
+
+      // Пересечение отрезка (ax, ay)-(bx, by) с бесконечной прямой через (lx1, ly1) и (lx2, ly2)
+      function intersectSegmentWithLine(ax, ay, bx, by, lx1, ly1, lx2, ly2) {
+        const sx = bx - ax;
+        const sy = by - ay;
+        const dx = lx2 - lx1;
+        const dy = ly2 - ly1;
+        const denom = sx * dy - sy * dx;
+        if (Math.abs(denom) < 1e-9) return null;
+
+        const qpx = lx1 - ax;
+        const qpy = ly1 - ay;
+        const t = (qpx * dy - qpy * dx) / denom;
+        if (t < 0 || t > 1) return null;
+
+        return {
+          t,
+          x: ax + sx * t,
+          y: ay + sy * t
+        };
+      }
+
+      function buildScene(viewW, viewH) {
+        const pxPerUnit = viewW / Math.max(10, state.viewSpan);
+        const worldW = viewW / pxPerUnit;
+        const worldH = viewH / pxPerUnit;
+
+        // Расширенный буфер вокруг видимой области для стабильной геометрии и цветов при сдвиге
+        const pad = Math.max(worldW, worldH) * 0.65 + state.cellSpacing * 5;
+        const minX = state.panX - worldW * 0.5 - pad;
+        const maxX = state.panX + worldW * 0.5 + pad;
+        const minY = state.panY - worldH * 0.5 - pad;
+        const maxY = state.panY + worldH * 0.5 + pad;
+
+        const allGens = generateGenerators(minX, maxX, minY, maxY, state.cellSpacing);
+        const genById = new Map();
+        for (const g of allGens) {
+          genById.set(g.id, g);
+        }
+
+        // Вычисляем ячейки Вороного для видимой + буферной области
+        const corePad = Math.max(worldW, worldH) * 0.4 + state.cellSpacing * 3;
+        const coreMinX = state.panX - worldW * 0.5 - corePad;
+        const coreMaxX = state.panX + worldW * 0.5 + corePad;
+        const coreMinY = state.panY - worldH * 0.5 - corePad;
+        const coreMaxY = state.panY + worldH * 0.5 + corePad;
+
+        const searchRadius = state.cellSpacing * 4.2;
+        const searchSq = searchRadius * searchRadius;
+        const cells = new Map();
+        const sharedEdgesMap = new Map();
+
+        for (const g of allGens) {
+          if (g.x < coreMinX || g.x > coreMaxX || g.y < coreMinY || g.y > coreMaxY) continue;
+
+          // Начальный ограничивающий прямоугольник вокруг генератора
+          const r = searchRadius;
+          let poly = [
+            { x: g.x - r, y: g.y - r, neighborId: null },
+            { x: g.x + r, y: g.y - r, neighborId: null },
+            { x: g.x + r, y: g.y + r, neighborId: null },
+            { x: g.x - r, y: g.y + r, neighborId: null }
+          ];
+
+          const candidates = [];
+          for (const other of allGens) {
+            if (other.id === g.id) continue;
+            const dx = other.x - g.x;
+            const dy = other.y - g.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= searchSq) {
+              candidates.push({ other, d2 });
+            }
+          }
+          candidates.sort((a, b) => a.d2 - b.d2);
+
+          for (const item of candidates) {
+            poly = clipPolygonByBisector(poly, g, item.other);
+            if (poly.length < 3) break;
+          }
+
+          if (poly.length >= 3) {
+            cells.set(g.id, { gen: g, poly });
+
+            for (let i = 0; i < poly.length; i++) {
+              const a = poly[i];
+              const b = poly[(i + 1) % poly.length];
+              if (!a.neighborId) continue;
+              const nb = genById.get(a.neighborId);
+              if (!nb) continue;
+
+              const pairKey = g.id < nb.id ? `${g.id}__${nb.id}` : `${nb.id}__${g.id}`;
+              if (!sharedEdgesMap.has(pairKey)) {
+                const len = Math.hypot(b.x - a.x, b.y - a.y);
+                if (len > 1e-4) {
+                  sharedEdgesMap.set(pairKey, {
+                    key: pairKey,
+                    g1: g.id < nb.id ? g : nb,
+                    g2: g.id < nb.id ? nb : g,
+                    ax: a.x,
+                    ay: a.y,
+                    bx: b.x,
+                    by: b.y,
+                    len
+                  });
+                }
+              }
+            }
+          }
+        }
+
+        // Union-Find для объединения соседних ячеек при близости генераторов
+        const parent = new Map();
+        for (const g of allGens) {
+          parent.set(g.id, g.id);
+        }
+
+        function findRoot(id) {
+          let cur = id;
+          while (parent.get(cur) !== cur) {
+            parent.set(cur, parent.get(parent.get(cur)));
+            cur = parent.get(cur);
+          }
+          return cur;
+        }
+
+        function unionIds(a, b) {
+          const ra = findRoot(a);
+          const rb = findRoot(b);
+          if (ra === rb) return;
+          const ga = genById.get(ra);
+          const gb = genById.get(rb);
+          const ha = ga ? ga.colorHash : 0;
+          const hb = gb ? gb.colorHash : 0;
+          if (ha <= hb) parent.set(rb, ra);
+          else parent.set(ra, rb);
+        }
+
+        const edges = Array.from(sharedEdgesMap.values());
+        const links = [];
+        const edgeSegments = [];
+        const axisPaths = [];
+        const cutBridges = [];
+
+        for (const edge of edges) {
+          const genDist = Math.hypot(edge.g2.x - edge.g1.x, edge.g2.y - edge.g1.y);
+          const isClose = state.proximityThreshold > 0 && genDist < state.proximityThreshold;
+
+          links.push({
+            x1: edge.g1.x,
+            y1: edge.g1.y,
+            x2: edge.g2.x,
+            y2: edge.g2.y,
+            isClose
+          });
+
+          // Если генераторы ближе порога — объединяем две их ячейки
+          if (isClose) {
+            unionIds(edge.g1.id, edge.g2.id);
+          }
+
+          // Проверяем пересечение прямой (G1 -> G2) с общим ребром Вороного (A -> B)
+          const hit = intersectSegmentWithLine(
+            edge.ax,
+            edge.ay,
+            edge.bx,
+            edge.by,
+            edge.g1.x,
+            edge.g1.y,
+            edge.g2.x,
+            edge.g2.y
+          );
+
+          const pairRng = mulberry32(hash2D(
+            Math.round((edge.g1.x + edge.g2.x) * 100),
+            Math.round((edge.g1.y + edge.g2.y) * 100),
+            state.worldSeed
+          ));
+
+          // Обработка режимов при близости генераторов
+          if (isClose && state.closeEdgeMode === 'merge_axis') {
+            axisPaths.push({ ax: edge.ax, ay: edge.ay, bx: edge.bx, by: edge.by });
+            continue;
+          }
+
+          if (isClose && state.closeEdgeMode === 'merge_only') {
+            continue;
+          }
+
+          let pieces = [{ ax: edge.ax, ay: edge.ay, bx: edge.bx, by: edge.by }];
+
+          if (hit && (state.enableCuts || isClose)) {
+            const halfGapT = state.enableCuts ? (state.cutWidth * 0.5) / Math.max(1e-5, edge.len) : 0;
+            const tLeft = Math.max(0, Math.min(1, hit.t - halfGapT));
+            const tRight = Math.max(0, Math.min(1, hit.t + halfGapT));
+
+            const leftPiece = {
+              ax: edge.ax,
+              ay: edge.ay,
+              bx: edge.ax + (edge.bx - edge.ax) * tLeft,
+              by: edge.ay + (edge.by - edge.ay) * tLeft
+            };
+            const rightPiece = {
+              ax: edge.ax + (edge.bx - edge.ax) * tRight,
+              ay: edge.ay + (edge.by - edge.ay) * tRight,
+              bx: edge.bx,
+              by: edge.by
+            };
+
+            const lenL = Math.hypot(leftPiece.bx - leftPiece.ax, leftPiece.by - leftPiece.ay);
+            const lenR = Math.hypot(rightPiece.bx - rightPiece.ax, rightPiece.by - rightPiece.ay);
+
+            if (isClose && state.closeEdgeMode === 'trim_shorter') {
+              if (Math.abs(lenL - lenR) < 1e-3) {
+                pieces = pairRng() < 0.5 ? [leftPiece] : [rightPiece];
+              } else {
+                pieces = lenL < lenR ? [rightPiece] : [leftPiece];
+              }
+            } else if (isClose && state.closeEdgeMode === 'trim_longer') {
+              if (Math.abs(lenL - lenR) < 1e-3) {
+                pieces = pairRng() < 0.5 ? [leftPiece] : [rightPiece];
+              } else {
+                pieces = lenL > lenR ? [rightPiece] : [leftPiece];
+              }
+            } else if (isClose && state.closeEdgeMode === 'trim_random') {
+              pieces = pairRng() < 0.5 ? [leftPiece] : [rightPiece];
+            } else {
+              pieces = [leftPiece, rightPiece];
+            }
+
+            // Дорожка вдоль прямой G1-G2 через разрез между внешними границами контуров соседних дворов
+            if (state.enableCuts && halfGapT > 0.001) {
+              const gdx = edge.g2.x - edge.g1.x;
+              const gdy = edge.g2.y - edge.g1.y;
+              const gLen = Math.hypot(gdx, gdy);
+              if (gLen > 1e-5) {
+                const gux = gdx / gLen;
+                const guy = gdy / gLen;
+                const edgeDx = edge.bx - edge.ax;
+                const edgeDy = edge.by - edge.ay;
+                const eLen = Math.max(1e-5, Math.hypot(edgeDx, edgeDy));
+                const enx = -edgeDy / eLen;
+                const eny = edgeDx / eLen;
+
+                // Проекция нормали ребра на направление линии генераторов задаёт полутолщину домика + отступ дорожки
+                const proj = Math.abs(gux * enx + guy * eny);
+                const reach = (state.edgeThickness * 0.5 + (state.showContour ? state.contourOffset : 0)) / Math.max(0.25, proj);
+
+                cutBridges.push({
+                  x1: hit.x - gux * reach,
+                  y1: hit.y - guy * reach,
+                  x2: hit.x + gux * reach,
+                  y2: hit.y + guy * reach
+                });
+              }
+            }
+          }
+
+          for (const p of pieces) {
+            const pLen = Math.hypot(p.bx - p.ax, p.by - p.ay);
+            if (pLen < 1e-3) continue;
+
+            let sx = p.ax;
+            let sy = p.ay;
+            let ex = p.bx;
+            let ey = p.by;
+
+            if (state.edgeInset > 0) {
+              const maxInset = pLen * 0.42;
+              const ins = Math.min(maxInset, state.edgeInset);
+              const ux = (p.bx - p.ax) / pLen;
+              const uy = (p.by - p.ay) / pLen;
+              sx += ux * ins;
+              sy += uy * ins;
+              ex -= ux * ins;
+              ey -= uy * ins;
+            }
+
+            const finalLen = Math.hypot(ex - sx, ey - sy);
+            if (finalLen < 1e-3) continue;
+
+            const thickMult = state.randomEdgeThickness ? (0.55 + pairRng() * 1.1) : 1;
+            edgeSegments.push({
+              ax: sx,
+              ay: sy,
+              bx: ex,
+              by: ey,
+              len: finalLen,
+              thickMult
+            });
+          }
+        }
+
+        // Опция: убирать самый короткий луч в узлах, куда сходится 3 и более сегментов
+        let filteredSegments = edgeSegments;
+        if (state.trimShortestBranch) {
+          const nodeKey = (x, y) => `${Math.round(x * 100)}:${Math.round(y * 100)}`;
+          const raysAtNode = new Map();
+
+          edgeSegments.forEach((seg, idx) => {
+            const kA = nodeKey(seg.ax, seg.ay);
+            const kB = nodeKey(seg.bx, seg.by);
+            if (!raysAtNode.has(kA)) raysAtNode.set(kA, []);
+            if (!raysAtNode.has(kB)) raysAtNode.set(kB, []);
+            raysAtNode.get(kA).push({ segIdx: idx, len: seg.len });
+            raysAtNode.get(kB).push({ segIdx: idx, len: seg.len });
+          });
+
+          const removedIdx = new Set();
+          for (const rays of raysAtNode.values()) {
+            if (rays.length >= 3) {
+              let minRay = rays[0];
+              for (const r of rays) {
+                if (r.len < minRay.len) minRay = r;
+              }
+              removedIdx.add(minRay.segIdx);
+            }
+          }
+          filteredSegments = edgeSegments.filter((_, idx) => !removedIdx.has(idx));
+        }
+
+        // Раскраска кластеров (жадная раскраска графа соседства кластеров по 4 цветам)
+        const clusterAdj = new Map();
+        const rootIds = new Set();
+        for (const g of allGens) {
+          const r = findRoot(g.id);
+          rootIds.add(r);
+          if (!clusterAdj.has(r)) clusterAdj.set(r, new Set());
+        }
+
+        for (const edge of edges) {
+          const r1 = findRoot(edge.g1.id);
+          const r2 = findRoot(edge.g2.id);
+          if (r1 !== r2) {
+            clusterAdj.get(r1).add(r2);
+            clusterAdj.get(r2).add(r1);
+          }
+        }
+
+        const sortedRoots = Array.from(rootIds).sort((a, b) => {
+          const ga = genById.get(a);
+          const gb = genById.get(b);
+          return (ga ? ga.colorHash : 0) - (gb ? gb.colorHash : 0);
+        });
+
+        const clusterColorIndex = new Map();
+        const paletteLen = state.clusterColors.length;
+
+        for (const r of sortedRoots) {
+          const forbidden = new Set();
+          for (const nb of clusterAdj.get(r) || []) {
+            if (clusterColorIndex.has(nb)) {
+              forbidden.add(clusterColorIndex.get(nb));
+            }
+          }
+          const rootGen = genById.get(r);
+          const startIdx = rootGen ? (rootGen.colorHash % paletteLen) : 0;
+          let chosen = -1;
+          for (let k = 0; k < paletteLen; k++) {
+            const candidate = (startIdx + k) % paletteLen;
+            if (!forbidden.has(candidate)) {
+              chosen = candidate;
+              break;
+            }
+          }
+          if (chosen === -1) chosen = startIdx;
+          clusterColorIndex.set(r, chosen);
+        }
+
+        return {
+          pxPerUnit,
+          worldW,
+          worldH,
+          allGens,
+          cells,
+          findRoot,
+          clusterColorIndex,
+          links,
+          edgeSegments: filteredSegments,
+          axisPaths,
+          cutBridges
+        };
+      }
+
+      // --- Отрисовка сцены ---
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const contourCanvas = document.createElement('canvas');
+      const contourCtx = contourCanvas.getContext('2d');
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        contourCanvas.width = canvas.width;
+        contourCanvas.height = canvas.height;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        contourCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function toScreenX(wx, viewW, pxPerUnit) {
+        return viewW * 0.5 + (wx - state.panX) * pxPerUnit;
+      }
+
+      function toScreenY(wy, viewH, pxPerUnit) {
+        return viewH * 0.5 + (wy - state.panY) * pxPerUnit;
+      }
+
+      function render() {
+        const viewW = window.innerWidth;
+        const viewH = window.innerHeight;
+        const scene = buildScene(viewW, viewH);
+        const { pxPerUnit, allGens, cells, findRoot, clusterColorIndex, links, edgeSegments, axisPaths, cutBridges } = scene;
+
+        ctx.clearRect(0, 0, viewW, viewH);
+        const bgStyle = getComputedStyle(document.documentElement).getPropertyValue('--md-bg').trim();
+        ctx.fillStyle = bgStyle;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // 1. Заливка ячеек (по цветам объединённых кластеров)
+        if (state.colorMerged && state.fillOpacity > 0) {
+          for (const cell of cells.values()) {
+            if (!cell.poly || cell.poly.length < 3) continue;
+            const rootId = findRoot(cell.gen.id);
+            const cIdx = clusterColorIndex.get(rootId) ?? 0;
+            const hex = state.clusterColors[cIdx] || state.seedColor;
+            ctx.fillStyle = hexToRgba(hex, state.fillOpacity);
+
+            ctx.beginPath();
+            cell.poly.forEach((pt, idx) => {
+              const sx = toScreenX(pt.x, viewW, pxPerUnit);
+              const sy = toScreenY(pt.y, viewH, pxPerUnit);
+              if (idx === 0) ctx.moveTo(sx, sy);
+              else ctx.lineTo(sx, sy);
+            });
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // 2. Внутренняя штриховка ячеек с отступом от границ и разрывами по осевым дорожкам
+        if (state.showHatch && state.hatchSpacing > 0) {
+          const hatchColor = getComputedStyle(document.documentElement).getPropertyValue('--md-hatch').trim();
+          const stepPx = Math.max(4, state.hatchSpacing * pxPerUnit);
+          const insetPx = Math.max(0, state.hatchInset * pxPerUnit);
+
+          ctx.save();
+          ctx.strokeStyle = hatchColor;
+          ctx.lineWidth = 1.25;
+
+          for (const cell of cells.values()) {
+            if (!cell.poly || cell.poly.length < 3) continue;
+
+            // Строим внутренний контур ячейки со смещением внутрь к центру генератора
+            const innerPts = cell.poly.map(pt => {
+              const sx = toScreenX(pt.x, viewW, pxPerUnit);
+              const sy = toScreenY(pt.y, viewH, pxPerUnit);
+              const gx = toScreenX(cell.gen.x, viewW, pxPerUnit);
+              const gy = toScreenY(cell.gen.y, viewH, pxPerUnit);
+              const vx = gx - sx;
+              const vy = gy - sy;
+              const len = Math.hypot(vx, vy);
+              if (len <= insetPx + 1) return null;
+              const k = insetPx / len;
+              return { x: sx + vx * k, y: sy + vy * k };
+            }).filter(Boolean);
+
+            if (innerPts.length < 3) continue;
+
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            for (const p of innerPts) {
+              if (p.x < minX) minX = p.x;
+              if (p.y < minY) minY = p.y;
+              if (p.x > maxX) maxX = p.x;
+              if (p.y > maxY) maxY = p.y;
+            }
+
+            if (maxX - minX < 2 || maxY - minY < 2) continue;
+
+            ctx.save();
+            ctx.beginPath();
+            innerPts.forEach((p, i) => {
+              if (i === 0) ctx.moveTo(p.x, p.y);
+              else ctx.lineTo(p.x, p.y);
+            });
+            ctx.closePath();
+            ctx.clip();
+
+            // Вырезаем коридор вокруг осевых дорожек, чтобы они разбивали штриховку на части
+            const corridorWidth = Math.max(4, (state.contourOffset * 1.4 + state.edgeThickness) * pxPerUnit);
+            for (const ax of axisPaths) {
+              const x1 = toScreenX(ax.ax, viewW, pxPerUnit);
+              const y1 = toScreenY(ax.ay, viewH, pxPerUnit);
+              const x2 = toScreenX(ax.bx, viewW, pxPerUnit);
+              const y2 = toScreenY(ax.by, viewH, pxPerUnit);
+              ctx.save();
+              ctx.lineWidth = corridorWidth;
+              ctx.lineCap = 'round';
+              ctx.strokeStyle = bgStyle;
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Диагональная штриховка 45°
+            const span = (maxX - minX) + (maxY - minY);
+            const startDiag = Math.floor((minX + minY) / stepPx) * stepPx;
+            const endDiag = startDiag + span + stepPx * 2;
+
+            ctx.beginPath();
+            for (let d = startDiag; d <= endDiag; d += stepPx) {
+              ctx.moveTo(minX - span, d - (minX - span));
+              ctx.lineTo(maxX + span, d - (maxX + span));
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        // 3. Координатная сетка
+        if (state.showGrid) {
+          const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--md-grid').trim();
+          const rawStep = state.viewSpan / 8;
+          const pow10 = Math.pow(10, Math.floor(Math.log10(Math.max(1, rawStep))));
+          const norm = rawStep / pow10;
+          const niceMult = norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10;
+          const gridStep = Math.max(1, niceMult * pow10);
+          const stepPx = gridStep * pxPerUnit;
+
+          if (stepPx >= 14) {
+            ctx.save();
+            ctx.strokeStyle = gridColor;
+            ctx.lineWidth = 1;
+            const startX = Math.floor((state.panX - viewW * 0.5 / pxPerUnit) / gridStep) * gridStep;
+            const endX = Math.ceil((state.panX + viewW * 0.5 / pxPerUnit) / gridStep) * gridStep;
+            const startY = Math.floor((state.panY - viewH * 0.5 / pxPerUnit) / gridStep) * gridStep;
+            const endY = Math.ceil((state.panY + viewH * 0.5 / pxPerUnit) / gridStep) * gridStep;
+
+            ctx.beginPath();
+            for (let x = startX; x <= endX; x += gridStep) {
+              const sx = Math.round(toScreenX(x, viewW, pxPerUnit)) + 0.5;
+              ctx.moveTo(sx, 0);
+              ctx.lineTo(sx, viewH);
+            }
+            for (let y = startY; y <= endY; y += gridStep) {
+              const sy = Math.round(toScreenY(y, viewH, pxPerUnit)) + 0.5;
+              ctx.moveTo(0, sy);
+              ctx.lineTo(viewW, sy);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // 4. Линии соединений между ближайшими точками-генераторами
+        if (state.showLinks) {
+          const linkColor = getComputedStyle(document.documentElement).getPropertyValue('--md-link').trim();
+          ctx.save();
+          ctx.strokeStyle = linkColor;
+          ctx.lineWidth = 1.25;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          for (const lk of links) {
+            ctx.moveTo(toScreenX(lk.x1, viewW, pxPerUnit), toScreenY(lk.y1, viewH, pxPerUnit));
+            ctx.lineTo(toScreenX(lk.x2, viewW, pxPerUnit), toScreenY(lk.y2, viewH, pxPerUnit));
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 5. Внешний замкнутый контур вокруг сегментов рёбер (через буфер без затирания фона)
+        if (state.showContour && edgeSegments.length > 0) {
+          const offsetPx = Math.max(1, state.contourOffset * pxPerUnit);
+          const baseEdgePx = Math.max(1, state.edgeThickness * pxPerUnit);
+
+          contourCtx.clearRect(0, 0, viewW, viewH);
+          contourCtx.lineCap = 'square';
+          contourCtx.lineJoin = 'miter';
+          contourCtx.miterLimit = 10;
+
+          // Внешняя оболочка контура с острыми углами и торцами
+          contourCtx.strokeStyle = state.contourColor;
+          for (const seg of edgeSegments) {
+            const thick = baseEdgePx * seg.thickMult;
+            contourCtx.lineWidth = thick + offsetPx * 2;
+            contourCtx.beginPath();
+            contourCtx.moveTo(toScreenX(seg.ax, viewW, pxPerUnit), toScreenY(seg.ay, viewH, pxPerUnit));
+            contourCtx.lineTo(toScreenX(seg.bx, viewW, pxPerUnit), toScreenY(seg.by, viewH, pxPerUnit));
+            contourCtx.stroke();
+          }
+
+          // Вырезаем внутреннюю полосу вокруг каждого сегмента, оставляя острый контур
+          contourCtx.globalCompositeOperation = 'destination-out';
+          contourCtx.strokeStyle = '#000000';
+          for (const seg of edgeSegments) {
+            const thick = baseEdgePx * seg.thickMult;
+            contourCtx.lineWidth = Math.max(0.5, thick + offsetPx * 2 - Math.max(1.5, baseEdgePx * 0.85));
+            contourCtx.beginPath();
+            contourCtx.moveTo(toScreenX(seg.ax, viewW, pxPerUnit), toScreenY(seg.ay, viewH, pxPerUnit));
+            contourCtx.lineTo(toScreenX(seg.bx, viewW, pxPerUnit), toScreenY(seg.by, viewH, pxPerUnit));
+            contourCtx.stroke();
+          }
+          contourCtx.globalCompositeOperation = 'source-over';
+
+          ctx.drawImage(contourCanvas, 0, 0, viewW, viewH);
+        }
+
+        // 6. Осевые дорожки на месте удалённых близких рёбер (останавливаются у контура соседних домов)
+        if (axisPaths.length > 0) {
+          const stopInsetUnit = state.showContour
+            ? (state.edgeThickness * 0.5 + state.contourOffset)
+            : (state.edgeThickness * 0.5);
+          const stopInsetPx = Math.max(0, stopInsetUnit * pxPerUnit);
+
+          ctx.save();
+          ctx.strokeStyle = state.contourColor;
+          ctx.lineWidth = Math.max(1.5, state.edgeThickness * pxPerUnit * 0.9);
+          ctx.lineCap = 'butt';
+          ctx.lineJoin = 'miter';
+          ctx.beginPath();
+
+          for (const ax of axisPaths) {
+            let x1 = toScreenX(ax.ax, viewW, pxPerUnit);
+            let y1 = toScreenY(ax.ay, viewH, pxPerUnit);
+            let x2 = toScreenX(ax.bx, viewW, pxPerUnit);
+            let y2 = toScreenY(ax.by, viewH, pxPerUnit);
+
+            const lenPx = Math.hypot(x2 - x1, y2 - y1);
+            if (lenPx > stopInsetPx * 2 + 2 && stopInsetPx > 0) {
+              const ux = (x2 - x1) / lenPx;
+              const uy = (y2 - y1) / lenPx;
+              x1 += ux * stopInsetPx;
+              y1 += uy * stopInsetPx;
+              x2 -= ux * stopInsetPx;
+              y2 -= uy * stopInsetPx;
+            }
+
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 6.5. Дорожки в разрезах между внешними контурами соседних дворов
+        if (cutBridges.length > 0) {
+          ctx.save();
+          ctx.strokeStyle = state.contourColor;
+          ctx.lineWidth = Math.max(1.5, state.edgeThickness * pxPerUnit * 0.9);
+          ctx.lineCap = 'butt';
+          ctx.lineJoin = 'miter';
+          ctx.beginPath();
+          for (const br of cutBridges) {
+            ctx.moveTo(toScreenX(br.x1, viewW, pxPerUnit), toScreenY(br.y1, viewH, pxPerUnit));
+            ctx.lineTo(toScreenX(br.x2, viewW, pxPerUnit), toScreenY(br.y2, viewH, pxPerUnit));
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 7. Сами сегменты рёбер Вороного ("дома" с острыми углами и торцами)
+        const edgeColor = getComputedStyle(document.documentElement).getPropertyValue('--md-edge').trim();
+        const baseEdgePx = Math.max(1, state.edgeThickness * pxPerUnit);
+        ctx.save();
+        ctx.fillStyle = edgeColor;
+        for (const seg of edgeSegments) {
+          const thick = Math.max(1, baseEdgePx * seg.thickMult);
+          const x1 = toScreenX(seg.ax, viewW, pxPerUnit);
+          const y1 = toScreenY(seg.ay, viewH, pxPerUnit);
+          const x2 = toScreenX(seg.bx, viewW, pxPerUnit);
+          const y2 = toScreenY(seg.by, viewH, pxPerUnit);
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const len = Math.hypot(dx, dy);
+          if (len < 0.5) continue;
+
+          const nx = (-dy / len) * (thick * 0.5);
+          const ny = (dx / len) * (thick * 0.5);
+
+          // Строим строгий прямоугольник вдоль сегмента без закруглений
+          ctx.beginPath();
+          ctx.moveTo(x1 + nx, y1 + ny);
+          ctx.lineTo(x2 + nx, y2 + ny);
+          ctx.lineTo(x2 - nx, y2 - ny);
+          ctx.lineTo(x1 - nx, y1 - ny);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 8. Точки-генераторы
+        if (state.showGenerators) {
+          const rDot = Math.max(3, Math.min(7, pxPerUnit * 0.45));
+          for (const g of allGens) {
+            const sx = toScreenX(g.x, viewW, pxPerUnit);
+            const sy = toScreenY(g.y, viewH, pxPerUnit);
+            if (sx < -20 || sx > viewW + 20 || sy < -20 || sy > viewH + 20) continue;
+
+            let dotColor = getComputedStyle(document.documentElement).getPropertyValue('--md-primary').trim();
+            if (state.colorMerged) {
+              const rootId = findRoot(g.id);
+              const cIdx = clusterColorIndex.get(rootId) ?? 0;
+              dotColor = state.clusterColors[cIdx] || dotColor;
+            }
+
+            ctx.beginPath();
+            ctx.arc(sx, sy, rDot, 0, Math.PI * 2);
+            ctx.fillStyle = dotColor;
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = bgStyle;
+            ctx.stroke();
+          }
+        }
+
+        // Обновление шкалы масштаба и координат
+        updateScaleHud(viewW, pxPerUnit);
+      }
+
+      function updateScaleHud(viewW, pxPerUnit) {
+        const targetPx = Math.min(140, Math.max(64, viewW * 0.16));
+        const rawUnits = targetPx / Math.max(0.0001, pxPerUnit);
+        const pow10 = Math.pow(10, Math.floor(Math.log10(Math.max(0.1, rawUnits))));
+        const norm = rawUnits / pow10;
+        const stepMult = norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10;
+        const niceUnits = stepMult * pow10;
+        const barPx = Math.max(24, Math.min(180, niceUnits * pxPerUnit));
+
+        const u = UNIT_LABELS[state.lang][state.unit];
+        const formattedScale = niceUnits >= 1 ? `${Math.round(niceUnits)} ${u}` : `${niceUnits.toFixed(1)} ${u}`;
+        document.getElementById('scaleLabel').textContent = formattedScale;
+        document.getElementById('scaleBar').style.width = `${Math.round(barPx)}px`;
+
+        const zoomPct = Math.round((120 / Math.max(1, state.viewSpan)) * 100);
+        document.getElementById('zoomPercentLabel').textContent = `${zoomPct}%`;
+
+        document.getElementById('coordsBadge').textContent =
+          `X: ${state.panX.toFixed(1)} ${u} | Y: ${state.panY.toFixed(1)} ${u}`;
+      }
+
+      // --- Навигация: перетаскивание, колесо мыши и мультитач-щипок ---
+      const activePointers = new Map();
+      let lastPanPoint = null;
+      let lastPinchDist = null;
+
+      function setViewSpan(newSpan) {
+        state.viewSpan = Math.max(20, Math.min(1200, newSpan));
+        const slider = document.getElementById('viewSpanRange');
+        if (slider) {
+          slider.value = String(Math.round(state.viewSpan));
+        }
+        syncLabels();
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        canvas.classList.add('dragging');
+
+        if (activePointers.size === 1) {
+          lastPanPoint = { x: e.clientX, y: e.clientY };
+          lastPinchDist = null;
+        } else if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          lastPanPoint = {
+            x: (pts[0].x + pts[1].x) * 0.5,
+            y: (pts[0].y + pts[1].y) * 0.5
+          };
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        const viewW = window.innerWidth;
+        const viewH = window.innerHeight;
+        const pxPerUnit = viewW / Math.max(10, state.viewSpan);
+
+        if (activePointers.size === 1 && lastPanPoint) {
+          const dx = e.clientX - lastPanPoint.x;
+          const dy = e.clientY - lastPanPoint.y;
+          state.panX -= dx / pxPerUnit;
+          state.panY -= dy / pxPerUnit;
+          lastPanPoint = { x: e.clientX, y: e.clientY };
+          render();
+        } else if (activePointers.size >= 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          const midX = (pts[0].x + pts[1].x) * 0.5;
+          const midY = (pts[0].y + pts[1].y) * 0.5;
+
+          if (lastPinchDist && dist > 4) {
+            const scaleFactor = dist / lastPinchDist;
+            const worldBeforeX = state.panX + (midX - viewW * 0.5) / pxPerUnit;
+            const worldBeforeY = state.panY + (midY - viewH * 0.5) / pxPerUnit;
+
+            setViewSpan(state.viewSpan / scaleFactor);
+            const nextPxPerUnit = viewW / Math.max(10, state.viewSpan);
+
+            state.panX = worldBeforeX - (midX - viewW * 0.5) / nextPxPerUnit;
+            state.panY = worldBeforeY - (midY - viewH * 0.5) / nextPxPerUnit;
+          }
+
+          if (lastPanPoint) {
+            state.panX -= (midX - lastPanPoint.x) / (viewW / Math.max(10, state.viewSpan));
+            state.panY -= (midY - lastPanPoint.y) / (viewW / Math.max(10, state.viewSpan));
+          }
+
+          lastPinchDist = dist;
+          lastPanPoint = { x: midX, y: midY };
+          render();
+        }
+      });
+
+      function handlePointerEnd(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) {
+          canvas.classList.remove('dragging');
+          lastPanPoint = null;
+          lastPinchDist = null;
+        } else if (activePointers.size === 1) {
+          const only = Array.from(activePointers.values())[0];
+          lastPanPoint = { x: only.x, y: only.y };
+          lastPinchDist = null;
+        }
+      }
+
+      canvas.addEventListener('pointerup', handlePointerEnd);
+      canvas.addEventListener('pointercancel', handlePointerEnd);
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const viewW = window.innerWidth;
+        const viewH = window.innerHeight;
+        const pxPerUnit = viewW / Math.max(10, state.viewSpan);
+
+        const worldX = state.panX + (e.clientX - viewW * 0.5) / pxPerUnit;
+        const worldY = state.panY + (e.clientY - viewH * 0.5) / pxPerUnit;
+
+        const zoomFactor = e.deltaY < 0 ? 0.88 : 1.12;
+        setViewSpan(state.viewSpan * zoomFactor);
+
+        const nextPxPerUnit = viewW / Math.max(10, state.viewSpan);
+        state.panX = worldX - (e.clientX - viewW * 0.5) / nextPxPerUnit;
+        state.panY = worldY - (e.clientY - viewH * 0.5) / nextPxPerUnit;
+
+        render();
+      }, { passive: false });
+
+      // --- UI и привязка элементов управления ---
+      const drawer = document.getElementById('drawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+
+      function openDrawer(open) {
+        drawer.classList.toggle('-translate-x-full', !open);
+        backdrop.classList.toggle('opacity-0', !open);
+        backdrop.classList.toggle('pointer-events-none', !open);
+      }
+
+      document.getElementById('btnMenu').addEventListener('click', () => openDrawer(true));
+      document.getElementById('btnCloseDrawer').addEventListener('click', () => openDrawer(false));
+      backdrop.addEventListener('click', () => openDrawer(false));
+
+      document.getElementById('btnRegenerate').addEventListener('click', () => {
+        state.worldSeed = Math.floor(Math.random() * 1e9) + 1;
+        render();
+      });
+
+      document.getElementById('btnCenter').addEventListener('click', () => {
+        state.panX = 0;
+        state.panY = 0;
+        render();
+      });
+
+      // Пресеты базового цвета
+      const presetsContainer = document.getElementById('seedPresets');
+      SEED_PRESETS.forEach(hex => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'w-7 h-7 rounded-full border-2 transition active:scale-90';
+        b.style.background = hex;
+        b.style.borderColor = 'var(--md-surface)';
+        b.addEventListener('click', () => {
+          state.seedColor = hex;
+          document.getElementById('seedPicker').value = hex;
+          applyThemeAndPalette();
+          render();
+        });
+        presetsContainer.appendChild(b);
+      });
+
+      // Цвета объединённых кластеров
+      const clusterColorsGrid = document.getElementById('clusterColorsGrid');
+      state.clusterColors.forEach((hex, idx) => {
+        const inp = document.createElement('input');
+        inp.type = 'color';
+        inp.value = hex;
+        inp.className = 'w-full h-8 rounded-lg cursor-pointer border-0 bg-transparent';
+        inp.addEventListener('input', () => {
+          state.clusterColors[idx] = inp.value;
+          render();
+        });
+        clusterColorsGrid.appendChild(inp);
+      });
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.lang = btn.dataset.lang;
+          applyLanguage();
+          applyThemeAndPalette();
+          render();
+        });
+      });
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.theme = btn.dataset.theme;
+          applyThemeAndPalette();
+          render();
+        });
+      });
+
+      document.querySelectorAll('.unit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.unit = btn.dataset.unit;
+          applyThemeAndPalette();
+          syncLabels();
+          render();
+        });
+      });
+
+      document.getElementById('seedPicker').addEventListener('input', (e) => {
+        state.seedColor = e.target.value;
+        applyThemeAndPalette();
+        render();
+      });
+
+      document.getElementById('btnRandomSeed').addEventListener('click', () => {
+        const randHex = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+        state.seedColor = randHex;
+        document.getElementById('seedPicker').value = randHex;
+        applyThemeAndPalette();
+        render();
+      });
+
+      const bindRange = (id, key, mult = 1) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', () => {
+          state[key] = parseFloat(el.value) * mult;
+          syncLabels();
+          render();
+        });
+      };
+
+      const bindCheck = (id, key) => {
+        const el = document.getElementById(id);
+        el.addEventListener('change', () => {
+          state[key] = el.checked;
+          render();
+        });
+      };
+
+      bindRange('viewSpanRange', 'viewSpan');
+      bindRange('cellSpacingRange', 'cellSpacing');
+      bindRange('cutWidthRange', 'cutWidth');
+      bindRange('proximityThresholdRange', 'proximityThreshold');
+      bindRange('fillOpacityRange', 'fillOpacity', 0.01);
+      bindRange('edgeThicknessRange', 'edgeThickness');
+      bindRange('edgeInsetRange', 'edgeInset');
+      bindRange('contourOffsetRange', 'contourOffset');
+      bindRange('hatchInsetRange', 'hatchInset');
+      bindRange('hatchSpacingRange', 'hatchSpacing');
+
+      bindCheck('chkShowGrid', 'showGrid');
+      bindCheck('chkShowGenerators', 'showGenerators');
+      bindCheck('chkShowLinks', 'showLinks');
+      bindCheck('chkEnableCuts', 'enableCuts');
+      bindCheck('chkColorMerged', 'colorMerged');
+      bindCheck('chkRandomEdgeThickness', 'randomEdgeThickness');
+      bindCheck('chkTrimShortestBranch', 'trimShortestBranch');
+      bindCheck('chkShowContour', 'showContour');
+      bindCheck('chkShowHatch', 'showHatch');
+
+      document.getElementById('closeEdgeModeSelect').addEventListener('change', (e) => {
+        state.closeEdgeMode = e.target.value;
+        render();
+      });
+
+      document.getElementById('contourColorPicker').addEventListener('input', (e) => {
+        state.contourColor = e.target.value;
+        render();
+      });
+
+      if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+          if (state.theme === 'system') {
+            applyThemeAndPalette();
+            render();
+          }
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        render();
+      });
+
+      // Инициализация
+      resizeCanvas();
+      applyLanguage();
+      applyThemeAndPalette();
+      syncLabels();
+      render();
+    })();
+  </script>
+</body>
+</html>
