@@ -256,7 +256,7 @@
             <span data-i18n="cellSpacing">Среднее расстояние генераторов</span>
             <span id="cellSpacingVal" class="font-mono">24 м</span>
           </div>
-          <input id="cellSpacingRange" type="range" min="10" max="100" step="2" value="24" class="w-full" />
+          <input id="cellSpacingRange" type="range" min="10" max="200" step="2" value="24" class="w-full" />
         </div>
 
         <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
@@ -293,6 +293,11 @@
           </div>
           <input id="cutWidthRange" type="range" min="0.5" max="20" step="0.5" value="5" class="w-full" />
         </div>
+
+        <label class="flex items-center justify-between text-xs font-medium cursor-pointer">
+          <span data-i18n="mergeExits">Соединять выходы на одном ребре</span>
+          <input id="chkMergeExits" type="checkbox" checked class="w-4 h-4 rounded" />
+        </label>
       </section>
 
       <!-- Порог близости и объединение ячеек -->
@@ -306,7 +311,7 @@
             <span data-i18n="proximityThreshold">Порог близости точек</span>
             <span id="proximityThresholdVal" class="font-mono">15.5 м</span>
           </div>
-          <input id="proximityThresholdRange" type="range" min="0" max="20" step="0.5" value="15.5" class="w-full" />
+          <input id="proximityThresholdRange" type="range" min="0" max="24" step="0.5" value="15.5" class="w-full" />
         </div>
 
         <div>
@@ -447,6 +452,7 @@
           showLinks: 'Соединять ближайшие генераторы',
           enableCuts: 'Разрез ребра при пересечении линией',
           cutWidth: 'Ширина разреза',
+          mergeExits: 'Соединять выходы на одном ребре',
           secProximity: 'Порог близости и объединение',
           proximityThreshold: 'Порог близости точек',
           closeEdgeMode: 'Поведение общего ребра при близости',
@@ -492,6 +498,7 @@
           showLinks: 'Connect nearest generators',
           enableCuts: 'Cut edge where link crosses it',
           cutWidth: 'Cut width',
+          mergeExits: 'Merge exits on the same edge',
           secProximity: 'Proximity & Merging',
           proximityThreshold: 'Proximity threshold',
           closeEdgeMode: 'Shared edge mode when close',
@@ -543,6 +550,7 @@
         showLinks: true,
         enableCuts: true,
         cutWidth: 5,
+        mergeExits: true,
 
         proximityThreshold: 15.5,
         closeEdgeMode: 'merge_axis',
@@ -974,6 +982,11 @@
         const axisPaths = [];
         const cutBridges = [];
 
+        // Результаты обработки рёбер: сначала считаем разрезы и объединения ячеек,
+        // затем (если включено соединение выходов) группируем переходы по парам
+        // объединённых ячеек, и только потом выкладываем стены и дорожки
+        const edgeRecords = [];
+
         for (const edge of edges) {
           const genDist = Math.hypot(edge.g2.x - edge.g1.x, edge.g2.y - edge.g1.y);
           const isClose = state.proximityThreshold > 0 && genDist < state.proximityThreshold;
@@ -1011,15 +1024,21 @@
 
           // Обработка режимов при близости генераторов
           if (isClose && state.closeEdgeMode === 'merge_axis') {
-            axisPaths.push({ ax: edge.ax, ay: edge.ay, bx: edge.bx, by: edge.by });
+            edgeRecords.push({
+              edge,
+              kind: 'axis',
+              axisPath: { ax: edge.ax, ay: edge.ay, bx: edge.bx, by: edge.by }
+            });
             continue;
           }
 
           if (isClose && state.closeEdgeMode === 'merge_only') {
+            edgeRecords.push({ edge, kind: 'removed' });
             continue;
           }
 
           let pieces = [{ ax: edge.ax, ay: edge.ay, bx: edge.bx, by: edge.by }];
+          let cutBridge = null;
 
           if (hit && (state.enableCuts || isClose)) {
             const halfGapT = state.enableCuts ? (state.cutWidth * 0.5) / Math.max(1e-5, edge.len) : 0;
@@ -1078,17 +1097,73 @@
                 const proj = Math.abs(gux * enx + guy * eny);
                 const reach = (state.edgeThickness * 0.5 + (state.showContour ? state.contourOffset : 0)) / Math.max(0.25, proj);
 
-                cutBridges.push({
+                cutBridge = {
                   x1: hit.x - gux * reach,
                   y1: hit.y - guy * reach,
                   x2: hit.x + gux * reach,
                   y2: hit.y + guy * reach
-                });
+                };
               }
             }
           }
 
-          for (const p of pieces) {
+          // Разрез на ребре между ещё не объединёнными генераторами — кандидат
+          // в переходы между двумя объединёнными ячейками (комнатами)
+          const isCutExit = !isClose && cutBridge !== null;
+
+          edgeRecords.push({
+            edge,
+            kind: 'wall',
+            pieces,
+            cutBridge,
+            isCutExit,
+            pairRng,
+            pickHash: hash2D(
+              Math.round((edge.ax + edge.bx) * 100),
+              Math.round((edge.ay + edge.by) * 100),
+              state.worldSeed
+            )
+          });
+        }
+
+        // Соединение выходов: если между двумя объединёнными ячейками (комнатами)
+        // оказалось сразу несколько переходов-разрезов, оставляем один выход,
+        // а остальные стены закрываем целиком. Выживший переход выбирается
+        // детерминированно — по хешу положения ребра и сиду мира
+        if (state.mergeExits) {
+          const exitGroups = new Map();
+
+          for (const rec of edgeRecords) {
+            if (rec.kind !== 'wall' || !rec.isCutExit) continue;
+            const r1 = findRoot(rec.edge.g1.id);
+            const r2 = findRoot(rec.edge.g2.id);
+            if (r1 === r2) continue;
+            const gk = r1 < r2 ? `${r1}__${r2}` : `${r2}__${r1}`;
+            if (!exitGroups.has(gk)) exitGroups.set(gk, []);
+            exitGroups.get(gk).push(rec);
+          }
+
+          for (const group of exitGroups.values()) {
+            if (group.length < 2) continue;
+            group.sort((a, b) => a.pickHash - b.pickHash);
+            for (let i = 1; i < group.length; i++) {
+              const rec = group[i];
+              rec.pieces = [{ ax: rec.edge.ax, ay: rec.edge.ay, bx: rec.edge.bx, by: rec.edge.by }];
+              rec.cutBridge = null;
+            }
+          }
+        }
+
+        // Финальная выкладка: осевые дорожки, дорожки разрезов и сегменты стен
+        for (const rec of edgeRecords) {
+          if (rec.kind === 'axis') {
+            axisPaths.push(rec.axisPath);
+            continue;
+          }
+          if (rec.kind === 'removed') continue;
+          if (rec.cutBridge) cutBridges.push(rec.cutBridge);
+
+          for (const p of rec.pieces) {
             const pLen = Math.hypot(p.bx - p.ax, p.by - p.ay);
             if (pLen < 1e-3) continue;
 
@@ -1111,7 +1186,7 @@
             const finalLen = Math.hypot(ex - sx, ey - sy);
             if (finalLen < 1e-3) continue;
 
-            const thickMult = state.randomEdgeThickness ? (0.55 + pairRng() * 1.1) : 1;
+            const thickMult = state.randomEdgeThickness ? (0.55 + rec.pairRng() * 1.1) : 1;
             edgeSegments.push({
               ax: sx,
               ay: sy,
@@ -1799,8 +1874,29 @@
         });
       };
 
+      // Максимум порога близости динамически следует за средним расстоянием
+      // генераторов: порог не может быть больше текущего среднего расстояния,
+      // при уменьшении расстояния порог принудительно уменьшается
+      function syncProximityRange() {
+        const slider = document.getElementById('proximityThresholdRange');
+        if (!slider) return;
+        const maxVal = state.cellSpacing;
+        slider.max = String(maxVal);
+        if (state.proximityThreshold > maxVal) {
+          state.proximityThreshold = maxVal;
+          slider.value = String(maxVal);
+        }
+      }
+
+      const cellSpacingEl = document.getElementById('cellSpacingRange');
+      cellSpacingEl.addEventListener('input', () => {
+        state.cellSpacing = parseFloat(cellSpacingEl.value);
+        syncProximityRange();
+        syncLabels();
+        render();
+      });
+
       bindRange('viewSpanRange', 'viewSpan');
-      bindRange('cellSpacingRange', 'cellSpacing');
       bindRange('cutWidthRange', 'cutWidth');
       bindRange('proximityThresholdRange', 'proximityThreshold');
       bindRange('fillOpacityRange', 'fillOpacity', 0.01);
@@ -1814,6 +1910,7 @@
       bindCheck('chkShowGenerators', 'showGenerators');
       bindCheck('chkShowLinks', 'showLinks');
       bindCheck('chkEnableCuts', 'enableCuts');
+      bindCheck('chkMergeExits', 'mergeExits');
       bindCheck('chkColorMerged', 'colorMerged');
       bindCheck('chkRandomEdgeThickness', 'randomEdgeThickness');
       bindCheck('chkTrimShortestBranch', 'trimShortestBranch');
@@ -1848,6 +1945,7 @@
       resizeCanvas();
       applyLanguage();
       applyThemeAndPalette();
+      syncProximityRange();
       syncLabels();
       render();
     })();
