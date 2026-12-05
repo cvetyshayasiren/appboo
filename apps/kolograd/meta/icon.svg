@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- солнце над городом кольев -->
+  <circle cx="16.6" cy="5.4" r="2.6"/>
+  <!-- три колья разной высоты — частокол-город -->
+  <path d="M4.5 20.5v-6.9L6 12l1.5 1.6v6.9"/>
+  <path d="M10.5 20.5V9.6L12 8l1.5 1.6v10.9"/>
+  <path d="M16.5 20.5v-6.4L18 12.5l1.5 1.6v6.4"/>
+  <!-- земля -->
+  <path d="M3 20.5h18"/>
+</svg>
