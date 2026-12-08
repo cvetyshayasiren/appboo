@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- ель: три яруса кроны -->
+  <path d="M7.5 3.5 5.2 7.6h4.6L7.5 3.5z"/>
+  <path d="M7.5 6.8 4.4 11.4h6.2L7.5 6.8z"/>
+  <path d="M7.5 10.4 3.4 16.2h8.2L7.5 10.4z"/>
+  <!-- ствол ели -->
+  <path d="M7.5 16.2v4.2"/>
+  <!-- гриб: шляпка -->
+  <path d="M13.4 13.8a3.4 3.2 0 0 1 6.8 0h-6.8z"/>
+  <!-- гриб: ножка -->
+  <path d="M16.8 13.8v6.6"/>
+  <!-- земля -->
+  <path d="M3.4 20.4h17.2"/>
+</svg>
