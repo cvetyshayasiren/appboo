@@ -556,21 +556,54 @@
       display: block;
     }
 
-    .stops-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    /* Gradient stops track: all control points on one draggable line */
+    .stops-track {
+      position: relative;
+      height: 34px;
+      margin-top: 6px;
+      touch-action: none;
+      cursor: copy;
+    }
+    .stops-track::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 14px;
+      height: 2px;
+      background: var(--border);
+      border-radius: 1px;
     }
 
-    .stop-item {
-      display: grid;
-      grid-template-columns: 28px 1fr 56px 26px;
+    .stop-thumb {
+      position: absolute;
+      top: 6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--surface);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      transform: translateX(-50%);
+      cursor: grab;
+      z-index: 2;
+      padding: 0;
+    }
+    .stop-thumb:active { cursor: grabbing; }
+    .stop-thumb.selected {
+      border-color: var(--text);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .stop-editor-row {
+      display: flex;
       align-items: center;
-      gap: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 4px 6px;
+      gap: 8px;
+    }
+
+    .stops-hint {
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: var(--text-muted);
     }
 
     .stop-color-box {
@@ -962,7 +995,15 @@
               <div class="gradient-preview-bar">
                 <canvas id="gradientPreviewCanvas" width="300" height="22"></canvas>
               </div>
-              <div class="stops-list" id="stopsList"></div>
+              <div class="stops-track" id="stopsTrack"></div>
+              <div class="stop-editor-row" id="stopEditorRow" style="display:none;">
+                <div class="stop-color-box" id="selStopColorBox">
+                  <input type="color" id="selStopColor" value="#3b82f6" />
+                </div>
+                <span id="selStopPos" style="font-family:var(--font-mono); font-size:11px; min-width:36px;">0%</span>
+                <button class="btn-danger" id="btnDeleteStop" data-i18n="delete_stop" style="padding:4px 8px; font-size:11px; margin-left:auto;"></button>
+              </div>
+              <div class="stops-hint" data-i18n="stops_hint"></div>
             </div>
           </div>
         </div>
@@ -1066,6 +1107,10 @@
       prop_opacity: 'Непрозрачность',
       oklch_stops_title: 'Контрольные точки (OKLCH)',
       add_stop: 'Точка',
+      delete_stop: 'Удалить точку',
+      stops_hint: 'Тяните точки по линии; клик по свободному месту добавит новую.',
+      blend_none_label: 'Нет (просто фигура)',
+      blend_none_badge: 'нет',
       layers_order_title: 'Порядок слоёв (Z-Index)',
       anim_settings_title: 'Параметры цикла',
       anim_duration: 'Длительность полного цикла',
@@ -1081,6 +1126,7 @@
       cat_compare: 'Сравнение',
       cat_component: 'Компонентные (HSL)',
       blend_desc: {
+        'none': 'Просто фигура: рисуется поверх сцены как обычно, без какого-либо смешивания цветов.',
         'source-over': 'По умолчанию: рисует новую фигуру поверх существующего содержимого холста.',
         'source-in': 'Новая фигура рисуется только там, где она перекрывает существующие пиксели; остальное становится прозрачным.',
         'source-out': 'Новая фигура рисуется только там, где она НЕ перекрывает существующее содержимое.',
@@ -1133,6 +1179,10 @@
       prop_opacity: 'Opacity',
       oklch_stops_title: 'Color Stops (OKLCH)',
       add_stop: 'Stop',
+      delete_stop: 'Delete Stop',
+      stops_hint: 'Drag stops along the line; click an empty spot to add one.',
+      blend_none_label: 'None (plain shape)',
+      blend_none_badge: 'none',
       layers_order_title: 'Layer Stack (Z-Index)',
       anim_settings_title: 'Cycle Settings',
       anim_duration: 'Full Cycle Duration',
@@ -1148,6 +1198,7 @@
       cat_compare: 'Comparative',
       cat_component: 'Component (HSL)',
       blend_desc: {
+        'none': 'Plain shape: drawn on top of the scene as usual, without any color blending.',
         'source-over': 'Default: draws the new shape on top of the existing canvas content.',
         'source-in': 'Draws the new shape only where both the new shape and existing canvas overlap; everything else is transparent.',
         'source-out': 'Draws the new shape only where it does NOT overlap existing canvas content.',
@@ -1219,6 +1270,12 @@
     return '#' + [clamp(r), clamp(g), clamp(b)]
       .map(v => v.toString(16).padStart(2, '0'))
       .join('');
+  }
+
+  function rgbCssToHex(cssColor) {
+    const m = cssColor && cssColor.match(/[\d.]+/g);
+    if (!m || m.length < 3) return '#10b981';
+    return rgbToHex(parseFloat(m[0]), parseFloat(m[1]), parseFloat(m[2]));
   }
 
   function srgbToLinear(c) {
@@ -1383,7 +1440,7 @@
     selectedId: null,
     bgMode: 'checker', // 'checker' | 'light' | 'dark'
     anim: {
-      playing: true,
+      playing: false,
       elapsed: 0,
       duration: 4.0,
       loopMode: 'pingpong', // 'pingpong' | 'loop'
@@ -1397,7 +1454,9 @@
       offsetX: 0,
       offsetY: 0
     },
-    bezierDragPoint: null
+    bezierDragPoint: null,
+    selectedStopIdx: 0,
+    stopDrag: null
   };
 
   function createShape(type, x, y, w, h, blendMode, stops, opacity = 1) {
@@ -1479,6 +1538,11 @@
       dot.classList.toggle('active', dot.dataset.hex.toLowerCase() === prefs.seed.toLowerCase());
     });
     document.getElementById('seedColorPicker').value = prefs.seed;
+
+    // Recreate the canvas checkerboard with the fresh palette/theme
+    checkerPattern = null;
+    checkerPatternDark = null;
+
     drawBezierEditor();
   }
 
@@ -1501,19 +1565,42 @@
   /* --------------------------------------------------------------------------
      6. CANVAS RENDERING & SHAPE GEOMETRY
      -------------------------------------------------------------------------- */
-  let checkerPattern = null;
-  function getCheckerPattern() {
-    if (checkerPattern) return checkerPattern;
+  let checkerPattern = null;      // light theme checkerboard
+  let checkerPatternDark = null;   // dark theme checkerboard
+
+  function buildCheckerPattern(baseColor, altColor) {
     const pCan = document.createElement('canvas');
     pCan.width = 24;
     pCan.height = 24;
     const pCtx = pCan.getContext('2d');
-    pCtx.fillStyle = '#e2e8f0';
+    pCtx.fillStyle = baseColor;
     pCtx.fillRect(0, 0, 24, 24);
-    pCtx.fillStyle = '#cbd5e1';
+    pCtx.fillStyle = altColor;
     pCtx.fillRect(0, 0, 12, 12);
     pCtx.fillRect(12, 12, 12, 12);
-    checkerPattern = ctx.createPattern(pCan, 'repeat');
+    return ctx.createPattern(pCan, 'repeat');
+  }
+
+  function themeColor(token, fallback) {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+    return v || fallback;
+  }
+
+  function getCheckerPattern() {
+    // In the dark theme the grid is dark too: both cells come from the
+    // active Material You palette instead of the light slate tones.
+    if (document.documentElement.dataset.theme === 'dark') {
+      if (!checkerPatternDark) {
+        checkerPatternDark = buildCheckerPattern(
+          themeColor('--surface-2', '#1a2233'),
+          themeColor('--bg', '#111827')
+        );
+      }
+      return checkerPatternDark;
+    }
+    if (!checkerPattern) {
+      checkerPattern = buildCheckerPattern('#e2e8f0', '#cbd5e1');
+    }
     return checkerPattern;
   }
 
@@ -1585,7 +1672,7 @@
     const t = state.anim.easedProgress;
     for (const shape of state.shapes) {
       ctx.save();
-      ctx.globalCompositeOperation = shape.blendMode || 'source-over';
+      ctx.globalCompositeOperation = shape.blendMode === 'none' ? 'source-over' : (shape.blendMode || 'source-over');
       ctx.fillStyle = evaluateColorStops(shape.stops, t, shape.opacity);
       traceShapePath(ctx, shape);
       ctx.fill();
@@ -1671,6 +1758,13 @@
     const sel = document.getElementById('blendModeSelect');
     const prevVal = sel.value;
     sel.innerHTML = '';
+
+    // "No blending at all" — a plain shape, drawn like usual
+    const noneOpt = document.createElement('option');
+    noneOpt.value = 'none';
+    noneOpt.textContent = dict.blend_none_label;
+    sel.appendChild(noneOpt);
+
     for (const cat of BLEND_CATEGORIES) {
       const group = document.createElement('optgroup');
       group.label = dict[cat.key];
@@ -1751,65 +1845,53 @@
 
       renderGradientPreview(selected);
 
-      // Render color stops list
-      const stopsList = document.getElementById('stopsList');
-      stopsList.innerHTML = '';
-      selected.stops.forEach((stop, idx) => {
-        const row = document.createElement('div');
-        row.className = 'stop-item';
-
-        const colorBox = document.createElement('div');
-        colorBox.className = 'stop-color-box';
-        colorBox.style.background = stop.color;
-        const colorInp = document.createElement('input');
-        colorInp.type = 'color';
-        colorInp.value = stop.color;
-        colorInp.addEventListener('input', (e) => {
-          stop.color = e.target.value;
-          colorBox.style.background = stop.color;
-          renderGradientPreview(selected);
-          renderLayersList();
-        });
-        colorBox.appendChild(colorInp);
-
-        const posSlider = document.createElement('input');
-        posSlider.type = 'range';
-        posSlider.min = '0';
-        posSlider.max = '1';
-        posSlider.step = '0.01';
-        posSlider.value = stop.pos;
-
-        const posNum = document.createElement('span');
-        posNum.style.fontFamily = 'var(--font-mono)';
-        posNum.style.fontSize = '11px';
-        posNum.style.textAlign = 'right';
-        posNum.textContent = Math.round(stop.pos * 100) + '%';
-
-        posSlider.addEventListener('input', (e) => {
-          stop.pos = parseFloat(e.target.value);
-          posNum.textContent = Math.round(stop.pos * 100) + '%';
-          renderGradientPreview(selected);
-        });
-
-        const delBtn = document.createElement('button');
-        delBtn.className = 'icon-btn';
-        delBtn.style.padding = '3px';
-        delBtn.innerHTML = '&times;';
-        delBtn.disabled = selected.stops.length <= 2;
-        delBtn.style.opacity = selected.stops.length <= 2 ? '0.3' : '1';
-        delBtn.addEventListener('click', () => {
-          if (selected.stops.length > 2) {
-            selected.stops.splice(idx, 1);
-            syncInspectorUI();
-          }
-        });
-
-        row.append(colorBox, posSlider, posNum, delBtn);
-        stopsList.appendChild(row);
-      });
+      // Rebuild the single-line stops track; keep the selected stop index clamped
+      if (state.selectedStopIdx > selected.stops.length - 1) {
+        state.selectedStopIdx = selected.stops.length - 1;
+      }
+      buildStopsTrack(selected);
+    } else {
+      buildStopsTrack(null);
     }
 
     renderLayersList();
+  }
+
+  function buildStopsTrack(selected) {
+    const track = document.getElementById('stopsTrack');
+    track.innerHTML = '';
+    if (!selected) {
+      syncSelectedStopEditor(null);
+      return;
+    }
+    selected.stops.forEach((stop, idx) => {
+      const thumb = document.createElement('div');
+      thumb.className = 'stop-thumb' + (idx === state.selectedStopIdx ? ' selected' : '');
+      thumb.style.background = stop.color;
+      thumb.style.left = (stop.pos * 100) + '%';
+      thumb.dataset.idx = idx;
+      thumb.title = Math.round(stop.pos * 100) + '%';
+      track.appendChild(thumb);
+    });
+    syncSelectedStopEditor(selected);
+  }
+
+  function syncSelectedStopEditor(selected) {
+    const row = document.getElementById('stopEditorRow');
+    const stop = selected && selected.stops[state.selectedStopIdx];
+    if (!stop) {
+      row.style.display = 'none';
+      return;
+    }
+    row.style.display = 'flex';
+    document.getElementById('selStopColorBox').style.background = stop.color;
+    document.getElementById('selStopColor').value = stop.color;
+    document.getElementById('selStopPos').textContent = Math.round(stop.pos * 100) + '%';
+    const delBtn = document.getElementById('btnDeleteStop');
+    const single = selected.stops.length <= 1; // a single stop = solid color, no transition
+    delBtn.disabled = single;
+    delBtn.style.opacity = single ? '0.45' : '1';
+    delBtn.style.cursor = single ? 'default' : 'pointer';
   }
 
   function renderLayersList() {
@@ -1837,7 +1919,7 @@
 
       const badge = document.createElement('span');
       badge.className = 'layer-badge';
-      badge.textContent = s.blendMode;
+      badge.textContent = s.blendMode === 'none' ? dict.blend_none_badge : s.blendMode;
 
       info.append(dot, name, badge);
 
@@ -2109,7 +2191,7 @@
           Math.round(rect.height * 0.32 + offset),
           170,
           170,
-          'multiply',
+          'none',
           [{ pos: 0, color: c1 }, { pos: 1, color: c2 }],
           1
         );
@@ -2192,9 +2274,89 @@
     document.getElementById('btnAddStop').addEventListener('click', () => {
       const selected = state.shapes.find(s => s.id === state.selectedId);
       if (!selected) return;
-      selected.stops.push({ pos: 0.5, color: '#10b981' });
+      const stop = { pos: 0.5, color: '#10b981' };
+      selected.stops.push(stop);
       selected.stops.sort((a, b) => a.pos - b.pos);
+      state.selectedStopIdx = selected.stops.indexOf(stop);
       syncInspectorUI();
+    });
+
+    // Single-line stops track: drag thumbs, click the empty line to add
+    const stopsTrackEl = document.getElementById('stopsTrack');
+    const trackPosFromEvent = (e) => {
+      const r = stopsTrackEl.getBoundingClientRect();
+      return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    };
+
+    stopsTrackEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const selected = state.shapes.find(s => s.id === state.selectedId);
+      if (!selected) return;
+      const thumb = e.target.closest('.stop-thumb');
+      if (thumb) {
+        state.selectedStopIdx = parseInt(thumb.dataset.idx, 10);
+      } else {
+        // Click on the free line: add a stop right here, colored as the
+        // gradient at this position, and keep dragging it immediately.
+        const pos = trackPosFromEvent(e);
+        const stop = { pos, color: rgbCssToHex(evaluateColorStops(selected.stops, pos, 1)) };
+        selected.stops.push(stop);
+        selected.stops.sort((a, b) => a.pos - b.pos);
+        state.selectedStopIdx = selected.stops.indexOf(stop);
+        renderGradientPreview(selected);
+      }
+      state.stopDrag = state.selectedStopIdx;
+      buildStopsTrack(selected);
+      try { stopsTrackEl.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+
+    stopsTrackEl.addEventListener('pointermove', (e) => {
+      if (state.stopDrag === null) return;
+      const selected = state.shapes.find(s => s.id === state.selectedId);
+      if (!selected) return;
+      const stop = selected.stops[state.stopDrag];
+      if (!stop) return;
+      stop.pos = Math.round(trackPosFromEvent(e) * 1000) / 1000;
+      const thumb = stopsTrackEl.querySelector('.stop-thumb[data-idx="' + state.stopDrag + '"]');
+      if (thumb) {
+        thumb.style.left = (stop.pos * 100) + '%';
+        thumb.title = Math.round(stop.pos * 100) + '%';
+      }
+      renderGradientPreview(selected);
+      syncSelectedStopEditor(selected);
+    });
+
+    const endStopDrag = (e) => {
+      if (state.stopDrag === null) return;
+      state.stopDrag = null;
+      try { stopsTrackEl.releasePointerCapture(e.pointerId); } catch (err) {}
+    };
+    stopsTrackEl.addEventListener('pointerup', endStopDrag);
+    stopsTrackEl.addEventListener('pointercancel', endStopDrag);
+
+    // Selected stop: color & delete
+    document.getElementById('selStopColor').addEventListener('input', (e) => {
+      const selected = state.shapes.find(s => s.id === state.selectedId);
+      if (!selected) return;
+      const stop = selected.stops[state.selectedStopIdx];
+      if (!stop) return;
+      stop.color = e.target.value;
+      document.getElementById('selStopColorBox').style.background = stop.color;
+      const thumb = stopsTrackEl.querySelector('.stop-thumb[data-idx="' + state.selectedStopIdx + '"]');
+      if (thumb) thumb.style.background = stop.color;
+      renderGradientPreview(selected);
+      renderLayersList();
+    });
+
+    document.getElementById('btnDeleteStop').addEventListener('click', () => {
+      const selected = state.shapes.find(s => s.id === state.selectedId);
+      if (!selected || selected.stops.length <= 1) return;
+      selected.stops.splice(state.selectedStopIdx, 1);
+      state.selectedStopIdx = Math.min(state.selectedStopIdx, selected.stops.length - 1);
+      buildStopsTrack(selected);
+      renderGradientPreview(selected);
+      renderLayersList();
     });
 
     // Timeline Transport
