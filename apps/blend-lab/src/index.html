@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BlendLab — Canvas 2D Blend Modes</title>
+  <script>
+    /**
+     * Synchronous initialization script to prevent FOUC (Flash of Unstyled Content).
+     * Reads theme, dynamic seed color, and language from localStorage before first paint.
+     */
+    (function () {
+      const STORAGE_KEY = 'blendlab_prefs_v1';
+      let prefs = { theme: 'system', seed: '#6366f1', lang: 'ru' };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && typeof saved === 'object') {
+          prefs = { ...prefs, ...saved };
+        }
+      } catch (e) {}
+
+      const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = prefs.theme === 'dark' || (prefs.theme === 'system' && systemDark);
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      document.documentElement.dataset.themeMode = prefs.theme;
+      document.documentElement.lang = prefs.lang === 'en' ? 'en' : 'ru';
+
+      // Fast HSL extraction from hex seed for immediate Material You CSS tokens
+      function hexToHsl(hex) {
+        let r = 99, g = 102, b = 241;
+        const clean = (hex || '').replace('#', '');
+        if (clean.length === 6) {
+          r = parseInt(clean.slice(0, 2), 16);
+          g = parseInt(clean.slice(2, 4), 16);
+          b = parseInt(clean.slice(4, 6), 16);
+        }
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        let h = 0, s = 0, l = (max + min) / 2;
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            case b: h = (r - g) / d + 4; break;
+          }
+          h *= 60;
+        }
+        return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+      }
+
+      const { h, s } = hexToHsl(prefs.seed);
+      const root = document.documentElement.style;
+      root.setProperty('--seed-h', h);
+      root.setProperty('--seed-s', Math.max(25, Math.min(90, s)) + '%');
+    })();
+  </script>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & MATERIAL YOU DYNAMIC PALETTE
+       ========================================================================== */
+    :root {
+      --seed-h: 239;
+      --seed-s: 84%;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    html[data-theme="light"] {
+      --bg: hsl(var(--seed-h), 24%, 96%);
+      --surface: hsl(var(--seed-h), 28%, 99%);
+      --surface-2: hsl(var(--seed-h), 22%, 93%);
+      --surface-3: hsl(var(--seed-h), 20%, 88%);
+      --text: hsl(var(--seed-h), 25%, 12%);
+      --text-muted: hsl(var(--seed-h), 14%, 42%);
+      --border: hsl(var(--seed-h), 18%, 84%);
+      --accent: hsl(var(--seed-h), var(--seed-s), 48%);
+      --accent-hover: hsl(var(--seed-h), var(--seed-s), 42%);
+      --accent-soft: hsla(var(--seed-h), var(--seed-s), 48%, 0.14);
+      --accent-contrast: #ffffff;
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+    }
+
+    html[data-theme="dark"] {
+      --bg: hsl(var(--seed-h), 18%, 8%);
+      --surface: hsl(var(--seed-h), 16%, 12%);
+      --surface-2: hsl(var(--seed-h), 15%, 16%);
+      --surface-3: hsl(var(--seed-h), 15%, 22%);
+      --text: hsl(var(--seed-h), 18%, 93%);
+      --text-muted: hsl(var(--seed-h), 12%, 62%);
+      --border: hsl(var(--seed-h), 14%, 23%);
+      --accent: hsl(var(--seed-h), calc(var(--seed-s) * 0.9), 66%);
+      --accent-hover: hsl(var(--seed-h), calc(var(--seed-s) * 0.9), 72%);
+      --accent-soft: hsla(var(--seed-h), var(--seed-s), 66%, 0.18);
+      --accent-contrast: hsl(var(--seed-h), 35%, 10%);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+    }
+
+    /* ==========================================================================
+       2. RESET & FULLSCREEN LAYOUT (100dvh, NO SCROLL)
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.4;
+      user-select: none;
+    }
+
+    #app {
+      display: grid;
+      grid-template-rows: minmax(48px, auto) 1fr;
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       3. TOP HEADER BAR
+       ========================================================================== */
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      width: 100%;
+      max-width: 100vw;
+      min-width: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .header-controls::-webkit-scrollbar { display: none; }
+
+    .pill-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .icon-btn, .pill-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, color 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .icon-btn:hover, .pill-btn:hover {
+      color: var(--text);
+      background: var(--surface-3);
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    .color-swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 4px;
+    }
+
+    .swatch-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s;
+    }
+    .swatch-dot:hover { transform: scale(1.15); }
+    .swatch-dot.active {
+      border-color: var(--text);
+      transform: scale(1.15);
+    }
+
+    .native-color-wrap {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .native-color-wrap input[type="color"] {
+      position: absolute;
+      inset: -6px;
+      width: 32px;
+      height: 32px;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      background: none;
+    }
+
+    /* ==========================================================================
+       4. WORKSPACE: CANVAS + SIDEBAR / BOTTOM SHEET
+       ========================================================================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 370px;
+      width: 100%;
+      max-width: 100vw;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      min-width: 0;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    #mainCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #mainCanvas:active { cursor: grabbing; }
+
+    /* Floating Canvas Toolbar (Top-Left of Canvas) */
+    .canvas-hud-top {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      max-width: calc(100% - 16px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .hud-card {
+      pointer-events: auto;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+      max-width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Floating Animation Transport Bar (Bottom of Canvas) */
+    .timeline-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 8px;
+      right: 8px;
+      max-width: calc(100% - 16px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 7px 10px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .play-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .play-btn:hover { background: var(--accent-hover); }
+    .play-btn:active { transform: scale(0.94); }
+
+    .scrubber-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 80px;
+    }
+
+    .scrubber-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--surface);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       5. INSPECTOR SIDEBAR (RIGHT PANEL)
+       ========================================================================== */
+    aside.inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      z-index: 15;
+    }
+
+    .inspector-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 4px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    label.field-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+    select:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    .blend-desc-box {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      line-height: 1.45;
+    }
+
+    /* Color Stops Editor */
+    .gradient-preview-bar {
+      height: 22px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+    .gradient-preview-bar canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .stops-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stop-item {
+      display: grid;
+      grid-template-columns: 28px 1fr 56px 26px;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 6px;
+    }
+
+    .stop-color-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+    .stop-color-box input[type="color"] {
+      position: absolute;
+      inset: -6px;
+      width: 36px;
+      height: 36px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Layers List */
+    .layer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: 0.12s;
+    }
+    .layer-item.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .layer-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .layer-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .layer-name {
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .layer-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    /* Cubic Bezier Visual Editor */
+    .bezier-editor-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    #bezierCanvas {
+      width: 100%;
+      max-width: 240px;
+      height: 180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .btn-secondary:hover { background: var(--surface-3); }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Mobile Drawer Toggle */
+    .mobile-drawer-toggle {
+      display: none;
+    }
+
+    /* ==========================================================================
+       6. RESPONSIVE ADAPTATION (MOBILE / TABLET)
+       ========================================================================== */
+    @media (max-width: 860px) {
+      header.topbar {
+        flex-wrap: wrap;
+        padding: 5px 8px;
+        gap: 5px;
+      }
+
+      .brand span {
+        display: none;
+      }
+
+      .header-controls {
+        flex: 1;
+        justify-content: flex-end;
+        gap: 4px;
+      }
+
+      .icon-btn, .pill-btn {
+        padding: 4px 6px;
+        font-size: 11px;
+      }
+
+      .swatch-dot {
+        width: 14px;
+        height: 14px;
+      }
+
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+      }
+
+      .mobile-drawer-toggle {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        flex-shrink: 0;
+        background: var(--surface-2);
+        color: var(--text-muted);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+      }
+      .mobile-drawer-toggle:hover {
+        color: var(--text);
+        background: var(--surface-3);
+      }
+
+      aside.inspector {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100vw;
+        height: 50dvh;
+        overflow: hidden;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        border-radius: 14px 14px 0 0;
+        box-shadow: 0 -8px 30px rgba(0,0,0,0.22);
+        transform: translateY(0);
+        transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      aside.inspector.collapsed {
+        transform: translateY(100%);
+      }
+
+      .timeline-bar {
+        bottom: 12px;
+        padding: 6px 8px;
+        gap: 6px;
+        transition: bottom 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .workspace.drawer-open .timeline-bar {
+        bottom: calc(50dvh + 10px);
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <circle cx="9" cy="12" r="6" />
+          <circle cx="15" cy="12" r="6" />
+        </svg>
+      </div>
+      <span>BlendLab</span>
+    </div>
+
+    <div class="header-controls">
+      <!-- Dynamic Material You Seed Color -->
+      <div class="pill-group" id="seedControls">
+        <div class="color-swatches" id="seedPresets"></div>
+        <button class="icon-btn" id="btnRandomSeed" title="Random color">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+            <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+          </svg>
+        </button>
+        <label class="native-color-wrap" id="seedPickerWrap">
+          <input type="color" id="seedColorPicker" value="#6366f1" />
+        </label>
+      </div>
+
+      <!-- Theme Switcher: Light / Dark / System -->
+      <div class="pill-group" id="themeGroup">
+        <button class="pill-btn" data-theme-val="light" id="btnThemeLight"></button>
+        <button class="pill-btn" data-theme-val="dark" id="btnThemeDark"></button>
+        <button class="pill-btn" data-theme-val="system" id="btnThemeSystem"></button>
+      </div>
+
+      <!-- Language Switcher: RU / EN -->
+      <div class="pill-group" id="langGroup">
+        <button class="pill-btn" data-lang-val="ru">RU</button>
+        <button class="pill-btn" data-lang-val="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace drawer-open" id="workspace">
+    <!-- CANVAS STAGE -->
+    <main class="canvas-stage">
+      <canvas id="mainCanvas"></canvas>
+
+      <!-- Floating Top Toolbar: Add Shapes & Canvas Background -->
+      <div class="canvas-hud-top">
+        <div class="hud-card" id="addShapeBar">
+          <button class="icon-btn" data-add-shape="rect" id="btnAddRect">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+            <span data-i18n="shape_rect"></span>
+          </button>
+          <button class="icon-btn" data-add-shape="circle" id="btnAddCircle">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+            <span data-i18n="shape_circle"></span>
+          </button>
+          <button class="icon-btn" data-add-shape="triangle" id="btnAddTriangle">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 4 21 19 3 19"/></svg>
+            <span data-i18n="shape_triangle"></span>
+          </button>
+          <button class="icon-btn" data-add-shape="star" id="btnAddStar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+            <span data-i18n="shape_star"></span>
+          </button>
+        </div>
+
+        <div class="hud-card">
+          <button class="pill-btn active" data-bg-mode="checker" data-i18n="bg_checker"></button>
+          <button class="pill-btn" data-bg-mode="light" data-i18n="bg_white"></button>
+          <button class="pill-btn" data-bg-mode="dark" data-i18n="bg_black"></button>
+          <button class="icon-btn" id="btnResetDemo" data-i18n="reset_demo"></button>
+        </div>
+      </div>
+
+      <!-- Floating Timeline Transport Bar -->
+      <div class="timeline-bar">
+        <button class="play-btn" id="btnPlayPause" aria-label="Play/Pause">
+          <svg id="iconPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20"/></svg>
+          <svg id="iconPause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        </button>
+
+        <button class="icon-btn" id="btnResetTime" title="Reset">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+        </button>
+
+        <div class="scrubber-wrap">
+          <div class="scrubber-meta">
+            <span data-i18n="timeline_progress"></span>
+            <span id="timeReadout">0.00s / 4.00s (0%)</span>
+          </div>
+          <input type="range" id="timelineSlider" min="0" max="1" step="0.001" value="0" />
+        </div>
+
+        <button class="mobile-drawer-toggle" id="btnToggleDrawer" aria-label="Toggle Inspector">
+          <svg id="drawerChevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="transition: transform 0.25s;">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- INSPECTOR SIDEBAR -->
+    <aside class="inspector" id="inspector">
+      <div class="inspector-tabs">
+        <button class="tab-btn active" data-tab="shape" data-i18n="tab_shape"></button>
+        <button class="tab-btn" data-tab="layers" data-i18n="tab_layers"></button>
+        <button class="tab-btn" data-tab="animation" data-i18n="tab_animation"></button>
+      </div>
+
+      <div class="inspector-body" id="inspectorBody">
+        <!-- TAB 1: SELECTED SHAPE & BLEND MODE & OKLCH STOPS -->
+        <div id="tab-shape" class="tab-pane" style="display:flex; flex-direction:column; gap:12px;">
+          <div id="noSelectionNotice" class="section-card" style="display:none;">
+            <span style="color:var(--text-muted);" data-i18n="no_selection"></span>
+          </div>
+
+          <div id="shapeEditorContent" style="display:flex; flex-direction:column; gap:12px;">
+            <!-- Blend Mode Selector -->
+            <div class="section-card">
+              <div class="section-title">
+                <span data-i18n="blend_mode_title"></span>
+                <span id="selectedShapeTag" class="layer-badge"></span>
+              </div>
+              <select id="blendModeSelect"></select>
+              <div class="blend-desc-box" id="blendModeDesc"></div>
+            </div>
+
+            <!-- Geometry & Opacity -->
+            <div class="section-card">
+              <div class="section-title" data-i18n="geometry_title"></div>
+              <div class="form-grid-2">
+                <label class="field-label">
+                  <span data-i18n="prop_width"></span>
+                  <input type="number" id="inpWidth" min="20" max="1200" step="5" />
+                </label>
+                <label class="field-label">
+                  <span data-i18n="prop_height"></span>
+                  <input type="number" id="inpHeight" min="20" max="1200" step="5" />
+                </label>
+              </div>
+              <label class="field-label">
+                <div class="form-row">
+                  <span data-i18n="prop_opacity"></span>
+                  <span id="opacityValLabel" style="font-family:var(--font-mono);">100%</span>
+                </div>
+                <input type="range" id="inpOpacity" min="0.05" max="1" step="0.01" value="1" />
+              </label>
+            </div>
+
+            <!-- OKLCH Color Stops -->
+            <div class="section-card">
+              <div class="section-title">
+                <span data-i18n="oklch_stops_title"></span>
+                <button class="btn-secondary" id="btnAddStop" style="padding:3px 8px; font-size:11px;">+ <span data-i18n="add_stop"></span></button>
+              </div>
+              <div class="gradient-preview-bar">
+                <canvas id="gradientPreviewCanvas" width="300" height="22"></canvas>
+              </div>
+              <div class="stops-list" id="stopsList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: LAYERS & Z-INDEX -->
+        <div id="tab-layers" class="tab-pane" style="display:none; flex-direction:column; gap:10px;">
+          <div class="section-card">
+            <div class="section-title">
+              <span data-i18n="layers_order_title"></span>
+              <span id="layerCountBadge" class="layer-badge">0</span>
+            </div>
+            <div id="layersList" style="display:flex; flex-direction:column; gap:6px;"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: GLOBAL ANIMATION & CUBIC BEZIER -->
+        <div id="tab-animation" class="tab-pane" style="display:none; flex-direction:column; gap:12px;">
+          <div class="section-card">
+            <div class="section-title" data-i18n="anim_settings_title"></div>
+            <label class="field-label">
+              <div class="form-row">
+                <span data-i18n="anim_duration"></span>
+                <span id="durationValLabel" style="font-family:var(--font-mono);">4.0s</span>
+              </div>
+              <input type="range" id="inpDuration" min="0.5" max="20" step="0.5" value="4" />
+            </label>
+
+            <label class="field-label">
+              <span data-i18n="anim_loop_mode"></span>
+              <div class="pill-group" style="width:100%; display:grid; grid-template-columns:1fr 1fr;">
+                <button class="pill-btn active" data-loop-mode="pingpong" data-i18n="loop_pingpong"></button>
+                <button class="pill-btn" data-loop-mode="loop" data-i18n="loop_cycle"></button>
+              </div>
+            </label>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title" data-i18n="bezier_title"></div>
+            <select id="bezierPresetSelect"></select>
+            <div class="bezier-editor-wrap">
+              <canvas id="bezierCanvas" width="240" height="180"></canvas>
+            </div>
+            <div class="form-grid-2">
+              <label class="field-label">
+                <span>P1 (x1, y1)</span>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="bzX1" min="0" max="1" step="0.01" />
+                  <input type="number" id="bzY1" min="-1" max="2" step="0.01" />
+                </div>
+              </label>
+              <label class="field-label">
+                <span>P2 (x2, y2)</span>
+                <div style="display:flex; gap:4px;">
+                  <input type="number" id="bzX2" min="0" max="1" step="0.01" />
+                  <input type="number" id="bzY2" min="-1" max="2" step="0.01" />
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * BlendLab — Interactive Canvas 2D Blend Mode & OKLCH Color Interpolation Sandbox
+ * ============================================================================
+ */
+
+(function () {
+  'use strict';
+
+  /* --------------------------------------------------------------------------
+     1. INTERNATIONALIZATION DICTIONARY (RU / EN)
+     -------------------------------------------------------------------------- */
+  const I18N = {
+    ru: {
+      theme_light: 'Светлая',
+      theme_dark: 'Тёмная',
+      theme_system: 'Система',
+      shape_rect: 'Прямоугольник',
+      shape_circle: 'Круг',
+      shape_triangle: 'Треугольник',
+      shape_star: 'Звезда',
+      bg_checker: 'Сетка',
+      bg_white: 'Белый',
+      bg_black: 'Чёрный',
+      reset_demo: 'Демо-сцена',
+      timeline_progress: 'Прогресс цикла',
+      tab_shape: 'Фигура',
+      tab_layers: 'Слои',
+      tab_animation: 'Анимация',
+      no_selection: 'Выберите фигуру на холсте или добавьте новую сверху.',
+      blend_mode_title: 'Режим наложения (Canvas 2D)',
+      geometry_title: 'Размеры и прозрачность',
+      prop_width: 'Ширина (px)',
+      prop_height: 'Высота (px)',
+      prop_opacity: 'Непрозрачность',
+      oklch_stops_title: 'Контрольные точки (OKLCH)',
+      add_stop: 'Точка',
+      layers_order_title: 'Порядок слоёв (Z-Index)',
+      anim_settings_title: 'Параметры цикла',
+      anim_duration: 'Длительность полного цикла',
+      anim_loop_mode: 'Режим зацикливания',
+      loop_pingpong: 'Туда-сюда (Ping-Pong)',
+      loop_cycle: 'По кругу (Loop)',
+      bezier_title: 'Кривая времени (Cubic Bezier)',
+      preset_custom: 'Пользовательская кривая',
+      cat_porter: 'Портер-Дафф / Базовые',
+      cat_darken: 'Затемнение',
+      cat_lighten: 'Осветление',
+      cat_contrast: 'Контраст',
+      cat_compare: 'Сравнение',
+      cat_component: 'Компонентные (HSL)',
+      blend_desc: {
+        'source-over': 'По умолчанию: рисует новую фигуру поверх существующего содержимого холста.',
+        'source-in': 'Новая фигура рисуется только там, где она перекрывает существующие пиксели; остальное становится прозрачным.',
+        'source-out': 'Новая фигура рисуется только там, где она НЕ перекрывает существующее содержимое.',
+        'source-atop': 'Новая фигура рисуется поверх существующей только в зоне их пересечения.',
+        'destination-over': 'Новая фигура рисуется позади существующего содержимого холста.',
+        'destination-in': 'Существующее содержимое сохраняется только внутри новой фигуры; остальное стирается.',
+        'destination-out': 'Существующее содержимое стирается там, где его перекрывает новая фигура (работает как ластик).',
+        'destination-atop': 'Существующее содержимое остаётся только в зоне пересечения; новая фигура видна под ним.',
+        'copy': 'Отображается только новая фигура; всё, что было на холсте ранее, полностью очищается.',
+        'xor': 'Фигуры становятся прозрачными в местах их взаимного перекрытия и видимы там, где не пересекаются.',
+        'multiply': 'Умножает каналы верхнего и нижнего слоёв. Результат всегда темнее (белый цвет нейтрален).',
+        'darken': 'Сравнивает пиксели и выбирает самый тёмный цвет по каждому RGB-каналу.',
+        'color-burn': 'Делит инвертированный нижний слой на верхний, сильно усиливая контраст и насыщенность тёмных тонов.',
+        'screen': 'Инвертирует, умножает и снова инвертирует цвета. Результат всегда светлее (чёрный цвет нейтрален).',
+        'lighten': 'Сравнивает пиксели и выбирает самый светлый цвет по каждому RGB-каналу.',
+        'color-dodge': 'Осветляет нижний слой, уменьшая контраст пропорционально яркости верхнего слоя.',
+        'lighter': 'Складывает значения цветов (аддитивное смешивание / Add), создавая эффект свечения.',
+        'overlay': 'Комбинирует Multiply для тёмных участков и Screen для светлых, сохраняя света и тени фона.',
+        'hard-light': 'Аналог Overlay, но управляющим слоем выступает сама фигура (жёсткий направленный свет).',
+        'soft-light': 'Мягко осветляет или затемняет фон в зависимости от яркости фигуры, подобно рассеянному прожектору.',
+        'difference': 'Вычитает более тёмный цвет из более светлого. Одинаковые цвета дают чистый чёрный.',
+        'exclusion': 'Похож на Difference, но с более низким контрастом (средний серый остаётся серым).',
+        'hue': 'Сохраняет яркость и насыщенность нижнего слоя, заменяя только цветовой тон (Hue) на тон фигуры.',
+        'saturation': 'Сохраняет яркость и тон нижнего слоя, применяя насыщенность (Saturation) верхней фигуры.',
+        'color': 'Сохраняет яркость (Luminosity) фона, но переносит тон и насыщенность фигуры (идеально для тонирования).',
+        'luminosity': 'Сохраняет тон и насыщенность нижнего слоя, заменяя только его яркость на яркость фигуры.'
+      }
+    },
+    en: {
+      theme_light: 'Light',
+      theme_dark: 'Dark',
+      theme_system: 'System',
+      shape_rect: 'Rectangle',
+      shape_circle: 'Circle',
+      shape_triangle: 'Triangle',
+      shape_star: 'Star',
+      bg_checker: 'Checker',
+      bg_white: 'White',
+      bg_black: 'Black',
+      reset_demo: 'Demo Scene',
+      timeline_progress: 'Cycle Progress',
+      tab_shape: 'Shape',
+      tab_layers: 'Layers',
+      tab_animation: 'Animation',
+      no_selection: 'Select a shape on the canvas or add a new one from the top bar.',
+      blend_mode_title: 'Blend Mode (Canvas 2D)',
+      geometry_title: 'Dimensions & Opacity',
+      prop_width: 'Width (px)',
+      prop_height: 'Height (px)',
+      prop_opacity: 'Opacity',
+      oklch_stops_title: 'Color Stops (OKLCH)',
+      add_stop: 'Stop',
+      layers_order_title: 'Layer Stack (Z-Index)',
+      anim_settings_title: 'Cycle Settings',
+      anim_duration: 'Full Cycle Duration',
+      anim_loop_mode: 'Loop Mode',
+      loop_pingpong: 'Ping-Pong (Back & Forth)',
+      loop_cycle: 'Loop (Wrap Around)',
+      bezier_title: 'Timing Curve (Cubic Bezier)',
+      preset_custom: 'Custom Curve',
+      cat_porter: 'Porter-Duff / Basic',
+      cat_darken: 'Darken',
+      cat_lighten: 'Lighten',
+      cat_contrast: 'Contrast',
+      cat_compare: 'Comparative',
+      cat_component: 'Component (HSL)',
+      blend_desc: {
+        'source-over': 'Default: draws the new shape on top of the existing canvas content.',
+        'source-in': 'Draws the new shape only where both the new shape and existing canvas overlap; everything else is transparent.',
+        'source-out': 'Draws the new shape only where it does NOT overlap existing canvas content.',
+        'source-atop': 'Draws the new shape only where it overlaps existing content, preserving background transparency.',
+        'destination-over': 'Draws the new shape behind the existing canvas content.',
+        'destination-in': 'Existing content is kept only where the new shape overlaps it; everything else is cleared.',
+        'destination-out': 'Existing content is erased where the new shape overlaps it (acts like an eraser).',
+        'destination-atop': 'Existing content is kept only where overlapping; the new shape is drawn behind it.',
+        'copy': 'Only the new shape is displayed; all previous canvas content is completely cleared.',
+        'xor': 'Shapes become transparent where they overlap and are drawn normally elsewhere.',
+        'multiply': 'Multiplies top and bottom color channels. Result is always darker (white is neutral).',
+        'darken': 'Retains the darkest pixels per RGB channel.',
+        'color-burn': 'Divides the inverted bottom layer by the top layer, increasing contrast and dark saturation.',
+        'screen': 'Inverts, multiplies, and inverts again. Result is always lighter (black is neutral).',
+        'lighten': 'Retains the lightest pixels per RGB channel.',
+        'color-dodge': 'Brightens the bottom layer to reflect the top layer by decreasing contrast.',
+        'lighter': 'Adds color values together (additive blending), creating a glowing effect.',
+        'overlay': 'Combines Multiply on dark areas and Screen on light areas, preserving base highlights and shadows.',
+        'hard-light': 'Similar to Overlay, but uses the top shape brightness to drive hard directional lighting.',
+        'soft-light': 'Gently darkens or lightens colors depending on the top shape, like a diffused spotlight.',
+        'difference': 'Subtracts the darker color from the lighter color. Identical colors yield pure black.',
+        'exclusion': 'Similar to Difference but with lower contrast (50% gray yields 50% gray).',
+        'hue': 'Preserves luma and chroma of the bottom layer while adopting the hue of the top shape.',
+        'saturation': 'Preserves luma and hue of the bottom layer while adopting the saturation of the top shape.',
+        'color': 'Preserves luma of the bottom layer while adopting hue and saturation (ideal for tinting).',
+        'luminosity': 'Preserves hue and saturation of the bottom layer while adopting the luma of the top shape.'
+      }
+    }
+  };
+
+  const BLEND_CATEGORIES = [
+    { key: 'cat_porter', modes: ['source-over', 'source-in', 'source-out', 'source-atop', 'destination-over', 'destination-in', 'destination-out', 'destination-atop', 'copy', 'xor'] },
+    { key: 'cat_darken', modes: ['multiply', 'darken', 'color-burn'] },
+    { key: 'cat_lighten', modes: ['screen', 'lighten', 'color-dodge', 'lighter'] },
+    { key: 'cat_contrast', modes: ['overlay', 'hard-light', 'soft-light'] },
+    { key: 'cat_compare', modes: ['difference', 'exclusion'] },
+    { key: 'cat_component', modes: ['hue', 'saturation', 'color', 'luminosity'] }
+  ];
+
+  const BEZIER_PRESETS = [
+    { id: 'linear', name: 'Linear (0.00, 0.00, 1.00, 1.00)', pts: [0, 0, 1, 1] },
+    { id: 'ease', name: 'Ease (0.25, 0.10, 0.25, 1.00)', pts: [0.25, 0.1, 0.25, 1] },
+    { id: 'ease-in-out', name: 'Ease-In-Out (0.42, 0.00, 0.58, 1.00)', pts: [0.42, 0, 0.58, 1] },
+    { id: 'ease-in', name: 'Ease-In (0.42, 0.00, 1.00, 1.00)', pts: [0.42, 0, 1, 1] },
+    { id: 'ease-out', name: 'Ease-Out (0.00, 0.00, 0.58, 1.00)', pts: [0, 0, 0.58, 1] },
+    { id: 'snappy', name: 'Snappy (0.16, 1.00, 0.30, 1.00)', pts: [0.16, 1, 0.3, 1] },
+    { id: 'overshoot', name: 'Overshoot (0.34, 1.56, 0.64, 1.00)', pts: [0.34, 1.56, 0.64, 1] }
+  ];
+
+  const MATERIAL_PRESETS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899'];
+
+  /* --------------------------------------------------------------------------
+     2. PERCEPTUALLY UNIFORM OKLCH COLOR MATH (Björn Ottosson's OKLab)
+     -------------------------------------------------------------------------- */
+  function hexToRgb(hex) {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean.length === 3
+      ? clean.split('').map(c => c + c).join('')
+      : clean, 16);
+    return {
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255
+    };
+  }
+
+  function rgbToHex(r, g, b) {
+    const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+    return '#' + [clamp(r), clamp(g), clamp(b)]
+      .map(v => v.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  function srgbToLinear(c) {
+    c /= 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+
+  function linearToSrgb(c) {
+    c = Math.max(0, Math.min(1, c));
+    const v = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+    return Math.round(v * 255);
+  }
+
+  function hexToOklch(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const lr = srgbToLinear(r);
+    const lg = srgbToLinear(g);
+    const lb = srgbToLinear(b);
+
+    const l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
+    const m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
+    const s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
+
+    const l_ = Math.cbrt(l);
+    const m_ = Math.cbrt(m);
+    const s_ = Math.cbrt(s);
+
+    const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+    const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+    const b_ = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+    const C = Math.sqrt(a * a + b_ * b_);
+    let H = Math.atan2(b_, a) * (180 / Math.PI);
+    if (H < 0) H += 360;
+    return { L, C, H };
+  }
+
+  function oklchToCssRgb({ L, C, H }, alpha = 1) {
+    const hRad = H * (Math.PI / 180);
+    const a = C * Math.cos(hRad);
+    const b = C * Math.sin(hRad);
+
+    const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+    const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+    const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+
+    const l = l_ * l_ * l_;
+    const m = m_ * m_ * m_;
+    const s = s_ * s_ * s_;
+
+    const lr = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    const lg = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    const lb = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+
+    const r = linearToSrgb(lr);
+    const g = linearToSrgb(lg);
+    const bl = linearToSrgb(lb);
+
+    return alpha < 1 ? `rgba(${r}, ${g}, ${bl}, ${alpha})` : `rgb(${r}, ${g}, ${bl})`;
+  }
+
+  /**
+   * Interpolates between two OKLCH colors along the shortest hue arc,
+   * properly handling achromatic colors (C ≈ 0) to avoid hue jumps.
+   */
+  function interpolateOklch(c1, c2, t) {
+    const L = c1.L + (c2.L - c1.L) * t;
+    const C = c1.C + (c2.C - c1.C) * t;
+    let H;
+    const eps = 0.0005;
+    if (c1.C < eps && c2.C < eps) {
+      H = 0;
+    } else if (c1.C < eps) {
+      H = c2.H;
+    } else if (c2.C < eps) {
+      H = c1.H;
+    } else {
+      let diff = c2.H - c1.H;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      H = (c1.H + diff * t + 360) % 360;
+    }
+    return { L, C, H };
+  }
+
+  function evaluateColorStops(stops, t, alpha = 1) {
+    if (!stops || stops.length === 0) return 'rgb(128,128,128)';
+    const sorted = [...stops].sort((a, b) => a.pos - b.pos);
+    if (t <= sorted[0].pos) return oklchToCssRgb(hexToOklch(sorted[0].color), alpha);
+    if (t >= sorted[sorted.length - 1].pos) {
+      return oklchToCssRgb(hexToOklch(sorted[sorted.length - 1].color), alpha);
+    }
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const s0 = sorted[i];
+      const s1 = sorted[i + 1];
+      if (t >= s0.pos && t <= s1.pos) {
+        const span = s1.pos - s0.pos;
+        const localT = span <= 0.00001 ? 0 : (t - s0.pos) / span;
+        const c = interpolateOklch(hexToOklch(s0.color), hexToOklch(s1.color), localT);
+        return oklchToCssRgb(c, alpha);
+      }
+    }
+    return oklchToCssRgb(hexToOklch(sorted[0].color), alpha);
+  }
+
+  /* --------------------------------------------------------------------------
+     3. CUBIC BEZIER SOLVER (Newton-Raphson + Bisection fallback)
+     -------------------------------------------------------------------------- */
+  function solveCubicBezier(x1, y1, x2, y2, x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    if (x1 === y1 && x2 === y2) return x;
+
+    const cx = 3 * x1;
+    const bx = 3 * (x2 - x1) - cx;
+    const ax = 1 - cx - bx;
+
+    const cy = 3 * y1;
+    const by = 3 * (y2 - y1) - cy;
+    const ay = 1 - cy - by;
+
+    const sampleCurveX = t => ((ax * t + bx) * t + cx) * t;
+    const sampleCurveY = t => ((ay * t + by) * t + cy) * t;
+    const sampleDerivativeX = t => (3 * ax * t + 2 * bx) * t + cx;
+
+    // Newton-Raphson iterations
+    let t2 = x;
+    for (let i = 0; i < 8; i++) {
+      const x2Est = sampleCurveX(t2) - x;
+      if (Math.abs(x2Est) < 1e-6) return sampleCurveY(t2);
+      const d2 = sampleDerivativeX(t2);
+      if (Math.abs(d2) < 1e-6) break;
+      t2 -= x2Est / d2;
+    }
+
+    // Bisection fallback
+    let t0 = 0, t1 = 1;
+    t2 = x;
+    while (t0 < t1) {
+      const x2Est = sampleCurveX(t2);
+      if (Math.abs(x2Est - x) < 1e-6) return sampleCurveY(t2);
+      if (x > x2Est) t0 = t2;
+      else t1 = t2;
+      t2 = (t1 - t0) * 0.5 + t0;
+    }
+    return sampleCurveY(t2);
+  }
+
+  /* --------------------------------------------------------------------------
+     4. APPLICATION STATE
+     -------------------------------------------------------------------------- */
+  const STORAGE_KEY = 'blendlab_prefs_v1';
+  let prefs = { theme: 'system', seed: '#6366f1', lang: 'ru' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) prefs = { ...prefs, ...saved };
+  } catch (e) {}
+
+  let shapeCounter = 1;
+  const state = {
+    shapes: [],
+    selectedId: null,
+    bgMode: 'checker', // 'checker' | 'light' | 'dark'
+    anim: {
+      playing: true,
+      elapsed: 0,
+      duration: 4.0,
+      loopMode: 'pingpong', // 'pingpong' | 'loop'
+      bezier: [0.42, 0, 0.58, 1],
+      rawProgress: 0,
+      easedProgress: 0
+    },
+    drag: {
+      active: false,
+      shapeId: null,
+      offsetX: 0,
+      offsetY: 0
+    },
+    bezierDragPoint: null
+  };
+
+  function createShape(type, x, y, w, h, blendMode, stops, opacity = 1) {
+    return {
+      id: 'shape_' + (shapeCounter++),
+      type,
+      x,
+      y,
+      w,
+      h,
+      blendMode,
+      opacity,
+      stops: stops.map(s => ({ ...s }))
+    };
+  }
+
+  function initDemoScene(canvasW = 720, canvasH = 520) {
+    shapeCounter = 1;
+    const cx = canvasW * 0.5;
+    const cy = canvasH * 0.45;
+    state.shapes = [
+      createShape('rect', cx - 150, cy - 110, 200, 200, 'source-over', [
+        { pos: 0, color: '#3b82f6' },
+        { pos: 0.5, color: '#8b5cf6' },
+        { pos: 1, color: '#ec4899' }
+      ], 1),
+      createShape('circle', cx - 30, cy - 80, 200, 200, 'screen', [
+        { pos: 0, color: '#f59e0b' },
+        { pos: 1, color: '#10b981' }
+      ], 0.95)
+    ];
+    state.selectedId = state.shapes[1].id;
+  }
+
+  /* --------------------------------------------------------------------------
+     5. DOM REFERENCES & DYNAMIC THEME ENGINE
+     -------------------------------------------------------------------------- */
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d');
+  const bezierCanvas = document.getElementById('bezierCanvas');
+  const bCtx = bezierCanvas.getContext('2d');
+  const gradCanvas = document.getElementById('gradientPreviewCanvas');
+  const gCtx = gradCanvas.getContext('2d');
+
+  function applyThemeAndSeed() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+    const systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const isDark = prefs.theme === 'dark' || (prefs.theme === 'system' && systemDark);
+    document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    document.documentElement.dataset.themeMode = prefs.theme;
+    document.documentElement.lang = prefs.lang;
+
+    // Update Material You HSL seed variables
+    const { r, g, b } = hexToRgb(prefs.seed);
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+    let h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      switch (max) {
+        case rn: h = (gn - bn) / d + (gn < bn ? 6 : 0); break;
+        case gn: h = (bn - rn) / d + 2; break;
+        case bn: h = (rn - gn) / d + 4; break;
+      }
+      h *= 60;
+    }
+    document.documentElement.style.setProperty('--seed-h', Math.round(h));
+    document.documentElement.style.setProperty('--seed-s', Math.max(25, Math.min(90, Math.round(s * 100))) + '%');
+
+    // Sync header UI controls
+    document.querySelectorAll('#themeGroup .pill-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.themeVal === prefs.theme);
+    });
+    document.querySelectorAll('#langGroup .pill-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.langVal === prefs.lang);
+    });
+    document.querySelectorAll('#seedPresets .swatch-dot').forEach(dot => {
+      dot.classList.toggle('active', dot.dataset.hex.toLowerCase() === prefs.seed.toLowerCase());
+    });
+    document.getElementById('seedColorPicker').value = prefs.seed;
+    drawBezierEditor();
+  }
+
+  function applyLocalization() {
+    const dict = I18N[prefs.lang] || I18N.ru;
+    document.getElementById('btnThemeLight').textContent = dict.theme_light;
+    document.getElementById('btnThemeDark').textContent = dict.theme_dark;
+    document.getElementById('btnThemeSystem').textContent = dict.theme_system;
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.dataset.i18n;
+      if (dict[key]) el.textContent = dict[key];
+    });
+
+    populateBlendModeSelect();
+    populateBezierPresets();
+    syncInspectorUI();
+  }
+
+  /* --------------------------------------------------------------------------
+     6. CANVAS RENDERING & SHAPE GEOMETRY
+     -------------------------------------------------------------------------- */
+  let checkerPattern = null;
+  function getCheckerPattern() {
+    if (checkerPattern) return checkerPattern;
+    const pCan = document.createElement('canvas');
+    pCan.width = 24;
+    pCan.height = 24;
+    const pCtx = pCan.getContext('2d');
+    pCtx.fillStyle = '#e2e8f0';
+    pCtx.fillRect(0, 0, 24, 24);
+    pCtx.fillStyle = '#cbd5e1';
+    pCtx.fillRect(0, 0, 12, 12);
+    pCtx.fillRect(12, 12, 12, 12);
+    checkerPattern = ctx.createPattern(pCan, 'repeat');
+    return checkerPattern;
+  }
+
+  function traceShapePath(context, shape) {
+    const { type, x, y, w, h } = shape;
+    context.beginPath();
+    if (type === 'rect') {
+      const r = Math.min(14, w * 0.12, h * 0.12);
+      context.roundRect(x, y, w, h, r);
+    } else if (type === 'circle') {
+      context.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    } else if (type === 'triangle') {
+      context.moveTo(x + w / 2, y);
+      context.lineTo(x + w, y + h);
+      context.lineTo(x, y + h);
+      context.closePath();
+    } else if (type === 'star') {
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const rxOuter = w / 2;
+      const ryOuter = h / 2;
+      const rxInner = rxOuter * 0.44;
+      const ryInner = ryOuter * 0.44;
+      const spikes = 5;
+      for (let i = 0; i < spikes * 2; i++) {
+        const angle = (i * Math.PI) / spikes - Math.PI / 2;
+        const rx = i % 2 === 0 ? rxOuter : rxInner;
+        const ry = i % 2 === 0 ? ryOuter : ryInner;
+        const px = cx + Math.cos(angle) * rx;
+        const py = cy + Math.sin(angle) * ry;
+        if (i === 0) context.moveTo(px, py);
+        else context.lineTo(px, py);
+      }
+      context.closePath();
+    }
+  }
+
+  function resizeMainCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function renderCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = canvas.width / dpr;
+    const height = canvas.height / dpr;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, width, height);
+
+    // 1. Background fill
+    if (state.bgMode === 'checker') {
+      ctx.fillStyle = getCheckerPattern();
+      ctx.fillRect(0, 0, width, height);
+    } else if (state.bgMode === 'light') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    // 2. Render each shape in Z-index order (bottom to top)
+    const t = state.anim.easedProgress;
+    for (const shape of state.shapes) {
+      ctx.save();
+      ctx.globalCompositeOperation = shape.blendMode || 'source-over';
+      ctx.fillStyle = evaluateColorStops(shape.stops, t, shape.opacity);
+      traceShapePath(ctx, shape);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Render selection outline on top (always source-over)
+    const selected = state.shapes.find(s => s.id === state.selectedId);
+    if (selected) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6366f1';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(selected.x - 4, selected.y - 4, selected.w + 8, selected.h + 8);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /* --------------------------------------------------------------------------
+     7. POINTER INTERACTION (DRAG SHAPES ON CANVAS)
+     -------------------------------------------------------------------------- */
+  function hitTestShape(px, py) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const tx = px * dpr;
+    const ty = py * dpr;
+    for (let i = state.shapes.length - 1; i >= 0; i--) {
+      const s = state.shapes[i];
+      traceShapePath(ctx, s);
+      if (ctx.isPointInPath(tx, ty)) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const hit = hitTestShape(px, py);
+    if (hit) {
+      state.selectedId = hit.id;
+      state.drag.active = true;
+      state.drag.shapeId = hit.id;
+      state.drag.offsetX = px - hit.x;
+      state.drag.offsetY = py - hit.y;
+      canvas.setPointerCapture(e.pointerId);
+      syncInspectorUI();
+    } else {
+      state.selectedId = null;
+      syncInspectorUI();
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!state.drag.active) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const shape = state.shapes.find(s => s.id === state.drag.shapeId);
+    if (shape) {
+      shape.x = Math.round(px - state.drag.offsetX);
+      shape.y = Math.round(py - state.drag.offsetY);
+    }
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (state.drag.active) {
+      state.drag.active = false;
+      state.drag.shapeId = null;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+  });
+
+  /* --------------------------------------------------------------------------
+     8. INSPECTOR UI SYNC (BLEND MODES, OKLCH STOPS, LAYERS, CUBIC BEZIER)
+     -------------------------------------------------------------------------- */
+  function populateBlendModeSelect() {
+    const dict = I18N[prefs.lang] || I18N.ru;
+    const sel = document.getElementById('blendModeSelect');
+    const prevVal = sel.value;
+    sel.innerHTML = '';
+    for (const cat of BLEND_CATEGORIES) {
+      const group = document.createElement('optgroup');
+      group.label = dict[cat.key];
+      for (const mode of cat.modes) {
+        const opt = document.createElement('option');
+        opt.value = mode;
+        opt.textContent = mode;
+        group.appendChild(opt);
+      }
+      sel.appendChild(group);
+    }
+    if (prevVal) sel.value = prevVal;
+  }
+
+  function populateBezierPresets() {
+    const dict = I18N[prefs.lang] || I18N.ru;
+    const sel = document.getElementById('bezierPresetSelect');
+    sel.innerHTML = '';
+    for (const p of BEZIER_PRESETS) {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      sel.appendChild(opt);
+    }
+    const customOpt = document.createElement('option');
+    customOpt.value = 'custom';
+    customOpt.textContent = dict.preset_custom;
+    sel.appendChild(customOpt);
+    syncBezierPresetSelection();
+  }
+
+  function syncBezierPresetSelection() {
+    const [x1, y1, x2, y2] = state.anim.bezier;
+    const found = BEZIER_PRESETS.find(p =>
+      Math.abs(p.pts[0] - x1) < 0.01 &&
+      Math.abs(p.pts[1] - y1) < 0.01 &&
+      Math.abs(p.pts[2] - x2) < 0.01 &&
+      Math.abs(p.pts[3] - y2) < 0.01
+    );
+    document.getElementById('bezierPresetSelect').value = found ? found.id : 'custom';
+    document.getElementById('bzX1').value = x1.toFixed(2);
+    document.getElementById('bzY1').value = y1.toFixed(2);
+    document.getElementById('bzX2').value = x2.toFixed(2);
+    document.getElementById('bzY2').value = y2.toFixed(2);
+  }
+
+  function renderGradientPreview(shape) {
+    const w = gradCanvas.width;
+    const h = gradCanvas.height;
+    gCtx.clearRect(0, 0, w, h);
+    if (!shape) return;
+    for (let x = 0; x < w; x++) {
+      const t = x / (w - 1);
+      gCtx.fillStyle = evaluateColorStops(shape.stops, t, 1);
+      gCtx.fillRect(x, 0, 1, h);
+    }
+  }
+
+  function syncInspectorUI() {
+    const dict = I18N[prefs.lang] || I18N.ru;
+    const selected = state.shapes.find(s => s.id === state.selectedId);
+
+    document.getElementById('noSelectionNotice').style.display = selected ? 'none' : 'block';
+    document.getElementById('shapeEditorContent').style.display = selected ? 'flex' : 'none';
+
+    if (selected) {
+      const shapeLabel = dict['shape_' + selected.type] || selected.type;
+      document.getElementById('selectedShapeTag').textContent = `${shapeLabel} #${selected.id.split('_')[1]}`;
+
+      const blendSel = document.getElementById('blendModeSelect');
+      blendSel.value = selected.blendMode;
+      document.getElementById('blendModeDesc').textContent = dict.blend_desc[selected.blendMode] || '';
+
+      document.getElementById('inpWidth').value = selected.w;
+      document.getElementById('inpHeight').value = selected.h;
+      document.getElementById('inpOpacity').value = selected.opacity;
+      document.getElementById('opacityValLabel').textContent = Math.round(selected.opacity * 100) + '%';
+
+      renderGradientPreview(selected);
+
+      // Render color stops list
+      const stopsList = document.getElementById('stopsList');
+      stopsList.innerHTML = '';
+      selected.stops.forEach((stop, idx) => {
+        const row = document.createElement('div');
+        row.className = 'stop-item';
+
+        const colorBox = document.createElement('div');
+        colorBox.className = 'stop-color-box';
+        colorBox.style.background = stop.color;
+        const colorInp = document.createElement('input');
+        colorInp.type = 'color';
+        colorInp.value = stop.color;
+        colorInp.addEventListener('input', (e) => {
+          stop.color = e.target.value;
+          colorBox.style.background = stop.color;
+          renderGradientPreview(selected);
+          renderLayersList();
+        });
+        colorBox.appendChild(colorInp);
+
+        const posSlider = document.createElement('input');
+        posSlider.type = 'range';
+        posSlider.min = '0';
+        posSlider.max = '1';
+        posSlider.step = '0.01';
+        posSlider.value = stop.pos;
+
+        const posNum = document.createElement('span');
+        posNum.style.fontFamily = 'var(--font-mono)';
+        posNum.style.fontSize = '11px';
+        posNum.style.textAlign = 'right';
+        posNum.textContent = Math.round(stop.pos * 100) + '%';
+
+        posSlider.addEventListener('input', (e) => {
+          stop.pos = parseFloat(e.target.value);
+          posNum.textContent = Math.round(stop.pos * 100) + '%';
+          renderGradientPreview(selected);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'icon-btn';
+        delBtn.style.padding = '3px';
+        delBtn.innerHTML = '&times;';
+        delBtn.disabled = selected.stops.length <= 2;
+        delBtn.style.opacity = selected.stops.length <= 2 ? '0.3' : '1';
+        delBtn.addEventListener('click', () => {
+          if (selected.stops.length > 2) {
+            selected.stops.splice(idx, 1);
+            syncInspectorUI();
+          }
+        });
+
+        row.append(colorBox, posSlider, posNum, delBtn);
+        stopsList.appendChild(row);
+      });
+    }
+
+    renderLayersList();
+  }
+
+  function renderLayersList() {
+    const dict = I18N[prefs.lang] || I18N.ru;
+    const container = document.getElementById('layersList');
+    document.getElementById('layerCountBadge').textContent = state.shapes.length;
+    container.innerHTML = '';
+
+    // Display top-most layer first
+    for (let i = state.shapes.length - 1; i >= 0; i--) {
+      const s = state.shapes[i];
+      const item = document.createElement('div');
+      item.className = 'layer-item' + (s.id === state.selectedId ? ' selected' : '');
+
+      const info = document.createElement('div');
+      info.className = 'layer-info';
+
+      const dot = document.createElement('div');
+      dot.className = 'layer-dot';
+      dot.style.background = s.stops[0]?.color || '#888';
+
+      const name = document.createElement('span');
+      name.className = 'layer-name';
+      name.textContent = `${dict['shape_' + s.type] || s.type} #${s.id.split('_')[1]}`;
+
+      const badge = document.createElement('span');
+      badge.className = 'layer-badge';
+      badge.textContent = s.blendMode;
+
+      info.append(dot, name, badge);
+
+      const actions = document.createElement('div');
+      actions.style.display = 'flex';
+      actions.style.gap = '2px';
+
+      const btnUp = document.createElement('button');
+      btnUp.className = 'icon-btn';
+      btnUp.style.padding = '3px 5px';
+      btnUp.textContent = '↑';
+      btnUp.disabled = i === state.shapes.length - 1;
+      btnUp.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (i < state.shapes.length - 1) {
+          [state.shapes[i], state.shapes[i + 1]] = [state.shapes[i + 1], state.shapes[i]];
+          renderLayersList();
+        }
+      });
+
+      const btnDown = document.createElement('button');
+      btnDown.className = 'icon-btn';
+      btnDown.style.padding = '3px 5px';
+      btnDown.textContent = '↓';
+      btnDown.disabled = i === 0;
+      btnDown.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (i > 0) {
+          [state.shapes[i], state.shapes[i - 1]] = [state.shapes[i - 1], state.shapes[i]];
+          renderLayersList();
+        }
+      });
+
+      const btnDel = document.createElement('button');
+      btnDel.className = 'icon-btn';
+      btnDel.style.padding = '3px 6px';
+      btnDel.style.color = 'var(--danger)';
+      btnDel.innerHTML = '&times;';
+      btnDel.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.shapes.splice(i, 1);
+        if (state.selectedId === s.id) {
+          state.selectedId = state.shapes[state.shapes.length - 1]?.id || null;
+        }
+        syncInspectorUI();
+      });
+
+      actions.append(btnUp, btnDown, btnDel);
+      item.append(info, actions);
+      item.addEventListener('click', () => {
+        state.selectedId = s.id;
+        syncInspectorUI();
+      });
+      container.appendChild(item);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     9. VISUAL CUBIC BEZIER CURVE EDITOR
+     -------------------------------------------------------------------------- */
+  function drawBezierEditor() {
+    const w = bezierCanvas.width;
+    const h = bezierCanvas.height;
+    const pad = 28;
+    const plotW = w - pad * 2;
+    const plotH = h - pad * 2;
+
+    const styles = getComputedStyle(document.documentElement);
+    const accent = styles.getPropertyValue('--accent').trim() || '#6366f1';
+    const border = styles.getPropertyValue('--border').trim() || '#cbd5e1';
+    const muted = styles.getPropertyValue('--text-muted').trim() || '#64748b';
+
+    bCtx.clearRect(0, 0, w, h);
+
+    // Grid box [0,1] x [0,1]
+    bCtx.strokeStyle = border;
+    bCtx.lineWidth = 1;
+    bCtx.strokeRect(pad, pad, plotW, plotH);
+
+    // Linear diagonal reference
+    bCtx.save();
+    bCtx.setLineDash([4, 4]);
+    bCtx.beginPath();
+    bCtx.moveTo(pad, pad + plotH);
+    bCtx.lineTo(pad + plotW, pad);
+    bCtx.stroke();
+    bCtx.restore();
+
+    const [x1, y1, x2, y2] = state.anim.bezier;
+    const toPx = (nx, ny) => ({
+      x: pad + nx * plotW,
+      y: pad + (1 - ny) * plotH
+    });
+
+    const p0 = toPx(0, 0);
+    const p1 = toPx(x1, y1);
+    const p2 = toPx(x2, y2);
+    const p3 = toPx(1, 1);
+
+    // Control handles lines
+    bCtx.strokeStyle = muted;
+    bCtx.lineWidth = 1.5;
+    bCtx.beginPath();
+    bCtx.moveTo(p0.x, p0.y);
+    bCtx.lineTo(p1.x, p1.y);
+    bCtx.moveTo(p3.x, p3.y);
+    bCtx.lineTo(p2.x, p2.y);
+    bCtx.stroke();
+
+    // Bezier curve
+    bCtx.strokeStyle = accent;
+    bCtx.lineWidth = 3;
+    bCtx.beginPath();
+    bCtx.moveTo(p0.x, p0.y);
+    bCtx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+    bCtx.stroke();
+
+    // Current animation dot on curve
+    const curX = state.anim.rawProgress;
+    const curY = state.anim.easedProgress;
+    const curPt = toPx(curX, curY);
+    bCtx.fillStyle = accent;
+    bCtx.beginPath();
+    bCtx.arc(curPt.x, curPt.y, 4, 0, Math.PI * 2);
+    bCtx.fill();
+
+    // Draggable control points P1 & P2
+    [p1, p2].forEach((pt, idx) => {
+      bCtx.fillStyle = '#ffffff';
+      bCtx.strokeStyle = accent;
+      bCtx.lineWidth = 2.5;
+      bCtx.beginPath();
+      bCtx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+      bCtx.fill();
+      bCtx.stroke();
+    });
+  }
+
+  bezierCanvas.addEventListener('pointerdown', (e) => {
+    const rect = bezierCanvas.getBoundingClientRect();
+    const scaleX = bezierCanvas.width / rect.width;
+    const scaleY = bezierCanvas.height / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+    const pad = 28;
+    const plotW = bezierCanvas.width - pad * 2;
+    const plotH = bezierCanvas.height - pad * 2;
+
+    const [x1, y1, x2, y2] = state.anim.bezier;
+    const p1x = pad + x1 * plotW, p1y = pad + (1 - y1) * plotH;
+    const p2x = pad + x2 * plotW, p2y = pad + (1 - y2) * plotH;
+
+    if (Math.hypot(mx - p1x, my - p1y) < 16) state.bezierDragPoint = 1;
+    else if (Math.hypot(mx - p2x, my - p2y) < 16) state.bezierDragPoint = 2;
+
+    if (state.bezierDragPoint) {
+      bezierCanvas.setPointerCapture(e.pointerId);
+    }
+  });
+
+  bezierCanvas.addEventListener('pointermove', (e) => {
+    if (!state.bezierDragPoint) return;
+    const rect = bezierCanvas.getBoundingClientRect();
+    const scaleX = bezierCanvas.width / rect.width;
+    const scaleY = bezierCanvas.height / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+    const pad = 28;
+    const plotW = bezierCanvas.width - pad * 2;
+    const plotH = bezierCanvas.height - pad * 2;
+
+    const nx = Math.max(0, Math.min(1, (mx - pad) / plotW));
+    const ny = Math.max(-0.6, Math.min(1.6, 1 - (my - pad) / plotH));
+
+    if (state.bezierDragPoint === 1) {
+      state.anim.bezier[0] = nx;
+      state.anim.bezier[1] = ny;
+    } else {
+      state.anim.bezier[2] = nx;
+      state.anim.bezier[3] = ny;
+    }
+    syncBezierPresetSelection();
+    drawBezierEditor();
+  });
+
+  bezierCanvas.addEventListener('pointerup', (e) => {
+    if (state.bezierDragPoint) {
+      state.bezierDragPoint = null;
+      try { bezierCanvas.releasePointerCapture(e.pointerId); } catch (err) {}
+    }
+  });
+
+  /* --------------------------------------------------------------------------
+     10. EVENT BINDINGS & CONTROLS
+     -------------------------------------------------------------------------- */
+  function setupEventListeners() {
+    // Seed presets
+    const presetContainer = document.getElementById('seedPresets');
+    MATERIAL_PRESETS.forEach(hex => {
+      const btn = document.createElement('button');
+      btn.className = 'swatch-dot';
+      btn.style.background = hex;
+      btn.dataset.hex = hex;
+      btn.addEventListener('click', () => {
+        prefs.seed = hex;
+        applyThemeAndSeed();
+      });
+      presetContainer.appendChild(btn);
+    });
+
+    document.getElementById('btnRandomSeed').addEventListener('click', () => {
+      const randHue = Math.floor(Math.random() * 360);
+      // Convert HSL(randHue, 80%, 55%) to hex
+      const c = (1 - Math.abs(2 * 0.55 - 1)) * 0.8;
+      const x = c * (1 - Math.abs(((randHue / 60) % 2) - 1));
+      const m = 0.55 - c / 2;
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (randHue < 60) [r1, g1, b1] = [c, x, 0];
+      else if (randHue < 120) [r1, g1, b1] = [x, c, 0];
+      else if (randHue < 180) [r1, g1, b1] = [0, c, x];
+      else if (randHue < 240) [r1, g1, b1] = [0, x, c];
+      else if (randHue < 300) [r1, g1, b1] = [x, 0, c];
+      else [r1, g1, b1] = [c, 0, x];
+      prefs.seed = rgbToHex((r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255);
+      applyThemeAndSeed();
+    });
+
+    document.getElementById('seedColorPicker').addEventListener('input', (e) => {
+      prefs.seed = e.target.value;
+      applyThemeAndSeed();
+    });
+
+    // Theme buttons
+    document.querySelectorAll('#themeGroup .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        prefs.theme = btn.dataset.themeVal;
+        applyThemeAndSeed();
+      });
+    });
+
+    // System theme change listener
+    if (window.matchMedia) {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (prefs.theme === 'system') applyThemeAndSeed();
+      });
+    }
+
+    // Language buttons
+    document.querySelectorAll('#langGroup .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        prefs.lang = btn.dataset.langVal;
+        applyThemeAndSeed();
+        applyLocalization();
+      });
+    });
+
+    // Add Shape buttons
+    document.querySelectorAll('#addShapeBar [data-add-shape]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.addShape;
+        const rect = canvas.getBoundingClientRect();
+        const offset = (state.shapes.length % 6) * 18;
+        const randColors = ['#ef4444', '#f59e0b', '#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'];
+        const c1 = randColors[Math.floor(Math.random() * randColors.length)];
+        const c2 = randColors[Math.floor(Math.random() * randColors.length)];
+        const newShape = createShape(
+          type,
+          Math.round(rect.width * 0.35 + offset),
+          Math.round(rect.height * 0.32 + offset),
+          170,
+          170,
+          'multiply',
+          [{ pos: 0, color: c1 }, { pos: 1, color: c2 }],
+          1
+        );
+        state.shapes.push(newShape);
+        state.selectedId = newShape.id;
+        syncInspectorUI();
+      });
+    });
+
+    // Background mode buttons
+    document.querySelectorAll('[data-bg-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.bgMode = btn.dataset.bgMode;
+        document.querySelectorAll('[data-bg-mode]').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // Reset Demo Scene
+    document.getElementById('btnResetDemo').addEventListener('click', () => {
+      const rect = canvas.getBoundingClientRect();
+      initDemoScene(rect.width, rect.height);
+      syncInspectorUI();
+    });
+
+    // Inspector Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-pane').forEach(pane => {
+          pane.style.display = pane.id === 'tab-' + target ? 'flex' : 'none';
+        });
+        if (target === 'animation') drawBezierEditor();
+      });
+    });
+
+    // Mobile drawer toggle
+    document.getElementById('btnToggleDrawer').addEventListener('click', () => {
+      const inspector = document.getElementById('inspector');
+      const ws = document.getElementById('workspace');
+      const chevron = document.getElementById('drawerChevron');
+      const isCollapsed = inspector.classList.toggle('collapsed');
+      ws.classList.toggle('drawer-open', !isCollapsed);
+      if (chevron) {
+        chevron.style.transform = isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+    });
+
+    // Blend Mode Change
+    document.getElementById('blendModeSelect').addEventListener('change', (e) => {
+      const selected = state.shapes.find(s => s.id === state.selectedId);
+      if (selected) {
+        selected.blendMode = e.target.value;
+        const dict = I18N[prefs.lang] || I18N.ru;
+        document.getElementById('blendModeDesc').textContent = dict.blend_desc[selected.blendMode] || '';
+        renderLayersList();
+      }
+    });
+
+    // Dimensions & Opacity
+    document.getElementById('inpWidth').addEventListener('input', (e) => {
+      const selected = state.shapes.find(s => s.id === state.selectedId);
+      if (selected) selected.w = Math.max(20, parseInt(e.target.value, 10) || 20);
+    });
+
+    document.getElementById('inpHeight').addEventListener('input', (e) => {
+      const selected = state.shapes.find(s => s.id === state.selectedId);
+      if (selected) selected.h = Math.max(20, parseInt(e.target.value, 10) || 20);
+    });
+
+    document.getElementById('inpOpacity').addEventListener('input', (e) => {
+      const selected = state.shapes.find(s => s.id === state.selectedId);
+      if (selected) {
+        selected.opacity = parseFloat(e.target.value);
+        document.getElementById('opacityValLabel').textContent = Math.round(selected.opacity * 100) + '%';
+      }
+    });
+
+    // Add Color Stop
+    document.getElementById('btnAddStop').addEventListener('click', () => {
+      const selected = state.shapes.find(s => s.id === state.selectedId);
+      if (!selected) return;
+      selected.stops.push({ pos: 0.5, color: '#10b981' });
+      selected.stops.sort((a, b) => a.pos - b.pos);
+      syncInspectorUI();
+    });
+
+    // Timeline Transport
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    btnPlayPause.addEventListener('click', () => {
+      state.anim.playing = !state.anim.playing;
+      document.getElementById('iconPlay').style.display = state.anim.playing ? 'none' : 'block';
+      document.getElementById('iconPause').style.display = state.anim.playing ? 'block' : 'none';
+    });
+
+    document.getElementById('btnResetTime').addEventListener('click', () => {
+      state.anim.elapsed = 0;
+      updateAnimationProgress(0);
+    });
+
+    document.getElementById('timelineSlider').addEventListener('input', (e) => {
+      state.anim.playing = false;
+      document.getElementById('iconPlay').style.display = 'block';
+      document.getElementById('iconPause').style.display = 'none';
+      const val = parseFloat(e.target.value);
+      state.anim.elapsed = val * state.anim.duration;
+      updateAnimationProgress(val);
+    });
+
+    // Duration & Loop Mode
+    document.getElementById('inpDuration').addEventListener('input', (e) => {
+      state.anim.duration = parseFloat(e.target.value);
+      document.getElementById('durationValLabel').textContent = state.anim.duration.toFixed(1) + 's';
+    });
+
+    document.querySelectorAll('[data-loop-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.anim.loopMode = btn.dataset.loopMode;
+        document.querySelectorAll('[data-loop-mode]').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // Bezier Preset & Inputs
+    document.getElementById('bezierPresetSelect').addEventListener('change', (e) => {
+      const preset = BEZIER_PRESETS.find(p => p.id === e.target.value);
+      if (preset) {
+        state.anim.bezier = [...preset.pts];
+        syncBezierPresetSelection();
+        drawBezierEditor();
+      }
+    });
+
+    ['bzX1', 'bzY1', 'bzX2', 'bzY2'].forEach((id, idx) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        let v = parseFloat(e.target.value);
+        if (isNaN(v)) return;
+        if (idx === 0 || idx === 2) v = Math.max(0, Math.min(1, v));
+        state.anim.bezier[idx] = v;
+        syncBezierPresetSelection();
+        drawBezierEditor();
+      });
+    });
+
+    window.addEventListener('resize', resizeMainCanvas);
+  }
+
+  /* --------------------------------------------------------------------------
+     11. MAIN ANIMATION LOOP (60 FPS)
+     -------------------------------------------------------------------------- */
+  function updateAnimationProgress(forcedRaw = null) {
+    const anim = state.anim;
+    let raw = forcedRaw !== null ? forcedRaw : (anim.elapsed / anim.duration);
+    anim.rawProgress = Math.max(0, Math.min(1, raw));
+
+    const [x1, y1, x2, y2] = anim.bezier;
+    anim.easedProgress = solveCubicBezier(x1, y1, x2, y2, anim.rawProgress);
+
+    document.getElementById('timelineSlider').value = anim.rawProgress;
+    const curSec = (anim.rawProgress * anim.duration).toFixed(2);
+    const totSec = anim.duration.toFixed(2);
+    const pct = Math.round(anim.easedProgress * 100);
+    document.getElementById('timeReadout').textContent = `${curSec}s / ${totSec}s (${pct}%)`;
+  }
+
+  let lastTimestamp = null;
+  let pingPongDir = 1;
+
+  function tick(timestamp) {
+    if (lastTimestamp === null) lastTimestamp = timestamp;
+    const dt = Math.min(0.1, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    if (state.anim.playing) {
+      if (state.anim.loopMode === 'loop') {
+        state.anim.elapsed += dt;
+        if (state.anim.elapsed >= state.anim.duration) {
+          state.anim.elapsed %= state.anim.duration;
+        }
+      } else {
+        // Ping-Pong mode
+        state.anim.elapsed += dt * pingPongDir;
+        if (state.anim.elapsed >= state.anim.duration) {
+          state.anim.elapsed = state.anim.duration;
+          pingPongDir = -1;
+        } else if (state.anim.elapsed <= 0) {
+          state.anim.elapsed = 0;
+          pingPongDir = 1;
+        }
+      }
+      updateAnimationProgress();
+    }
+
+    renderCanvas();
+    if (document.getElementById('tab-animation').style.display !== 'none') {
+      drawBezierEditor();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* --------------------------------------------------------------------------
+     12. BOOTSTRAP
+     -------------------------------------------------------------------------- */
+  window.addEventListener('DOMContentLoaded', () => {
+    resizeMainCanvas();
+    const rect = canvas.getBoundingClientRect();
+    initDemoScene(rect.width, rect.height);
+    setupEventListeners();
+    applyThemeAndSeed();
+    applyLocalization();
+
+    // Sync initial play icon state
+    document.getElementById('iconPlay').style.display = state.anim.playing ? 'none' : 'block';
+    document.getElementById('iconPause').style.display = state.anim.playing ? 'block' : 'none';
+
+    requestAnimationFrame(tick);
+  });
+})();
+</script>
+</body>
+</html>
