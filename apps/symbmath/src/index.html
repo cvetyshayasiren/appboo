@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f4fa">
+<title>Symbmath — справочник математических символов</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+--math:"STIX Two Math","Segoe UI Symbol","Cambria Math","Noto Sans Math",Symbola,"Apple Symbols","STIXGeneral","DejaVu Sans",serif;
+--mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,"STIX Two Math","Segoe UI Symbol","Cambria Math",monospace;
+--ease:cubic-bezier(.2,.7,.25,1);--tr:.22s var(--ease);
+--c-bg:#f3f2fa;--c-surf:#fcfbff;--c-s1:#edecf3;--c-s2:#e5e3eb;--c-s3:#dbd9e1;--c-card:#fcfbff;--c-text:#060509;--c-text2:#33313e;--c-text3:#5e5b6a;--c-border:#d5d2e3;--c-border2:#b5b2c2;--c-prim:#4d3486;--c-onprim:#ffffff;--c-pc:#dfd8ff;--c-opc:#08001d;--c-psoft:#efebff;--c-sec:#49435f;--c-sc:#dfd9fb;--c-osc:#070215;--c-ter:#68344b;--c-tc:#ffcee1;--c-otc:#130007;--c-code:#ebeaf2;--c-codet:#22202c;--c-inv:#100f14;--c-invt:#f2f1f8;--c-scr1:#b1afbf;--c-scr2:#868493;--c-ga:#5d4699;--c-gb:#996178;--c-art:#4d3486;--c-art2:#68344b;--c-pa12:rgba(77,52,134,0.12);--c-pa08:rgba(77,52,134,0.07);--c-pa25:rgba(77,52,134,0.25);--c-ta10:rgba(104,52,75,0.1);--c-artc:rgba(77,52,134,0.055);--c-art2c:rgba(104,52,75,0.05);--c-ring:rgba(77,52,134,0.32);--c-sh:rgba(46,45,51,0.16);--c-sh2:rgba(0,0,0,0.24);--c-scrim:rgba(0,0,0,0.42);--c-succ:#005813;--c-succc:#a6f5a8;--c-osucc:#000900;--c-succinv:#86d489;--c-dang:#8b000a;--c-dangc:#ffd1cb;--c-odang:#150000;--c-warn:#5c4300;--c-warnc:#ffd987;--c-owarn:#0a0500;--c-info:#054980;--c-infoc:#c5e1ff;--c-oinf:#000613;
+}
+html{height:100%}
+body{height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;display:grid;grid-template-columns:302px minmax(0,1fr);background:var(--c-bg);color:var(--c-text);font:14px/1.45 var(--ui);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:background-color .25s,color .25s}
+body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.032;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
+::selection{background:var(--c-pc);color:var(--c-opc)}
+button{font:inherit;color:inherit;background:none;border:0;touch-action:manipulation}
+a{color:var(--c-prim)}
+:focus-visible{outline:2px solid var(--c-prim);outline-offset:2px}
+.scroll{scrollbar-width:thin;scrollbar-color:var(--c-scr1) transparent;overscroll-behavior:contain}
+.scroll::-webkit-scrollbar{width:10px;height:10px}
+.scroll::-webkit-scrollbar-track{background:transparent}
+.scroll::-webkit-scrollbar-thumb{background:var(--c-scr1);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+.scroll::-webkit-scrollbar-thumb:hover{background:var(--c-scr2);border:3px solid transparent;background-clip:content-box}
+.ic{width:18px;height:18px;flex:none}
+.ripple{position:relative;overflow:hidden}
+.ripple-ink{position:absolute;border-radius:50%;background:var(--c-pa12);transform:scale(0);animation:ink .55s ease-out forwards;pointer-events:none}
+@keyframes ink{to{transform:scale(1);opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:scale(.72);opacity:.4}}
+@keyframes drift{from{transform:translate(0,0) rotate(-4deg)}to{transform:translate(28px,-32px) rotate(5deg)}}
+@keyframes spin{to{transform:rotate(180deg)}}
+@keyframes floaty{from{transform:translateY(-6px)}to{transform:translateY(8px)}}
+aside{display:flex;flex-direction:column;min-height:0;height:100%;background:var(--c-s1);border-right:1px solid var(--c-border);transition:background-color .25s,border-color .25s}
+.brand{display:flex;align-items:center;gap:8px;padding:16px 14px 12px 16px}
+.brand-btn{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:4px;border-radius:14px;cursor:pointer;text-align:left}
+.logo{width:44px;height:44px;flex:none;border-radius:14px;background:linear-gradient(135deg,var(--c-ga),var(--c-gb));display:grid;place-items:center;color:var(--c-onprim);font-family:var(--math);font-size:25px;box-shadow:0 6px 16px var(--c-pa25);transition:transform .2s var(--ease)}
+.brand-btn:hover .logo{transform:scale(1.06)}
+.brand-tx{display:flex;flex-direction:column;min-width:0}
+.brand-tx b{font-size:19px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(120deg,var(--c-ga),var(--c-gb));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-tx i{font-style:normal;font-size:10.5px;color:var(--c-text3);line-height:1.3;margin-top:1px}
+.nav{flex:1;min-height:0;overflow-y:auto;padding:4px 10px 12px}
+.nav-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--c-text3);padding:14px 8px 6px}
+.nav-item{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;margin:1px 0;border-radius:12px;color:var(--c-text2);font-size:13.5px;font-weight:500;cursor:pointer;text-align:left;transition:background-color var(--tr),color var(--tr)}
+.nav-item:hover{background:var(--c-s2);color:var(--c-text)}
+.nav-item.active{background:var(--c-pc);color:var(--c-opc);font-weight:650}
+.nav-ico{width:30px;height:30px;flex:none;border-radius:9px;background:var(--c-s2);display:grid;place-items:center;font-family:var(--math);font-size:15px;color:var(--c-text2);transition:background-color var(--tr),color var(--tr)}
+.nav-item.active .nav-ico{background:var(--c-prim);color:var(--c-onprim)}
+.nav-item .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{margin-left:auto;flex:none;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--c-s2);color:var(--c-text3)}
+.nav-item.active .badge{background:var(--c-opc);color:var(--c-pc)}
+.settings{border-top:1px solid var(--c-border);padding:13px 16px calc(13px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:11px;background:linear-gradient(180deg,transparent,var(--c-pa08))}
+.set-label{display:flex;justify-content:space-between;align-items:baseline;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--c-text3);margin-bottom:6px}
+.hex{font:600 10.5px var(--mono);letter-spacing:.03em;color:var(--c-prim)}
+.seg{display:flex;background:var(--c-s2);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:9px;color:var(--c-text2);font-size:9.5px;font-weight:650;cursor:pointer;transition:background-color var(--tr),color var(--tr)}
+.seg button .ic{width:15px;height:15px}
+.seg button:hover{color:var(--c-text)}
+.seg button.active{background:var(--c-card);color:var(--c-prim);box-shadow:0 1px 5px var(--c-sh)}
+html[data-theme="dark"] .seg button.active{background:var(--c-s3)}
+.seg-lang button{flex-direction:row;font-size:12px;padding:7px 4px}
+.swatches{display:flex;gap:7px;align-items:center}
+.swatch{width:26px;height:26px;flex:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;transition:transform .15s var(--ease),box-shadow .15s}
+.swatch:hover{transform:scale(1.14)}
+.swatch .ic{width:14px;height:14px;color:var(--ink);opacity:0;transition:opacity .15s}
+.swatch.active{box-shadow:0 0 0 2px var(--c-s1),0 0 0 4px var(--c-prim)}
+.swatch.active .ic{opacity:1}
+.tool{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;border:1.5px dashed var(--c-border2);color:var(--c-text2);cursor:pointer;transition:color var(--tr),border-color var(--tr),transform .15s}
+.tool:hover{color:var(--c-prim);border-color:var(--c-prim);transform:scale(1.1)}
+.tool .ic{width:14px;height:14px}
+.dice.spin .ic{animation:spin .5s var(--ease)}
+.pick{border:0;background:conic-gradient(from 20deg,#e5484d,#f5a524,#8ac926,#22c1a3,#3a86ff,#9b5de5,#e5484d);position:relative;overflow:hidden}
+.pick .ic{color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.65));pointer-events:none}
+.pick input{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);opacity:0;cursor:pointer}
+.pick:focus-within{outline:2px solid var(--c-prim);outline-offset:2px}
+.total{font-size:10.5px;color:var(--c-text3);text-align:center;padding-top:1px}
+main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
+.art{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.art b{position:absolute;font-family:var(--math);font-weight:400;line-height:1;color:var(--c-artc);animation:drift 26s ease-in-out infinite alternate;user-select:none}
+.art b:nth-of-type(2){color:var(--c-art2c);animation-duration:31s;animation-delay:-8s}
+.art b:nth-of-type(3){animation-duration:23s;animation-delay:-14s}
+.art b:nth-of-type(4){color:var(--c-art2c);animation-duration:29s;animation-delay:-4s}
+.blob{position:absolute;width:56vmin;height:56vmin;border-radius:50%;background:radial-gradient(circle,var(--c-pa12),transparent 65%);animation:drift 34s ease-in-out infinite alternate}
+.blob.b1{top:-18%;left:-8%}
+.blob.b2{bottom:-22%;right:-10%;background:radial-gradient(circle,var(--c-ta10),transparent 65%);animation-delay:-16s}
+.topbar{position:relative;z-index:2;display:flex;align-items:center;flex-wrap:wrap;gap:13px;padding:13px 24px;background:var(--c-bg);border-bottom:1px solid var(--c-border);transition:box-shadow .25s,background-color .25s,border-color .25s}
+.topbar.scrolled{box-shadow:0 8px 22px var(--c-sh)}
+.tile{width:46px;height:46px;flex:none;border-radius:14px;background:var(--c-pc);color:var(--c-opc);display:grid;place-items:center;font-family:var(--math);font-size:23px;transition:background-color .25s,color .25s}
+.tile.pop{animation:pop .35s var(--ease)}
+.tile .ic{width:20px;height:20px}
+.title-block{min-width:0;flex:0 1 auto}
+.title-block h1{font-size:17px;font-weight:750;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:11.5px;color:var(--c-text3);margin-top:1px}
+.spacer{flex:1 1 8px}
+.search{position:relative;display:flex;align-items:center;width:clamp(230px,30vw,400px)}
+.search>.ic{position:absolute;left:12px;width:16px;height:16px;color:var(--c-text3);pointer-events:none}
+.search input{width:100%;padding:10px 62px 10px 38px;border-radius:13px;border:1px solid var(--c-border);background:var(--c-s1);color:var(--c-text);font:13.5px var(--ui);transition:border-color var(--tr),box-shadow var(--tr),background-color .25s}
+.search input::placeholder{color:var(--c-text3)}
+.search input:focus{outline:none;border-color:var(--c-prim);box-shadow:0 0 0 3px var(--c-ring);background:var(--c-card)}
+.clear-btn{position:absolute;right:34px;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--c-text3);cursor:pointer}
+.clear-btn:hover{color:var(--c-dang);background:var(--c-s2)}
+.clear-btn[hidden]{display:none}
+.search.has-q .clear-btn{right:10px}
+.clear-btn .ic{width:14px;height:14px}
+.kbd{position:absolute;right:10px;font:600 10px var(--mono);border:1px solid var(--c-infoc);padding:1px 6px;border-radius:5px;color:var(--c-info);background:var(--c-card);pointer-events:none}
+.search.has-q .kbd{display:none}
+.icon-btn{width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--c-border);background:var(--c-s1);color:var(--c-text2);display:grid;place-items:center;cursor:pointer;transition:color var(--tr),border-color var(--tr),background-color var(--tr)}
+.icon-btn:hover{color:var(--c-prim);border-color:var(--c-prim);background:var(--c-pa08)}
+.lang-btn{width:auto;padding:0 13px;font-size:12px;font-weight:800;letter-spacing:.05em}
+.menu-btn,.close-btn{display:none}
+.content{position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;padding:20px 26px 12px}
+.intro{display:flex;flex-direction:column;gap:12px;margin-bottom:18px;animation:rise .4s var(--ease) both}
+.lead{font-size:13.5px;line-height:1.55;color:var(--c-text2);max-width:780px}
+.lead b{color:var(--c-text)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;font-size:12px;font-weight:650;background:var(--c-s2);color:var(--c-text2);border:1px solid transparent}
+.chip .ic{width:14px;height:14px}
+.chip.hint{background:var(--c-pc);color:var(--c-opc)}
+a.chip.wiki{background:transparent;border-color:var(--c-border2);color:var(--c-prim);text-decoration:none;transition:background-color var(--tr),border-color var(--tr)}
+a.chip.wiki:hover{background:var(--c-pa08);border-color:var(--c-prim)}
+button.chip.btn{cursor:pointer;transition:background-color var(--tr),color var(--tr)}
+button.chip.btn:hover{background:var(--c-s3);color:var(--c-text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:12px}
+.card{position:relative;display:flex;flex-direction:column;gap:6px;padding:15px 16px;min-height:176px;border-radius:18px;background:var(--c-card);border:1px solid var(--c-border);cursor:pointer;text-align:left;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:transform var(--tr),border-color var(--tr),box-shadow var(--tr),background-color .25s}
+.card.anim{animation:rise .45s var(--ease) both;animation-delay:var(--d)}
+.card:hover{transform:translateY(-3px);border-color:var(--c-prim);box-shadow:0 12px 28px var(--c-sh)}
+.card:hover .glyph{color:var(--c-prim)}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;min-height:52px}
+.glyph{font-family:var(--math);line-height:1.15;color:var(--c-text);transition:color var(--tr);overflow-wrap:anywhere}
+.g1{font-size:44px}.g2{font-size:33px}.g3{font-size:26px}.g4{font-size:20px}
+.acts{display:flex;gap:3px;opacity:0;transition:opacity .18s}
+.card:hover .acts,.card:focus-within .acts,.card:focus-visible .acts{opacity:1}
+.star{width:30px;height:30px;border-radius:9px;color:var(--c-text3);display:grid;place-items:center;cursor:pointer;transition:background-color var(--tr),color var(--tr)}
+.star:hover{background:var(--c-s2);color:var(--c-warn)}
+.star.on{color:var(--c-warn)}
+.star.on .ic{fill:currentColor}
+.star .ic{width:16px;height:16px}
+.copy-ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--c-text3);position:relative}
+.copy-ic .ic{position:absolute;width:15px;height:15px;transition:opacity .15s,transform .2s var(--ease)}
+.copy-ic .i-check{opacity:0;transform:scale(.4);color:var(--c-succ)}
+.card.copied{border-color:var(--c-prim)}
+.card.copied .i-copy{opacity:0}
+.card.copied .i-check{opacity:1;transform:scale(1)}
+.card.copied .glyph{animation:pop .45s var(--ease);color:var(--c-prim)}
+.name{font-size:13.5px;font-weight:600;line-height:1.3}
+.desc{font-size:12px;line-height:1.5;color:var(--c-text2)}
+.ex code{display:inline-block;font:11.5px/1.55 var(--mono);background:var(--c-code);color:var(--c-codet);padding:4px 8px;border-radius:8px;overflow-wrap:anywhere}
+mark{background:var(--c-pc);color:var(--c-opc);border-radius:3px;padding:0 1px}
+.meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.uni{font:600 10px var(--mono);letter-spacing:.02em;color:var(--c-text3);background:var(--c-s2);padding:3px 7px;border-radius:7px}
+.sec-chip{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px}
+.c0{background:var(--c-pc);color:var(--c-opc)}
+.c1{background:var(--c-sc);color:var(--c-osc)}
+.c2{background:var(--c-tc);color:var(--c-otc)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:64px 20px;animation:rise .4s var(--ease) both}
+.empty-g{font-family:var(--math);font-size:84px;line-height:1;color:var(--c-text3);animation:floaty 4s ease-in-out infinite alternate}
+.empty h2{font-size:18px;font-weight:750}
+.empty p{font-size:13px;color:var(--c-text2);max-width:420px}
+.btn-primary{margin-top:8px;padding:11px 20px;border-radius:13px;background:var(--c-prim);color:var(--c-onprim);font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 6px 18px var(--c-pa25);transition:filter .15s,transform .15s}
+.btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.foot{margin-top:28px;padding:14px 2px 30px;border-top:1px solid var(--c-border);font-size:12px;color:var(--c-text3);display:flex;flex-direction:column;gap:6px}
+.foot a{display:inline-flex;align-items:center;gap:4px;text-decoration:none;font-weight:600}
+.foot a:hover{text-decoration:underline}
+.foot .ic{width:12px;height:12px}
+.backdrop{position:fixed;inset:0;z-index:35;background:var(--c-scrim);opacity:0;pointer-events:none;transition:opacity .3s}
+.backdrop.show{opacity:1;pointer-events:auto}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,150%);display:flex;gap:11px;align-items:center;background:var(--c-inv);color:var(--c-invt);padding:9px 18px 9px 9px;border-radius:15px;box-shadow:0 14px 36px var(--c-sh2);z-index:90;opacity:0;max-width:min(92vw,440px);transition:transform .34s cubic-bezier(.2,.9,.25,1.15),opacity .28s}
+.toast.show{transform:translate(-50%,0);opacity:1}
+.tg{width:36px;height:36px;flex:none;border-radius:11px;background:var(--c-pc);color:var(--c-opc);display:grid;place-items:center;font-family:var(--math);font-size:19px}
+.tg .ic{width:16px;height:16px}
+.toast.err .tg{background:var(--c-dangc);color:var(--c-odang)}
+.toast.fav .tg{background:var(--c-warnc);color:var(--c-owarn)}
+.toast.fav .tg .ic{fill:currentColor}
+.tm{font-size:13px;font-weight:650}
+.nojs{position:fixed;inset:0;display:grid;place-items:center;background:#14121a;color:#eee;font:16px/1.6 system-ui,sans-serif;z-index:999;padding:24px;text-align:center}
+@media (max-width:899px){
+body{grid-template-columns:1fr}
+aside{position:fixed;top:0;bottom:0;left:0;z-index:40;width:min(320px,88vw);transform:translateX(-104%);visibility:hidden;transition:transform .32s var(--ease),background-color .25s,visibility 0s .32s;box-shadow:none}
+aside.open{transform:none;visibility:visible;transition:transform .32s var(--ease),background-color .25s;box-shadow:24px 0 64px var(--c-sh2)}
+.menu-btn,.close-btn{display:grid}
+.close-btn{width:36px;height:36px}
+.topbar{padding:10px 14px;gap:10px}
+.tile{width:40px;height:40px;font-size:20px;border-radius:12px}
+.title-block h1{font-size:15px}
+.search{order:9;flex-basis:100%;width:auto}
+.kbd{display:none}
+.clear-btn{right:8px}
+.search input{padding-right:40px}
+.content{padding:16px 14px 10px}
+.art b{font-size:170px!important}
+}
+@media (max-width:640px){
+.grid{grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:10px}
+.card{padding:12px;min-height:150px;border-radius:15px;gap:5px}
+.card-top{min-height:42px}
+.g1{font-size:36px}.g2{font-size:27px}.g3{font-size:21px}.g4{font-size:16px}
+.name{font-size:12.5px}
+.desc{font-size:11px}
+.ex code{font-size:10px;padding:3px 6px}
+.uni{font-size:9px}
+.sec-chip{font-size:9px}
+.acts{opacity:1}
+.star,.copy-ic{width:26px;height:26px}
+}
+@media (hover:none){.acts{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+(function(){"use strict";
+var KEY="symbmath.v1",DEF="#6750a4";
+var st={theme:"system",color:DEF,lang:null,favs:[],sec:"all"};
+try{var s=JSON.parse(localStorage.getItem(KEY)||"{}");if(s&&typeof s==="object"){
+if(s.theme==="light"||s.theme==="dark"||s.theme==="system")st.theme=s.theme;
+if(/^#[0-9a-fA-F]{6}$/.test(s.color||""))st.color=s.color.toLowerCase();
+if(s.lang==="ru"||s.lang==="en")st.lang=s.lang;
+if(Array.isArray(s.favs))st.favs=s.favs.filter(function(x){return typeof x==="string"}).slice(0,900);
+if(typeof s.sec==="string")st.sec=s.sec;}}catch(e){}
+if(!st.lang){var nl=(navigator.language||"ru").toLowerCase();st.lang=(nl.indexOf("ru")===0||nl.indexOf("uk")===0||nl.indexOf("be")===0||nl.indexOf("kk")===0)?"ru":"en";}
+function h2r(h){var n=parseInt(h.slice(1),16);return[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]}
+function g(u){return u<=.04045?u/12.92:Math.pow((u+.055)/1.055,2.4)}
+function G(u){return u<=.0031308?12.92*u:1.055*Math.pow(u,1/2.4)-.055}
+function lab(r){var R=g(r[0]),Gc=g(r[1]),B=g(r[2]);
+var l=Math.cbrt(.4122214708*R+.5363325363*Gc+.0514459929*B),m=Math.cbrt(.2119034982*R+.6806995451*Gc+.1073969566*B),s=Math.cbrt(.0883024619*R+.2817188376*Gc+.6299787005*B);
+return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]}
+function rgb(o){var L=o[0],a=o[1],b=o[2];
+var l=Math.pow(L+.3963377774*a+.2158037573*b,3),m=Math.pow(L-.1055613458*a-.0638541728*b,3),s=Math.pow(L-.0894841775*a-1.291485548*b,3);
+return[G(4.0767416621*l-3.3077115913*m+.2309699292*s),G(-1.2684380046*l+2.6097574011*m-.3413193965*s),G(-.0041960863*l-.7034186147*m+1.707614701*s)]}
+function okv(v){return v>=-.002&&v<=1.002}
+function hx(r){return"#"+r.map(function(v){var x=Math.round(Math.min(1,Math.max(0,v))*255);return(x<16?"0":"")+x.toString(16)}).join("")}
+function tone(h,c,t){var L=t/100,r=h*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r),v=rgb([L,c*cs,c*sn]);
+if(!(okv(v[0])&&okv(v[1])&&okv(v[2]))){var lo=0,hi=c,mid;for(var i=0;i<18;i++){mid=(lo+hi)/2;v=rgb([L,mid*cs,mid*sn]);if(okv(v[0])&&okv(v[1])&&okv(v[2]))lo=mid;else hi=mid}v=rgb([L,lo*cs,lo*sn])}
+return hx(v)}
+function A(h,a){var r=h2r(h);return"rgba("+Math.round(r[0]*255)+","+Math.round(r[1]*255)+","+Math.round(r[2]*255)+","+a+")"}
+function build(hexv,dark){var o=lab(h2r(hexv)),C=Math.sqrt(o[1]*o[1]+o[2]*o[2]),H=(Math.atan2(o[2],o[1])*180/Math.PI+360)%360;
+var cP=C<.02?C:Math.min(Math.max(C,.07),.16),cS=cP*.36,cT=Math.min(cP*.6,.12),hT=(H+60)%360,cN=Math.min(cP*.08,.012),cV=Math.min(cP*.18,.032);
+function P(t){return tone(H,cP,t)}function S(t){return tone(H,cS,t)}function T(t){return tone(hT,cT,t)}function N(t){return tone(H,cN,t)}function V(t){return tone(H,cV,t)}
+function sem(h,c){return dark?{a:tone(h,c,80),b:tone(h,c,30),o:tone(h,c,90),i:tone(h,c,35)}:{a:tone(h,c,40),b:tone(h,c,90),o:tone(h,c,12),i:tone(h,c,80)}}
+var su=sem(145,.13),da=sem(27,.17),wa=sem(85,.14),inf=sem(250,.11);
+var m=dark?{bg:N(6.5),surf:N(9),s1:N(10.5),s2:N(14),s3:N(17.5),card:N(11),text:N(93),text2:V(80),text3:V(62),border:V(21),border2:V(31),prim:P(80),onprim:P(20),pc:P(30),opc:P(90),psoft:P(17),sec:S(80),sc:S(30),osc:S(90),ter:T(80),tc:T(30),otc:T(90),code:N(15),codet:V(85),inv:N(90),invt:N(12),scr1:V(32),scr2:V(46),ga:P(72),gb:T(72),art:P(80),art2:T(80)}
+:{bg:N(96.5),surf:N(99),s1:N(94.5),s2:N(92),s3:N(89),card:N(99),text:N(12),text2:V(32),text3:V(48),border:V(87),border2:V(77),prim:P(40),onprim:P(100),pc:P(90),opc:P(12),psoft:P(95),sec:S(40),sc:S(90),osc:S(12),ter:T(40),tc:T(90),otc:T(12),code:N(94),codet:V(25),inv:N(17),invt:N(96),scr1:V(76),scr2:V(62),ga:P(46),gb:T(56),art:P(40),art2:T(40)};
+m.pa12=A(m.prim,dark?.16:.12);m.pa08=A(m.prim,.07);m.pa25=A(m.prim,.25);m.ta10=A(m.ter,.1);
+m.artc=A(m.art,dark?.07:.055);m.art2c=A(m.art2,dark?.06:.05);m.ring=A(m.prim,.32);
+m.sh=A(dark?"#000000":N(30),dark?.5:.16);m.sh2=A("#000000",dark?.55:.24);m.scrim=A("#000000",dark?.6:.42);
+m.succ=su.a;m.succc=su.b;m.osucc=su.o;m.succinv=su.i;
+m.dang=da.a;m.dangc=da.b;m.odang=da.o;m.warn=wa.a;m.warnc=wa.b;m.owarn=wa.o;
+m.info=inf.a;m.infoc=inf.b;m.oinf=inf.o;return m}
+var mq=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):{matches:false};
+function isDark(){return st.theme==="dark"||(st.theme==="system"&&mq.matches)}
+function apply(){var dark=isDark(),m=build(st.color,dark),r=document.documentElement;
+r.dataset.theme=dark?"dark":"light";r.lang=st.lang;r.style.colorScheme=dark?"dark":"light";
+for(var k in m)r.style.setProperty("--c-"+k,m[k]);
+var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute("content",m.bg)}
+apply();
+window.__SM={st:st,KEY:KEY,apply:apply,build:build,tone:tone,h2r:h2r,mq:mq,isDark:isDark};
+})();
+</script>
+</head>
+<body>
+<aside id="sidebar" aria-label="Symbmath"></aside>
+<div id="backdrop" class="backdrop" aria-hidden="true"></div>
+<main id="main">
+<div class="art" aria-hidden="true">
+<i class="blob b1"></i><i class="blob b2"></i>
+<b style="left:-34px;top:6%;font-size:300px">∫</b>
+<b style="right:5%;top:14%;font-size:215px">π</b>
+<b style="left:16%;bottom:-70px;font-size:255px">∑</b>
+<b style="right:12%;bottom:4%;font-size:195px">∞</b>
+</div>
+<header id="topbar" class="topbar">
+<button id="menuBtn" class="icon-btn menu-btn" aria-controls="sidebar" aria-expanded="false"></button>
+<div id="tile" class="tile" aria-hidden="true"></div>
+<div class="title-block"><h1 id="ttl"></h1><div id="sub" class="sub"></div></div>
+<div class="spacer"></div>
+<div id="searchWrap" class="search">
+<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/></svg>
+<input id="search" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+<button id="clearBtn" class="clear-btn" hidden></button>
+<kbd class="kbd">/</kbd>
+</div>
+<button id="langBtn" class="icon-btn lang-btn"></button>
+<button id="themeBtn" class="icon-btn"></button>
+</header>
+<div id="content" class="content scroll" tabindex="-1"></div>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript><div class="nojs">Symbmath requires JavaScript.<br>Для работы Symbmath необходим JavaScript.</div></noscript>
+<script>
+"use strict";
+const SECTIONS=[
+{id:"quant",g:"∀",w:["Квантор","Quantifier_(logic)"],n:["Кванторы","Quantifiers"],d:["Кванторы описывают, для скольких элементов выполняется утверждение.","Quantifiers say for how many elements a statement holds."],s:[
+["∀","Квантор всеобщности","«Для всех»: верно для каждого элемента","Universal quantifier","For all: holds for every element","∀x ∈ ℝ: x² ≥ 0"],
+["∃","Квантор существования","«Существует»: найдётся хотя бы один элемент","Existential quantifier","There exists at least one element","∃x: x² = 2"],
+["∄","Не существует","Перечёркнутый квантор существования","There does not exist","Negated existential quantifier","∄x ∈ ℚ: x² = 2"],
+["∃!","Существует единственный","Ровно один элемент с данным свойством","Uniqueness quantifier","Exactly one element has the property","∃!x: x + 1 = 2"],
+["⋀","Большая конъюнкция","Конъюнкция семейства формул","N-ary conjunction","Conjunction over a family of formulas","⋀ᵢ Pᵢ"],
+["⋁","Большая дизъюнкция","Дизъюнкция семейства формул","N-ary disjunction","Disjunction over a family of formulas","⋁ᵢ Pᵢ"]]},
+{id:"sets",g:"∈",w:["Теория_множеств","Set_theory"],n:["Теория множеств","Set theory"],d:["Операции над множествами и отношения принадлежности.","Operations on sets and membership relations."],s:[
+["∈","Принадлежность","Элемент принадлежит множеству","Element of","The element belongs to the set","2 ∈ ℕ"],
+["∉","Не принадлежит","Элемент не входит в множество","Not an element of","The element is not in the set","−1 ∉ ℕ"],
+["∋","Содержит как элемент","Множество содержит данный элемент","Contains as member","The set contains this element","A ∋ x"],
+["∌","Не содержит","Множество не содержит данный элемент","Does not contain","The set does not contain this element","∅ ∌ x"],
+["⊂","Подмножество","Включение (в части источников — строгое)","Subset","Inclusion (strict in some texts)","ℕ ⊂ ℤ"],
+["⊃","Надмножество","Содержит другое множество целиком","Superset","Contains another set entirely","ℤ ⊃ ℕ"],
+["⊆","Подмножество или равно","Включение с возможным равенством","Subset or equal","Inclusion allowing equality","A ⊆ A"],
+["⊇","Надмножество или равно","Обратное включение с равенством","Superset or equal","Reverse inclusion allowing equality","A ⊇ A"],
+["⊊","Строгое подмножество","Подмножество, не равное множеству","Proper subset","A subset not equal to the whole set","ℕ ⊊ ℤ"],
+["⊋","Строгое надмножество","Надмножество, не равное множеству","Proper superset","A superset not equal to the set","ℤ ⊋ ℕ"],
+["∅","Пустое множество","Множество без элементов","Empty set","The set with no elements","A ∩ ∅ = ∅"],
+["∪","Объединение","Элементы хотя бы одного из множеств","Union","Elements in at least one of the sets","A ∪ B"],
+["∩","Пересечение","Общие элементы двух множеств","Intersection","Elements common to both sets","A ∩ B"],
+["∖","Разность множеств","Элементы A, не лежащие в B","Set difference","Elements of A that are not in B","A ∖ B"],
+["△","Симметрическая разность","Элементы ровно одного из множеств","Symmetric difference","Elements in exactly one of the sets","A △ B"],
+["×","Декартово произведение","Множество упорядоченных пар","Cartesian product","The set of ordered pairs","ℝ × ℝ = ℝ²"],
+["℘","Булеан","Множество всех подмножеств","Power set","The set of all subsets","℘({a}) = {∅, {a}}"],
+["⋃","Объединение семейства","Объединение индексированного семейства","Indexed union","Union of an indexed family","⋃ₙ Aₙ"],
+["⋂","Пересечение семейства","Пересечение индексированного семейства","Indexed intersection","Intersection of an indexed family","⋂ₙ Aₙ"],
+["⊔","Дизъюнктное объединение","Объединение непересекающихся копий","Disjoint union","Union of disjoint copies","A ⊔ B"],
+["∁","Дополнение","Элементы универсума вне множества","Complement","Elements of the universe outside the set","∁ᵤA"],
+["|","Такой что","Разделитель в записи множества","Such that","Separator in set-builder notation","{x | x > 0}"]]},
+{id:"numbers",g:"ℝ",w:["Число","Number"],n:["Числовые множества","Number sets"],sn:["Числа","Numbers"],d:["Стандартные двойные буквы для числовых множеств и полей.","Blackboard-bold letters for number systems and fields."],s:[
+["ℕ","Натуральные числа","1, 2, 3, … (иногда с нулём)","Natural numbers","1, 2, 3, … (sometimes with zero)","ℕ = {1, 2, 3, …}"],
+["ℕ₀","Натуральные с нулём","Неотрицательные целые числа","Naturals with zero","Non-negative integers","ℕ₀ = {0, 1, 2, …}"],
+["ℤ","Целые числа","…, −2, −1, 0, 1, 2, …","Integers","…, −2, −1, 0, 1, 2, …","−7 ∈ ℤ"],
+["ℚ","Рациональные числа","Отношения целых чисел p/q","Rational numbers","Ratios of integers p/q","½ ∈ ℚ"],
+["ℝ","Вещественные числа","Все точки числовой прямой","Real numbers","All points of the number line","√2 ∈ ℝ"],
+["ℂ","Комплексные числа","Числа вида a + bi","Complex numbers","Numbers of the form a + bi","i ∈ ℂ"],
+["ℍ","Кватернионы","Четырёхмерная алгебра Гамильтона","Quaternions","Hamilton's four-dimensional algebra","i² = j² = k² = ijk = −1"],
+["𝕆","Октонионы","Восьмимерная неассоциативная алгебра","Octonions","Eight-dimensional non-associative algebra","dim 𝕆 = 8"],
+["𝔸","Алгебраические числа","Корни многочленов с рациональными коэффициентами","Algebraic numbers","Roots of polynomials with rational coefficients","√2 ∈ 𝔸"],
+["𝕀","Иррациональные числа","Вещественные числа вне ℚ","Irrational numbers","Real numbers outside ℚ","π ∈ 𝕀"],
+["ℙ","Простые числа","2, 3, 5, 7, 11, …; также проективное пространство","Prime numbers","2, 3, 5, 7, 11, …; also projective space","7 ∈ ℙ"],
+["𝔽","Конечное поле","Поле из pⁿ элементов","Finite field","The field with pⁿ elements","𝔽ₚ = ℤ/pℤ"]]},
+{id:"logic",g:"∧",w:["Математическая_логика","Mathematical_logic"],n:["Логика","Logic"],d:["Связки, константы и правила вывода — язык математических рассуждений.","Connectives, constants and inference — the language of mathematical reasoning."],s:[
+["¬","Отрицание","Не A: истинно, когда A ложно","Negation","Not A: true when A is false","¬(p ∧ q)"],
+["∧","Конъюнкция","Логическое «И»: оба истинны","Conjunction","Logical AND: both are true","p ∧ q"],
+["∨","Дизъюнкция","Логическое «ИЛИ»: хотя бы одно истинно","Disjunction","Logical OR: at least one is true","p ∨ q"],
+["⊕","Исключающее ИЛИ","Истинно, когда значения различны (XOR)","Exclusive OR","True when the values differ (XOR)","p ⊕ q"],
+["⊻","Строгая дизъюнкция","Альтернативное обозначение XOR","Alternative XOR","Alternative notation for XOR","p ⊻ q"],
+["⊼","Штрих Шеффера","Отрицание конъюнкции (NAND)","Sheffer stroke","Negated conjunction (NAND)","p ⊼ q ≡ ¬(p ∧ q)"],
+["⊽","Стрелка Пирса","Отрицание дизъюнкции (NOR)","Peirce arrow","Negated disjunction (NOR)","p ⊽ q ≡ ¬(p ∨ q)"],
+["→","Импликация","«Если p, то q»: ложна лишь при истинном p и ложном q","Material implication","If p then q: false only for true p, false q","p → q"],
+["↔","Эквиваленция","Истинно, когда значения совпадают","Biconditional","True when both values agree","p ↔ q"],
+["⇒","Следует","Из посылки следует вывод","Implies","The conclusion follows from the premise","x > 2 ⇒ x² > 4"],
+["⇔","Тогда и только тогда","Равносильность утверждений (iff)","If and only if","Logical equivalence of statements (iff)","x² = 1 ⇔ x = ±1"],
+["⊤","Истина","Константа «истина» (top)","True / top","The constant true (top)","p ∨ ⊤ ≡ ⊤"],
+["⊥","Ложь","Константа «ложь» (bottom); противоречие","False / bottom","The constant false (bottom); contradiction","p ∧ ⊥ ≡ ⊥"],
+["⊢","Выводимость","Синтаксическое следствие из посылок Γ","Turnstile","Syntactic consequence of premises Γ","Γ ⊢ φ"],
+["⊨","Семантическое следствие","Модель M удовлетворяет формуле φ","Models / entails","Model M satisfies formula φ","M ⊨ φ"],
+["∴","Следовательно","Ставится перед выводом","Therefore","Introduces a conclusion","∴ x = 1"],
+["∵","Потому что","Ставится перед посылкой","Because","Introduces a premise","∵ x > 0"]]},
+{id:"algebra",g:"±",w:["Алгебра","Algebra"],n:["Алгебра","Algebra"],d:["Арифметика, корни, факториалы и знаки операций.","Arithmetic, roots, factorials and operation signs."],s:[
+["±","Плюс-минус","Два значения: с плюсом и с минусом","Plus-minus","Two values: plus and minus","x = ±√2"],
+["∓","Минус-плюс","Противоположный знак в паре с ±","Minus-plus","The opposite sign paired with ±","a ± b ∓ c"],
+["×","Умножение","Знак умножения; векторное произведение в ℝ³","Multiplication","Times sign; cross product in ℝ³","3 × 4 = 12"],
+["÷","Деление","Знак деления (обелюс)","Division","Division sign (obelus)","6 ÷ 2 = 3"],
+["⋅","Точка умножения","Умножение или скалярное произведение","Dot operator","Multiplication or dot product","a ⋅ b"],
+["∘","Композиция","Последовательное применение функций","Composition","Applying functions in sequence","(f ∘ g)(x) = f(g(x))"],
+["⊙","Произведение Адамара","Поэлементное произведение матриц","Hadamard product","Element-wise matrix product","(A ⊙ B)ᵢⱼ = aᵢⱼbᵢⱼ"],
+["√","Квадратный корень","Неотрицательное число с квадратом a","Square root","Non-negative number whose square is a","√9 = 3"],
+["∛","Кубический корень","Число, куб которого равен a","Cube root","The number whose cube is a","∛27 = 3"],
+["∜","Корень 4-й степени","Число с четвёртой степенью a","Fourth root","The number whose fourth power is a","∜16 = 2"],
+["!","Факториал","Произведение 1 · 2 · … · n","Factorial","The product 1 · 2 · … · n","5! = 120"],
+["!!","Двойной факториал","Произведение чисел той же чётности","Double factorial","Product of numbers of the same parity","7!! = 7·5·3·1 = 105"],
+["%","Процент","Сотая доля величины","Percent","One hundredth of a quantity","25% = 0.25"],
+["∗","Звёздочка","Произвольная бинарная операция","Asterisk operator","An arbitrary binary operation","a ∗ b"],
+["⋆","Звезда","Специальная операция или двойственность","Star operator","Marks a special operation or duality","V⋆"]]},
+{id:"relations",g:"≈",w:["Бинарное_отношение","Binary_relation"],n:["Отношения","Relations"],d:["Равенства, неравенства, порядки и сравнения.","Equalities, inequalities, orders and comparisons."],s:[
+["=","Равенство","Объекты совпадают","Equality","The objects are identical","2 + 2 = 4"],
+["≠","Не равно","Объекты не равны","Not equal","The objects differ","0 ≠ 1"],
+["≈","Приближённое равенство","Приблизительно равно","Approximately equal","Close in value","π ≈ 3.14"],
+["≅","Изоморфизм","Структурное совпадение объектов","Isomorphic","Structurally identical objects","G ≅ H"],
+["≃","Эквивалентность","Асимптотическое равенство или гомотопия","Asymptotically equal","Asymptotic equality or homotopy","f(x) ≃ g(x)"],
+["≡","Тождество; сравнение","Тождественное равенство или сравнение по модулю","Identity; congruence","Identical equality or congruence mod n","17 ≡ 5 (mod 12)"],
+["∼","Эквивалентность; подобие","Отношение эквивалентности или подобие","Equivalence; similarity","An equivalence relation or similarity","a ∼ b"],
+["≍","Того же порядка","Величины сравнимы по росту","Same order","The quantities grow at the same rate","f ≍ g"],
+["≙","Соответствует","«Оценивается как», соответствие","Corresponds to","Estimates or corresponds by definition","x̂ ≙ 3.2"],
+["<","Меньше","Строгое неравенство","Less than","Strict inequality","2 < 3"],
+[">","Больше","Строгое неравенство","Greater than","Strict inequality","5 > 3"],
+["≤","Меньше или равно","Нестрогое неравенство","Less than or equal","Non-strict inequality","x ≤ 1"],
+["≥","Больше или равно","Нестрогое неравенство","Greater than or equal","Non-strict inequality","x² ≥ 0"],
+["≪","Много меньше","Пренебрежимо мало по сравнению","Much less than","Negligibly small compared to","ε ≪ 1"],
+["≫","Много больше","Значительно превосходит","Much greater than","Dominates in size","n ≫ 1"],
+["≺","Предшествует","Меньше в частичном порядке","Precedes","Smaller in a partial order","a ≺ b"],
+["≻","Следует за","Больше в частичном порядке","Succeeds","Larger in a partial order","b ≻ a"],
+["≼","Предшествует или равен","Нестрогий частичный порядок","Precedes or equals","Non-strict partial order","a ≼ b"],
+["≽","Следует или равен","Нестрогий обратный порядок","Succeeds or equals","Non-strict reverse order","b ≽ a"],
+[":=","Равно по определению","Вводится новое обозначение","Defined as","Introduces a new definition","f(x) := x²"],
+["≜","Равно по определению","Определение (равенство с треугольником)","Defined equal","Equality by definition (triangle)","a ≜ b"],
+["∝","Пропорционально","Отличаются постоянным множителем","Proportional to","Differ by a constant factor","y ∝ x"],
+["≢","Не тождественно","Отрицание тождества или сравнения","Not identical","Negates identity or congruence","5 ≢ 1 (mod 3)"]]},
+{id:"analysis",g:"∫",w:["Математический_анализ","Mathematical_analysis"],n:["Анализ","Analysis"],d:["Интегралы, производные, пределы и суммы.","Integrals, derivatives, limits and sums."],s:[
+["∫","Интеграл","Площадь под графиком; предел интегральных сумм","Integral","Area under a curve; limit of Riemann sums","∫₀¹ x dx = ½"],
+["∬","Двойной интеграл","Интеграл по области в ℝ²","Double integral","Integral over a region in ℝ²","∬ f(x,y) dx dy"],
+["∭","Тройной интеграл","Интеграл по объёму в ℝ³","Triple integral","Integral over a volume in ℝ³","∭ f dV"],
+["∮","Контурный интеграл","Интеграл по замкнутому контуру","Contour integral","Integral along a closed curve","∮ f(z) dz = 2πi"],
+["∯","Замкнутый поверхностный","Поток через замкнутую поверхность","Closed surface integral","Flux through a closed surface","∯ E · dA"],
+["∰","Замкнутый объёмный","Интеграл по замкнутому объёму","Closed volume integral","Integral over a closed volume","∰ f dV"],
+["∂","Частная производная","Производная по одной переменной","Partial derivative","Derivative with respect to one variable","∂f/∂x"],
+["∇","Набла","Градиент, дивергенция, ротор","Nabla","Gradient, divergence, curl","∇f"],
+["∆","Лапласиан","Сумма вторых производных; приращение","Laplacian","Sum of second derivatives; increment","∆f = ∇²f"],
+["d","Дифференциал","Бесконечно малое приращение","Differential","Infinitesimal increment","dy = f′(x) dx"],
+["lim","Предел","Значение, к которому стремится функция","Limit","The value a function approaches","limₓ→₀ sin x / x = 1"],
+["sup","Супремум","Точная верхняя грань множества","Supremum","Least upper bound of a set","sup (0,1) = 1"],
+["inf","Инфимум","Точная нижняя грань множества","Infimum","Greatest lower bound of a set","inf (0,1) = 0"],
+["∑","Сумма","Сложение членов последовательности","Summation","Adding the terms of a sequence","∑ᵢ₌₁ⁿ i = n(n+1)/2"],
+["∏","Произведение","Умножение членов последовательности","Product","Multiplying terms of a sequence","∏ᵢ₌₁ⁿ i = n!"],
+["′","Штрих","Производная функции","Prime","Derivative of a function","f′(x)"],
+["″","Двойной штрих","Вторая производная","Double prime","Second derivative","f″(x)"],
+["O","«O большое»","Асимптотическая верхняя оценка роста","Big O","Asymptotic upper bound on growth","f(n) = O(n²)"],
+["o","«o малое»","Пренебрежимо малый остаток","Little o","A negligible remainder","o(n)"],
+["ℒ","Преобразование Лапласа","Переход к комплексной частоте","Laplace transform","Transform to complex frequency","ℒ{f}(s)"],
+["ℱ","Преобразование Фурье","Разложение сигнала на частоты","Fourier transform","Decomposing a signal into frequencies","ℱ{f}(ω)"]]},
+{id:"numth",g:"≡",w:["Теория_чисел","Number_theory"],n:["Теория чисел","Number theory"],d:["Делимость, простые числа и арифметические функции.","Divisibility, primes and arithmetic functions."],s:[
+["∣","Делимость","a делит b без остатка","Divides","a divides b without remainder","3 ∣ 12"],
+["∤","Не делит","Деление с остатком","Does not divide","Division leaves a remainder","5 ∤ 12"],
+["∥","Точная степень","pᵏ делит n, а pᵏ⁺¹ — уже нет","Exactly divides","pᵏ divides n but pᵏ⁺¹ does not","2³ ∥ 24"],
+["⊥","Взаимная простота","Нет общих делителей, кроме 1","Coprime","No common divisors except 1","8 ⊥ 9"],
+["mod","Остаток по модулю","Остаток от деления","Modulo","The remainder of division","17 mod 5 = 2"],
+["gcd","НОД","Наибольший общий делитель","GCD","Greatest common divisor","gcd(12, 18) = 6"],
+["lcm","НОК","Наименьшее общее кратное","LCM","Least common multiple","lcm(4, 6) = 12"],
+["⌊x⌋","Пол (floor)","Округление вниз до целого","Floor","Rounding down to an integer","⌊3.7⌋ = 3"],
+["⌈x⌉","Потолок (ceil)","Округление вверх до целого","Ceiling","Rounding up to an integer","⌈3.2⌉ = 4"],
+["φ(n)","Функция Эйлера","Сколько чисел ≤ n взаимно просты с n","Euler's totient","Count of integers ≤ n coprime to n","φ(9) = 6"],
+["μ","Функция Мёбиуса","−1, 0, 1 по разложению на простые","Möbius function","−1, 0, 1 from prime factorisation","μ(6) = 1"],
+["σ","Сумма делителей","Сумма натуральных делителей числа","Divisor sum","Sum of all positive divisors","σ(6) = 12"],
+["τ","Число делителей","Количество натуральных делителей","Divisor count","Number of positive divisors","τ(6) = 4"],
+["π(x)","Прайм-пи","Количество простых, не превосходящих x","Prime-counting function","Number of primes not exceeding x","π(10) = 4"],
+["Λ","Функция Мангольдта","ln p на степенях простых, иначе 0","Mangoldt function","ln p at prime powers, else 0","Λ(8) = ln 2"]]},
+{id:"geom",g:"△",w:["Геометрия","Geometry"],n:["Геометрия","Geometry"],d:["Углы, фигуры и взаимное расположение прямых.","Angles, figures and relative position of lines."],s:[
+["∠","Угол","Два луча с общей вершиной","Angle","Two rays sharing a vertex","∠ABC"],
+["∡","Измеренный угол","Угол с указанием величины","Measured angle","Angle with its measure","∡ABC = 45°"],
+["∢","Сферический угол","Угол на поверхности сферы","Spherical angle","Angle on a sphere","∢ABC"],
+["∟","Прямой угол","Угол в 90°","Right angle","A 90° angle","∟ABC"],
+["°","Градус","1/360 полного оборота","Degree","1/360 of a full turn","180°"],
+["′","Угловая минута","1/60 градуса","Arcminute","1/60 of a degree","30′ = 0.5°"],
+["″","Угловая секунда","1/60 угловой минуты","Arcsecond","1/60 of an arcminute","60″ = 1′"],
+["⊥","Перпендикулярность","Пересечение под прямым углом","Perpendicular","Lines meet at a right angle","a ⊥ b"],
+["∥","Параллельность","Прямые не пересекаются","Parallel","Lines never meet","a ∥ b"],
+["∦","Не параллельны","Прямые пересекаются","Not parallel","The lines intersect","a ∦ b"],
+["△","Треугольник","Обозначение по вершинам","Triangle","Named by its vertices","△ABC"],
+["□","Квадрат","Квадрат или четырёхугольник","Square","Square; also quadrilateral","□ABCD"],
+["▱","Параллелограмм","Стороны попарно параллельны","Parallelogram","Opposite sides are parallel","▱ABCD"],
+["○","Окружность","Обозначение окружности","Circle","Circle symbol","○(O, r)"],
+["⊙","Окружность с центром","Окружность с отмеченным центром","Circle with center","Circle with marked centre","⊙O"],
+["⌒","Дуга","Дуга окружности между точками","Arc","Arc between two points","⌒AB"],
+["≅","Конгруэнтность","Фигуры совпадают при движении","Congruent","Figures coincide under rigid motion","△ABC ≅ △DEF"]]},
+{id:"prob",g:"σ",w:["Теория_вероятностей","Probability_theory"],n:["Вероятность и статистика","Probability & statistics"],sn:["Вероятность","Probability"],d:["Случайные величины, распределения и их характеристики.","Random variables, distributions and their characteristics."],s:[
+["P","Вероятность","Мера возможности события: от 0 до 1","Probability","Likelihood of an event: 0 to 1","P(A) = 0.5"],
+["E","Математическое ожидание","Среднее значение случайной величины","Expected value","Mean of a random variable","E[X] = ∑ xᵢpᵢ"],
+["Var","Дисперсия","Средний квадрат отклонения от среднего","Variance","Mean squared deviation from the mean","Var(X) = E[X²] − E[X]²"],
+["σ","Среднеквадратическое отклонение","Корень из дисперсии","Standard deviation","Square root of the variance","σ = √Var(X)"],
+["σ²","Дисперсия (сигма-квадрат)","Квадрат стандартного отклонения","Variance (sigma squared)","Square of the standard deviation","X ∼ N(μ, σ²)"],
+["μ","Среднее","Математическое ожидание распределения","Mean","Expected value of a distribution","μ = E[X]"],
+["x̄","Выборочное среднее","Среднее арифметическое выборки","Sample mean","Arithmetic mean of a sample","x̄ = (x₁ + … + xₙ)/n"],
+["x̃","Медиана","Среднее по положению значение","Median","The middle value of the data","x̃ = 5"],
+["∼","Распределено как","Величина имеет данное распределение","Distributed as","The variable follows this distribution","X ∼ N(0, 1)"],
+["N","Нормальное распределение","Колоколообразное распределение Гаусса","Normal distribution","The Gaussian bell curve","N(μ, σ²)"],
+["B","Биномиальное распределение","Успехи в n испытаниях Бернулли","Binomial distribution","Successes in n Bernoulli trials","B(n, p)"],
+["⊥⊥","Независимость","События не влияют друг на друга","Independence","The events do not influence each other","X ⊥⊥ Y"],
+["ρ","Корреляция","Линейная связь: от −1 до 1","Correlation","Linear dependence: −1 to 1","ρ ∈ [−1, 1]"],
+["Cov","Ковариация","Совместная изменчивость величин","Covariance","Joint variability of two variables","Cov(X,Y) = E[XY] − E[X]E[Y]"],
+["Φ","Нормальная функция распределения","Вероятность P(Z ≤ x) для Z ∼ N(0,1)","Standard normal CDF","Probability P(Z ≤ x) for Z ∼ N(0,1)","Φ(0) = 0.5"],
+["P(A|B)","Условная вероятность","Вероятность A при известном B","Conditional probability","Probability of A given B","P(A|B) = P(A∩B)/P(B)"],
+["𝟙","Индикатор","1 при выполнении условия, иначе 0","Indicator","1 when the condition holds, else 0","𝟙ₐ(x)"],
+["Ω","Пространство исходов","Все элементарные события","Sample space","All elementary outcomes","Ω = {1, …, 6}"]]},
+{id:"linalg",g:"⊗",w:["Линейная_алгебра","Linear_algebra"],n:["Линейная алгебра","Linear algebra"],sn:["Лин. алгебра","Linear alg."],d:["Векторы, матрицы, нормы и линейные отображения.","Vectors, matrices, norms and linear maps."],s:[
+["⊗","Тензорное произведение","Произведение пространств и матриц","Tensor product","Product of spaces and matrices","V ⊗ W"],
+["⊕","Прямая сумма","Сумма пространств без пересечений","Direct sum","Sum of spaces with zero intersection","V ⊕ W"],
+["⟨·,·⟩","Скалярное произведение","Мера согласованности векторов","Inner product","Measures alignment of vectors","⟨x, y⟩ = ∑ xᵢyᵢ"],
+["‖·‖","Норма","Длина вектора","Norm","Length of a vector","‖x‖₂ = √⟨x, x⟩"],
+["Aᵀ","Транспонирование","Строки и столбцы меняются местами","Transpose","Rows and columns are swapped","(AB)ᵀ = BᵀAᵀ"],
+["det","Определитель","Коэффициент изменения объёма","Determinant","Volume scaling factor of a map","det(AB) = det A · det B"],
+["tr","След","Сумма диагональных элементов","Trace","Sum of diagonal entries","tr A = ∑ aᵢᵢ"],
+["rank","Ранг","Число независимых строк матрицы","Rank","Number of independent rows","rank A ≤ min(m, n)"],
+["span","Линейная оболочка","Все линейные комбинации векторов","Span","All linear combinations of vectors","span{v₁, v₂}"],
+["ker","Ядро","Векторы, отображаемые в ноль","Kernel","Vectors mapped to zero","ker A = {x : Ax = 0}"],
+["im","Образ","Все значения отображения","Image","All outputs of a linear map","im A = {Ax}"],
+["×","Векторное произведение","Вектор, перпендикулярный множителям","Cross product","Perpendicular to both factors","a × b ∈ ℝ³"],
+["I","Единичная матрица","Единицы на диагонали","Identity matrix","Ones on the diagonal","AI = A"],
+["0","Нулевая матрица","Все элементы — нули","Zero matrix","All entries are zero","A0 = 0"],
+["λ","Собственное значение","Множитель собственного вектора","Eigenvalue","Scaling factor of an eigenvector","Av = λv"],
+["dim","Размерность","Число векторов в базисе","Dimension","Number of vectors in a basis","dim ℝⁿ = n"]]},
+{id:"topo",g:"∂",w:["Топология","Topology"],n:["Топология","Topology"],d:["Открытость, замыкание, границы и деформации пространств.","Openness, closure, boundaries and deformations of spaces."],s:[
+["∂","Граница","Точки у множества и его дополнения","Boundary","Points near both set and complement","∂A"],
+["cl","Замыкание","Множество с предельными точками","Closure","The set plus its limit points","cl A = A ∪ ∂A"],
+["int","Внутренность","Наибольшее открытое подмножество","Interior","The largest open subset","int A ⊆ A"],
+["Ā","Замыкание чертой","Обозначение замыкания чертой сверху","Closure (bar)","Closure denoted by an overbar","Ā = A ∪ A′"],
+["A′","Производное множество","Множество предельных точек","Derived set","The set of limit points","A′ ⊆ Ā"],
+["≅","Гомеоморфизм","Непрерывная деформация друг в друга","Homeomorphic","Spaces deform into each other continuously","X ≅ Y"],
+["≃","Гомотопическая эквивалентность","Совпадение с точностью до деформации","Homotopy equivalent","Spaces agree up to deformation","X ≃ Y"],
+["Sⁿ","Сфера","Единичная сфера в ℝⁿ⁺¹","Sphere","Unit sphere in ℝⁿ⁺¹","S¹ ⊂ ℝ²"],
+["ℝⁿ","Евклидово пространство","n-мерное пространство координат","Euclidean space","n-dimensional coordinate space","ℝ³"],
+["Tⁿ","Тор","Произведение n окружностей","Torus","Product of n circles","T² = S¹ × S¹"],
+["π₁","Фундаментальная группа","Классы петель в пространстве","Fundamental group","Loop classes in a space","π₁(S¹) = ℤ"],
+["χ","Эйлерова характеристика","Инвариант V − E + F","Euler characteristic","Topological invariant V − E + F","χ(S²) = 2"]]},
+{id:"cat",g:"∘",w:["Теория_категорий","Category_theory"],n:["Теория категорий","Category theory"],sn:["Категории","Categories"],d:["Объекты, морфизмы, функторы и универсальные конструкции.","Objects, morphisms, functors and universal constructions."],s:[
+["Hom","Множество морфизмов","Все стрелки из A в B","Hom-set","All arrows from A to B","Hom(A, B)"],
+["⊣","Сопряжение","F — левый сопряжённый к G","Adjoint","F is left adjoint to G","F ⊣ G"],
+["∐","Копроизведение","Категорная сумма объектов","Coproduct","Categorical sum of objects","A ∐ B"],
+["⇒","Естественное преобразование","Морфизм между функторами","Natural transformation","A morphism between functors","η: F ⇒ G"],
+["id","Тождественный морфизм","Стрелка объекта в себя","Identity morphism","The arrow of an object to itself","id_A: A → A"],
+["colim","Копредел","Предел прямой системы","Colimit","Limit of a direct system","colim F"],
+["⊤","Терминальный объект","Ровно одна стрелка из каждого объекта","Terminal object","Exactly one arrow from every object","A → ⊤"],
+["→","Морфизм","Стрелка между объектами","Morphism","An arrow between objects","f: A → B"]]},
+{id:"greek",g:"Ω",w:["Греческий_алфавит","Greek_alphabet"],n:["Греческий алфавит","Greek alphabet"],sn:["Греческий","Greek"],d:["Буквы, которые математика заимствовала у греческого алфавита.","Letters mathematics borrowed from the Greek alphabet."],s:[
+["α","Альфа","Первый угол; уровень значимости","Alpha","First angle; significance level","α = 0.05"],
+["β","Бета","Второй угол; бета-функция","Beta","Second angle; beta function",""],
+["γ","Гамма","Гамма-функция; константа Эйлера","Gamma","Gamma function; Euler's constant","γ ≈ 0.5772"],
+["δ","Дельта","Малое приращение; дельта Дирака","Delta","Small increment; Dirac delta","|x − a| < δ"],
+["ε","Эпсилон","Сколь угодно малое положительное число","Epsilon","An arbitrarily small positive number","∀ε > 0"],
+["ζ","Дзета","Дзета-функция Римана","Zeta","The Riemann zeta function","ζ(s) = ∑ n⁻ˢ"],
+["η","Эта","Эта-функция Дирихле; КПД","Eta","Dirichlet eta function; efficiency","η(s)"],
+["θ","Тета","Угол; неизвестный параметр","Theta","Angle; unknown parameter","θ ∈ [0, 2π]"],
+["ι","Йота","Вложение; малый индекс","Iota","Inclusion map; small index","ι: A → B"],
+["κ","Каппа","Кривизна; связность графа","Kappa","Curvature; graph connectivity","κ(G)"],
+["λ","Лямбда","Собственное значение; длина волны","Lambda","Eigenvalue; wavelength","Av = λv"],
+["μ","Мю","Мера; среднее; функция Мёбиуса","Mu","Measure; mean; Möbius function","μ(A) ≥ 0"],
+["ν","Ню","Частота; степени свободы","Nu","Frequency; degrees of freedom","ν = c/λ"],
+["ξ","Кси","Случайная величина; переменная","Xi","Random or auxiliary variable","ξ ∼ N(0,1)"],
+["ο","Омикрон","Редко используется: похож на латинское o","Omicron","Rarely used: looks like Latin o",""],
+["π","Пи","Длина окружности, делённая на диаметр","Pi","Circumference over diameter","π ≈ 3.14159"],
+["ρ","Ро","Плотность; корреляция; спектральный радиус","Rho","Density; correlation; spectral radius","ρ(A)"],
+["σ","Сигма","СКО; сумма делителей","Sigma","Standard deviation; divisor sum","σ = √Var"],
+["τ","Тау","Кручение; константа 2π","Tau","Torsion; the constant 2π","τ = 2π"],
+["υ","Ипсилон","Редко используется самостоятельно","Upsilon","Rarely used on its own",""],
+["φ","Фи","Золотое сечение; функция Эйлера","Phi","Golden ratio; Euler's totient","φ ≈ 1.618"],
+["χ","Хи","Хи-квадрат; эйлерова характеристика","Chi","Chi-squared; Euler characteristic","χ²"],
+["ψ","Пси","Волновая функция; полигамма","Psi","Wave function; polygamma","ψ(x)"],
+["ω","Омега","Угловая частота; первый бесконечный ординал","Omega","Angular frequency; first infinite ordinal","ω = 2πf"],
+["Γ","Гамма (заглавная)","Гамма-функция продолжает факториал","Gamma (capital)","Gamma function extends the factorial","Γ(n) = (n−1)!"],
+["Δ","Дельта (заглавная)","Приращение; дискриминант; лапласиан","Delta (capital)","Increment; discriminant; Laplacian","Δ = b² − 4ac"],
+["Θ","Тета (заглавная)","Точная асимптотическая оценка","Theta (capital)","Tight asymptotic bound","f = Θ(n log n)"],
+["Λ","Лямбда (заглавная)","Функция Мангольдта; лямбда-исчисление","Lambda (capital)","Mangoldt function; lambda calculus","Λ(n)"],
+["Ξ","Кси (заглавная)","Кси-функция Римана","Xi (capital)","Riemann xi function","Ξ(z)"],
+["Π","Пи (заглавная)","Оператор произведения","Pi (capital)","Product operator","∏ᵢ aᵢ"],
+["Σ","Сигма (заглавная)","Оператор суммы","Sigma (capital)","Summation operator","∑ᵢ aᵢ"],
+["Φ","Фи (заглавная)","Стандартная нормальная CDF","Phi (capital)","Standard normal CDF","Φ(0) = 0.5"],
+["Ψ","Пси (заглавная)","Полигамма; волновая функция","Psi (capital)","Polygamma; wave function","Ψ(x,t)"],
+["Ω","Омега (заглавная)","Нижняя асимптотическая оценка; Ω-константа","Omega (capital)","Asymptotic lower bound; Omega constant","f = Ω(n)"]]},
+{id:"arrows",g:"→",w:["Стрелка_(символ)","Arrow_(symbol)"],n:["Стрелки","Arrows"],d:["Отображения, пределы, следствия и направления.","Mappings, limits, implications and directions."],s:[
+["→","Стрелка вправо","Отображение; стремление предела","Right arrow","Mapping; limit approach","f: X → Y"],
+["←","Стрелка влево","Присваивание в псевдокоде","Left arrow","Assignment in pseudocode","x ← x + 1"],
+["↑","Стрелка вверх","Возрастание; стрелка Кнута","Up arrow","Increasing; Knuth's up-arrow","a ↑↑ n"],
+["↓","Стрелка вниз","Убывание; ограничение","Down arrow","Decreasing; restriction","f↓ₐ"],
+["↔","Двусторонняя стрелка","Взаимное соответствие","Left-right arrow","Two-way correspondence","A ↔ B"],
+["↕","Вертикальная двусторонняя","Связь по вертикали","Up-down arrow","Vertical two-way relation",""],
+["↗","Вверх-вправо","Рост; северо-восток","Up-right arrow","Growth; northeast","f ↗"],
+["↘","Вниз-вправо","Убывание к пределу","Down-right arrow","Decreasing to a limit","aₙ ↘ 0"],
+["↙","Вниз-влево","Юго-западное направление","Down-left arrow","Southwest direction",""],
+["↖","Вверх-влево","Северо-западное направление","Up-left arrow","Northwest direction",""],
+["↦","Отображение элемента","Куда переходит конкретный элемент","Maps to","Where a specific element goes","x ↦ x²"],
+["⟼","Длинное отображение","То же с длинной стрелкой","Long maps to","Maps to with a long arrow","x ⟼ x²"],
+["↪","Вложение","Инъективное включение","Hook arrow","Injective inclusion","A ↪ B"],
+["↣","Стрелка с хвостом","Инъективное отображение","Tailed arrow","Injective map","f: A ↣ B"],
+["↠","Двуглавая стрелка","Сюръективное отображение","Two-headed arrow","Surjective map","f: A ↠ B"],
+["⇢","Пунктирная стрелка","Частичное или слабое соответствие","Dashed arrow","Partial or weak assignment","x ⇢ y"],
+["⇄","Обмен","Две встречные стрелки","Exchange arrows","Two opposing arrows","A ⇄ B"],
+["⇌","Равновесие","Обратимая реакция","Equilibrium arrows","Reversible reaction","A ⇌ B"],
+["⇋","Обратимое равновесие","Полустрелки в обе стороны","Reverse equilibrium","Half-arrows both ways","A ⇋ B"],
+["↺","Против часовой","Поворот против часовой стрелки","Anticlockwise circle","Counterclockwise rotation","↺ 90°"],
+["↻","По часовой","Поворот по часовой стрелке","Clockwise circle","Clockwise rotation","↻ 90°"],
+["⟶","Длинная стрелка","Протяжённое отображение","Long right arrow","A longer mapping arrow","A ⟶ B"],
+["⟹","Длинное следствие","Импликация с длинной стрелкой","Long implies","Implication with a long arrow","p ⟹ q"],
+["⟺","Длинная эквиваленция","Равносильность с длинной стрелкой","Long iff","Equivalence with a long arrow","p ⟺ q"],
+["⇑","Двойная вверх","Возрастание к пределу","Double up arrow","Increasing limit","fₙ ⇑ f"],
+["⇓","Двойная вниз","Убывание к пределу","Double down arrow","Decreasing limit","fₙ ⇓ f"],
+["⇕","Двойная вертикальная","Эквивалентность по вертикали","Double up-down arrow","Vertical equivalence",""]]},
+{id:"brackets",g:"⟨",w:["Скобки","Bracket"],n:["Скобки","Brackets"],d:["Парные разделители: группировка, интервалы, полы и потолки.","Paired delimiters: grouping, intervals, floors and ceilings."],s:[
+["()","Круглые скобки","Группировка; открытые интервалы","Parentheses","Grouping; open intervals","(a + b)·c"],
+["[]","Квадратные скобки","Замкнутые интервалы; матрицы","Square brackets","Closed intervals; matrices","[0, 1]"],
+["{}","Фигурные скобки","Множества; блоки","Curly braces","Sets; blocks","{1, 2, 3}"],
+["⟨⟩","Угловые скобки","Скалярное произведение; порождение","Angle brackets","Inner product; generated group","⟨x, y⟩"],
+["⌊⌋","Пол","Округление вниз (пара скобок)","Floor brackets","Round down (pair)","⌊π⌋ = 3"],
+["⌈⌉","Потолок","Округление вверх (пара скобок)","Ceiling brackets","Round up (pair)","⌈π⌉ = 4"],
+["⟦⟧","Двойные квадратные","Скобки семантики; целые интервалы","Double square brackets","Semantic brackets; integer intervals","⟦φ⟧"],
+["⟪⟫","Двойные угловые","Усиленное скалярное произведение","Double angle brackets","Enhanced inner product brackets","⟪x, y⟫"],
+["|","Вертикальная черта","Модуль; мощность; делимость","Vertical bar","Absolute value; cardinality; divides","|−3| = 3"],
+["‖","Двойная черта","Норма вектора","Double bar","Norm of a vector","‖x‖"]]},
+{id:"const",g:"π",w:["Математическая_константа","Mathematical_constant"],n:["Константы","Constants"],d:["Знаменитые числа, которые встречаются повсюду.","Famous numbers that appear everywhere."],s:[
+["π","Пи","Отношение длины окружности к диаметру","Pi","Circumference divided by diameter","π ≈ 3.14159"],
+["e","Число Эйлера","Основание натурального логарифма","Euler's number","Base of the natural logarithm","e ≈ 2.71828"],
+["φ","Золотое сечение","Пропорция (1 + √5)/2","Golden ratio","The proportion (1 + √5)/2","φ ≈ 1.61803"],
+["γ","Константа Эйлера — Маскерони","Предел разности гармонической суммы и ln n","Euler–Mascheroni constant","Harmonic sum minus ln n, in the limit","γ ≈ 0.57722"],
+["i","Мнимая единица","Корень из −1","Imaginary unit","The square root of −1","i² = −1"],
+["∞","Бесконечность","Неограниченный рост; не число","Infinity","Unbounded growth; not a number","n → ∞"],
+["√2","Константа Пифагора","Диагональ единичного квадрата","Pythagoras's constant","Diagonal of the unit square","√2 ≈ 1.41421"],
+["τ","Тау","Полный оборот в радианах, 2π","Tau","A full turn in radians, 2π","τ ≈ 6.28319"],
+["ζ(3)","Константа Апери","Значение дзета-функции в точке 3","Apéry's constant","Zeta function value at 3","ζ(3) ≈ 1.20206"],
+["G","Константа Каталана","Знакопеременный ряд по нечётным квадратам","Catalan's constant","Alternating sum over odd squares","G ≈ 0.91597"]]},
+{id:"special",g:"ℵ",w:["Список_математических_символов","List_of_mathematical_symbols"],n:["Специальные символы","Special symbols"],sn:["Спец. знаки","Special"],d:["Бесконечные кардиналы, многоточия, единицы и редкие знаки.","Infinite cardinals, ellipses, units and rare marks."],s:[
+["ℵ","Алеф","Кардиналы бесконечных множеств","Aleph","Cardinalities of infinite sets","ℵ₀ < ℵ₁"],
+["ℵ₀","Алеф-нуль","Мощность счётного множества","Aleph-null","Cardinality of a countable set","|ℕ| = ℵ₀"],
+["ℭ","Континуум","Мощность множества вещественных чисел","Continuum cardinality","Cardinality of the real numbers","ℭ = 2^ℵ₀"],
+["∎","Конец доказательства","Томбстоун: доказательство завершено (QED)","End of proof","Tombstone: proof complete (QED)","… ∎"],
+["†","Эрмитово сопряжение","Сопряжённая транспонированная матрица","Dagger","Conjugate transpose of a matrix","A† = (Ā)ᵀ"],
+["‰","Промилле","Одна тысячная величины","Per mille","One thousandth of a quantity","5‰ = 0.005"],
+["‱","Базисный пункт","Одна десятитысячная (0.01%)","Basis point","One ten-thousandth (0.01%)","1‱ = 0.01%"],
+["…","Многоточие","Пропуск очевидных членов","Ellipsis","Omitted obvious terms","1, 2, 3, …"],
+["⋯","Центральное многоточие","Пропуск в середине выражения","Midline ellipsis","Gap in the middle of an expression","a₁ + ⋯ + aₙ"],
+["⋮","Вертикальное многоточие","Пропуск строк матрицы","Vertical ellipsis","Omitted matrix rows","⋮"],
+["⋱","Диагональное многоточие","Пропуск по диагонали матрицы","Diagonal ellipsis","Omitted diagonal entries","⋱"],
+["ℓ","Рукописное l","Пространства ℓᵖ; длина","Script l","ℓᵖ spaces; length","ℓ²"],
+["ℏ","Постоянная Дирака","Постоянная Планка, делённая на 2π","Reduced Planck constant","Planck's constant over 2π","E = ℏω"],
+["Å","Ангстрем","10⁻¹⁰ метра","Ångström","10⁻¹⁰ metres","λ = 5000 Å"],
+["⌀","Диаметр","Обозначение диаметра детали","Diameter","Diameter symbol in engineering","⌀50"],
+["ℑ","Мнимая часть","Мнимая часть комплексного числа","Imaginary part","Imaginary part of a complex number","ℑ(i) = 1"],
+["ℜ","Вещественная часть","Вещественная часть комплексного числа","Real part","Real part of a complex number","ℜ(1 + i) = 1"]]}
+];
+const STR={
+ru:{
+tagline:"Справочник математических символов",
+docTitle:"Symbmath — справочник математических символов",
+nav:"Разделы",all:"Все символы",
+allDesc:"Вся коллекция справочника: кванторы, множества, анализ, топология и не только.",
+favorites:"Избранное",
+favDesc:"Личная подборка: отмечайте символы звёздочкой, и они появятся здесь.",
+searchPh:"Название, описание или символ…",searchAria:"Поиск символов",
+kbdHint:"Нажмите / для поиска",clear:"Очистить поиск",
+results:"Результаты поиска",foundTpl:"Найдено {n} {sym} по запросу «{q}»",
+emptyTitle:"Ничего не найдено",
+emptyHint:"Попробуйте название, описание, сам символ или код вида U+2200.",
+emptyFavTitle:"В избранном пусто",
+emptyFavHint:"Отмечайте символы звёздочкой, чтобы собрать свою коллекцию.",
+resetSearch:"Сбросить поиск",goAll:"Ко всем символам",
+theme:"Тема",themeLight:"Светлая",themeDark:"Тёмная",themeSystem:"Системная",themeCycle:"Сменить тему",
+accent:"Цвет акцента",random:"Случайный цвет",custom:"Свой цвет",
+language:"Язык",langRu:"Русский",langEn:"English",langSwitch:"Переключить язык",
+presets:["Фиолетовый","Синий","Бирюзовый","Зелёный","Оранжевый","Малиновый"],
+symForms:["символ","символа","символов"],secForms:["раздел","раздела","разделов"],
+totalTpl:"{n} {sym} · {s} {sec}",
+copyAria:"Скопировать символ {g} — {name}",copied:"Скопировано в буфер обмена",copyFail:"Не удалось скопировать",
+favAdd:"В избранное",favRemove:"Убрать из избранного",favAdded:"Добавлено в избранное",favRemoved:"Убрано из избранного",
+wiki:"Википедия",wikiOpen:"Открыть статью в Википедии",
+sourceNote:"Описания подготовлены по мотивам Википедии:",
+sourceLink:"Список математических символов",
+offline:"Один HTML-файл · работает офлайн · без зависимостей",
+menu:"Разделы и настройки",close:"Закрыть",notation:"обозначение",
+uniAria:"Юникод: {u}",hint:"Клик по карточке — копировать символ"
+},
+en:{
+tagline:"Mathematical symbols reference",
+docTitle:"Symbmath — mathematical symbols reference",
+nav:"Sections",all:"All symbols",
+allDesc:"The whole collection: quantifiers, sets, analysis, topology and more.",
+favorites:"Favorites",
+favDesc:"Your personal pick: star symbols and they will appear here.",
+searchPh:"Name, description or symbol…",searchAria:"Search symbols",
+kbdHint:"Press / to search",clear:"Clear search",
+results:"Search results",foundTpl:"Found {n} {sym} for “{q}”",
+emptyTitle:"Nothing found",
+emptyHint:"Try a name, a description, the symbol itself, or a code like U+2200.",
+emptyFavTitle:"No favorites yet",
+emptyFavHint:"Star symbols to build your own collection.",
+resetSearch:"Reset search",goAll:"Browse all symbols",
+theme:"Theme",themeLight:"Light",themeDark:"Dark",themeSystem:"System",themeCycle:"Cycle theme",
+accent:"Accent color",random:"Random color",custom:"Custom color",
+language:"Language",langRu:"Русский",langEn:"English",langSwitch:"Switch language",
+presets:["Violet","Blue","Teal","Green","Orange","Magenta"],
+symForms:["symbol","symbols"],secForms:["section","sections"],
+totalTpl:"{n} {sym} · {s} {sec}",
+copyAria:"Copy symbol {g} — {name}",copied:"Copied to clipboard",copyFail:"Copy failed",
+favAdd:"Add to favorites",favRemove:"Remove from favorites",favAdded:"Added to favorites",favRemoved:"Removed from favorites",
+wiki:"Wikipedia",wikiOpen:"Open the Wikipedia article",
+sourceNote:"Descriptions adapted from Wikipedia:",
+sourceLink:"List of mathematical symbols",
+offline:"Single HTML file · works offline · zero dependencies",
+menu:"Sections and settings",close:"Close",notation:"notation",
+uniAria:"Unicode: {u}",hint:"Click a card to copy its symbol"
+}
+};
+</script>
+<script>
+"use strict";
+(function(){
+const SM=window.__SM,st=SM.st;
+const $=id=>document.getElementById(id);
+const aside=$("sidebar"),backdrop=$("backdrop"),mainEl=$("main"),topbar=$("topbar"),content=$("content"),
+tile=$("tile"),ttl=$("ttl"),sub=$("sub"),searchWrap=$("searchWrap"),input=$("search"),clearBtn=$("clearBtn"),
+langBtn=$("langBtn"),themeBtn=$("themeBtn"),menuBtn=$("menuBtn"),toastEl=$("toast");
+const PRESETS=["#6750a4","#2f6be6","#00897b","#558b2f","#ef6c00","#d81b60"];
+const LI=()=>st.lang==="ru"?0:1;
+const T=()=>STR[st.lang];
+const SECMAP=new Map(SECTIONS.map(s=>[s.id,s]));
+const ALL=[];
+SECTIONS.forEach((s,si)=>s.s.forEach((r,i)=>{
+const it={id:s.id+":"+i,g:r[0],rn:r[1],rd:r[2],en:r[3],ed:r[4],ex:r[5]||"",si,sec:s};
+it.cps=[...it.g].map(c=>c.codePointAt(0));
+it.h=(r[1]+" "+r[2]+" "+r[3]+" "+r[4]+" "+it.g+" "+s.n[0]+" "+s.n[1]).toLowerCase().replace(/ё/g,"е");
+ALL.push(it);}));
+const IDMAP=new Map(ALL.map(it=>[it.id,it]));
+const favs=new Set(st.favs.filter(id=>IDMAP.has(id)));
+if(!(st.sec==="all"||st.sec==="fav"||SECMAP.has(st.sec)))st.sec="all";
+let q="",drawerOpen=false,lastFocus=null,toastTimer=0,saveTimer=0;
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+const desktopMQ=matchMedia("(min-width: 900px)");
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const escRx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const tpl=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>k in o?o[k]:m);
+function pl(n,f){if(st.lang==="ru"){const a=n%100,b=n%10;return f[(a>10&&a<15)?2:(b===1?0:(b>1&&b<5?1:2))];}return f[n===1?0:1];}
+const sym=n=>n+" "+pl(n,T().symForms);
+const norm=s=>s.toLowerCase().replace(/ё/g,"е");
+const ICONS={
+menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+x:'<path d="M6 6l12 12M18 6L6 18"/>',
+search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.2-3.2"/>',
+sun:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/>',
+moon:'<path d="M20.6 13.2A8.5 8.5 0 1 1 10.8 3.4a7 7 0 0 0 9.8 9.8Z"/>',
+monitor:'<rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9 21h6M12 17.5V21"/>',
+dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><g fill="currentColor" stroke="none"><circle cx="8.3" cy="8.3" r="1.35"/><circle cx="15.7" cy="8.3" r="1.35"/><circle cx="12" cy="12" r="1.35"/><circle cx="8.3" cy="15.7" r="1.35"/><circle cx="15.7" cy="15.7" r="1.35"/></g>',
+check:'<path d="M4.5 12.5l5 5L19.5 7"/>',
+copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/>',
+star:'<path d="M12 3.6l2.5 5.2 5.7.7-4.2 3.9 1.1 5.6-5.1-2.8-5.1 2.8 1.1-5.6L3.8 9.5l5.7-.7Z"/>',
+ext:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 13.5V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4.5"/>',
+plus:'<path d="M12 5v14M5 12h14"/>'};
+const icon=(n,cls)=>'<svg class="ic '+(cls||"")+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[n]+'</svg>';
+function ink(hex){const c=SM.h2r(hex);return(c[0]*299+c[1]*587+c[2]*114)/1000>.58?"#1c1b20":"#ffffff";}
+function save(now){clearTimeout(saveTimer);const w=()=>{try{localStorage.setItem(SM.KEY,JSON.stringify({theme:st.theme,color:st.color,lang:st.lang,favs:[...favs],sec:st.sec}));}catch(e){}};if(now)w();else saveTimer=setTimeout(w,250);}
+let RX=null;
+function makeRx(){if(!q){RX=null;return;}try{RX=new RegExp("("+escRx(q).replace(/е/gi,"[её]").replace(/ё/gi,"[её]")+")","gi");}catch(e){RX=null;}}
+function hi(s){if(!RX||!s)return esc(s);RX.lastIndex=0;let out="",last=0,m;while((m=RX.exec(s))){out+=esc(s.slice(last,m.index))+"<mark>"+esc(m[0])+"</mark>";last=m.index+m[0].length;if(RX.lastIndex===m.index)RX.lastIndex++;}return out+esc(s.slice(last));}
+function currentList(){
+if(q){const qn=norm(q);const cm=q.trim().match(/^(?:u\+|0x)?([0-9a-f]{4,6})$/i);const cp=cm?parseInt(cm[1],16):null;
+return ALL.filter(it=>it.h.includes(qn)||(cp!==null&&it.cps.includes(cp)));}
+if(st.sec==="all")return ALL;
+if(st.sec==="fav")return ALL.filter(it=>favs.has(it.id));
+return ALL.filter(it=>it.si===SECTIONS.indexOf(SECMAP.get(st.sec)));
+}
+const wikiUrl=s=>"https://"+(st.lang==="ru"?"ru":"en")+".wikipedia.org/wiki/"+encodeURI(s.w[LI()]);
+function navBtn(id,g,name,count){
+const act=!q&&st.sec===id;
+return '<button class="nav-item ripple'+(act?" active":"")+'" data-sec="'+id+'"><span class="nav-ico">'+esc(g)+'</span><span class="nm">'+esc(name)+'</span><span class="badge">'+count+'</span></button>';
+}
+function renderSidebar(){
+const t=T(),li=LI();
+let h='<div class="brand"><button class="brand-btn" data-sec="all" aria-label="'+esc(t.all)+'"><span class="logo">∑</span><span class="brand-tx"><b>Symbmath</b><i>'+esc(t.tagline)+'</i></span></button><button class="icon-btn close-btn" data-close aria-label="'+esc(t.close)+'">'+icon("x")+'</button></div>';
+h+='<nav class="nav scroll" aria-label="'+esc(t.nav)+'">';
+h+=navBtn("all","⋃",t.all,ALL.length);
+h+=navBtn("fav","★",t.favorites,favs.size);
+h+='<div class="nav-label">'+esc(t.nav)+'</div>';
+SECTIONS.forEach(s=>{h+=navBtn(s.id,s.g,s.n[li],s.s.length);});
+h+='</nav>';
+h+='<div class="settings">';
+h+='<div><div class="set-label"><span>'+esc(t.theme)+'</span></div><div class="seg" role="group" aria-label="'+esc(t.theme)+'">';
+[["light","sun",t.themeLight],["dark","moon",t.themeDark],["system","monitor",t.themeSystem]].forEach(o=>{
+h+='<button data-tm="'+o[0]+'" class="'+(st.theme===o[0]?"active":"")+'" aria-pressed="'+(st.theme===o[0])+'" title="'+esc(o[2])+'">'+icon(o[1])+'<span>'+esc(o[2])+'</span></button>';});
+h+='</div></div>';
+h+='<div><div class="set-label"><span>'+esc(t.accent)+'</span><span class="hex" id="hexVal">'+st.color.toUpperCase()+'</span></div><div class="swatches">';
+PRESETS.forEach((c,i)=>{
+h+='<button class="swatch'+(st.color===c?" active":"")+'" data-color="'+c+'" style="background:'+c+';--ink:'+ink(c)+'" title="'+esc(t.presets[i])+'" aria-label="'+esc(t.accent+": "+t.presets[i])+'" aria-pressed="'+(st.color===c)+'">'+icon("check")+'</button>';});
+h+='<button class="tool dice" data-act="rand" title="'+esc(t.random)+'" aria-label="'+esc(t.random)+'">'+icon("dice")+'</button>';
+h+='<label class="tool pick" title="'+esc(t.custom)+'"><input id="picker" type="color" value="'+st.color+'" aria-label="'+esc(t.custom)+'">'+icon("plus")+'</label>';
+h+='</div></div>';
+h+='<div><div class="set-label"><span>'+esc(t.language)+'</span></div><div class="seg seg-lang" role="group" aria-label="'+esc(t.language)+'">';
+h+='<button data-lang="ru" class="'+(st.lang==="ru"?"active":"")+'" aria-pressed="'+(st.lang==="ru")+'">'+esc(t.langRu)+'</button>';
+h+='<button data-lang="en" class="'+(st.lang==="en"?"active":"")+'" aria-pressed="'+(st.lang==="en")+'">'+esc(t.langEn)+'</button>';
+h+='</div></div>';
+h+='<div class="total">'+esc(tpl(t.totalTpl,{n:ALL.length,sym:pl(ALL.length,t.symForms),s:SECTIONS.length,sec:pl(SECTIONS.length,t.secForms)}))+'</div>';
+h+='</div>';
+aside.innerHTML=h;
+}
+function updateTopbarStatic(){
+const t=T();
+input.placeholder=t.searchPh;input.setAttribute("aria-label",t.searchAria);
+clearBtn.innerHTML=icon("x");clearBtn.setAttribute("aria-label",t.clear);clearBtn.title=t.clear;
+menuBtn.innerHTML=icon("menu");menuBtn.setAttribute("aria-label",t.menu);menuBtn.title=t.menu;
+langBtn.textContent=st.lang.toUpperCase();langBtn.setAttribute("aria-label",t.langSwitch);langBtn.title=t.langSwitch;
+document.title=t.docTitle;
+searchWrap.querySelector(".kbd").title=t.kbdHint;
+updateThemeBtn();
+}
+function updateThemeBtn(){
+const t=T(),ic=st.theme==="light"?"sun":st.theme==="dark"?"moon":"monitor";
+const mode=st.theme==="light"?t.themeLight:st.theme==="dark"?t.themeDark:t.themeSystem;
+themeBtn.innerHTML=icon(ic);themeBtn.title=t.themeCycle+" · "+mode;themeBtn.setAttribute("aria-label",themeBtn.title);
+}
+function updateNavActive(){aside.querySelectorAll(".nav-item[data-sec]").forEach(b=>b.classList.toggle("active",!q&&b.dataset.sec===st.sec));}
+function updateFavBadge(){const b=aside.querySelector('.nav-item[data-sec="fav"] .badge');if(b)b.textContent=favs.size;}
+function updateColorUI(){
+const hv=$("hexVal");if(hv)hv.textContent=st.color.toUpperCase();
+aside.querySelectorAll(".swatch").forEach(s=>{const on=s.dataset.color===st.color;s.classList.toggle("active",on);s.setAttribute("aria-pressed",on);});
+const p=$("picker");if(p&&p.value!==st.color)p.value=st.color;
+}
+function updateThemeUI(){aside.querySelectorAll("[data-tm]").forEach(b=>{const on=b.dataset.tm===st.theme;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on);});updateThemeBtn();}
+function updateTopbar(list){
+const t=T(),li=LI();
+if(q){tile.innerHTML=icon("search");ttl.textContent=t.results;sub.textContent=sym(list.length);}
+else{
+const s=SECMAP.get(st.sec);
+tile.textContent=st.sec==="all"?"⋃":st.sec==="fav"?"★":s.g;
+ttl.textContent=st.sec==="all"?t.all:st.sec==="fav"?t.favorites:s.n[li];
+sub.textContent=sym(list.length);
+}
+tile.classList.remove("pop");void tile.offsetWidth;tile.classList.add("pop");
+}
+function introHTML(list){
+const t=T(),li=LI();
+if(q){
+return '<div class="intro"><p class="lead">'+tpl(t.foundTpl,{n:list.length,sym:pl(list.length,t.symForms),q:"<b>"+esc(q)+"</b>"})+'</p><div class="chips"><button class="chip btn ripple" data-act="reset">'+icon("x")+esc(t.resetSearch)+'</button></div></div>';
+}
+const s=SECMAP.get(st.sec);
+const lead=st.sec==="all"?t.allDesc:st.sec==="fav"?t.favDesc:s.d[li];
+let chips='<span class="chip">'+esc(sym(list.length))+'</span><span class="chip hint">'+icon("copy")+esc(t.hint)+'</span>';
+if(s)chips+='<a class="chip wiki" href="'+wikiUrl(s)+'" target="_blank" rel="noopener noreferrer" title="'+esc(t.wikiOpen)+'">'+icon("ext")+esc(t.wiki)+'</a>';
+return '<div class="intro"><p class="lead">'+esc(lead)+'</p><div class="chips">'+chips+'</div></div>';
+}
+function cardHTML(it,i,anim,chip){
+const li=LI(),name=li?it.en:it.rn,desc=li?it.ed:it.rd,t=T();
+const n=[...it.g].length,gc=n<=1?"g1":n===2?"g2":n===3?"g3":"g4";
+const uni=n<=2?it.cps.map(c=>"U+"+c.toString(16).toUpperCase().padStart(4,"0")).join(" "):t.notation;
+const on=favs.has(it.id),starLbl=on?t.favRemove:t.favAdd;
+const aria=esc(tpl(t.copyAria,{g:it.g,name}));
+let h='<div class="card ripple'+(anim?" anim":"")+'" role="button" tabindex="0" data-id="'+it.id+'" data-g="'+esc(it.g)+'" style="--d:'+Math.min(i*16,380)+'ms" aria-label="'+aria+'" title="'+aria+'">';
+h+='<div class="card-top"><span class="glyph '+gc+'">'+esc(it.g)+'</span><span class="acts"><button class="star'+(on?" on":"")+'" aria-pressed="'+on+'" aria-label="'+esc(starLbl)+'" title="'+esc(starLbl)+'">'+icon("star")+'</button><span class="copy-ic" aria-hidden="true">'+icon("copy","i-copy")+icon("check","i-check")+'</span></span></div>';
+h+='<span class="name">'+hi(name)+'</span><span class="desc">'+hi(desc)+'</span>';
+if(it.ex)h+='<span class="ex"><code>'+hi(it.ex)+'</code></span>';
+h+='<span class="meta"><span class="uni" title="'+esc(tpl(t.uniAria,{u:uni}))+'">'+esc(uni)+'</span>';
+if(chip)h+='<span class="sec-chip c'+(it.si%3)+'">'+esc((it.sec.sn||it.sec.n)[li])+'</span>';
+h+='</span></div>';
+return h;
+}
+function gridHTML(list,reason){
+if(!list.length){
+const t=T();
+return '<div class="empty"><div class="empty-g">'+(q?"∅":"☆")+'</div><h2>'+esc(q?t.emptyTitle:t.emptyFavTitle)+'</h2><p>'+esc(q?t.emptyHint:t.emptyFavHint)+'</p><button class="btn-primary ripple" data-act="'+(q?"reset":"goall")+'">'+esc(q?t.resetSearch:t.goAll)+'</button></div>';
+}
+const anim=reason==="nav"||reason==="init"||reason==="lang";
+const chip=!!q||st.sec==="all"||st.sec==="fav";
+return '<div class="grid">'+list.map((it,i)=>cardHTML(it,i,anim,chip)).join("")+'</div>';
+}
+function footHTML(){
+const t=T(),src=SECMAP.get("special");
+return '<footer class="foot"><p>'+esc(t.sourceNote)+' <a href="'+wikiUrl(src)+'" target="_blank" rel="noopener noreferrer">'+esc(t.sourceLink)+icon("ext")+'</a></p><p>'+esc(t.offline)+'</p></footer>';
+}
+function renderContent(reason){
+makeRx();
+const list=currentList();
+updateTopbar(list);updateNavActive();
+content.innerHTML=introHTML(list)+gridHTML(list,reason)+footHTML();
+if(reason!=="keep")content.scrollTop=0;
+}
+function toast(kind,glyph,msg){
+clearTimeout(toastTimer);
+toastEl.className="toast show "+kind;
+toastEl.innerHTML='<span class="tg">'+(kind==="ok"?esc(glyph):icon(kind==="err"?"x":"star"))+'</span><span class="tm">'+esc(msg)+'</span>';
+toastTimer=setTimeout(()=>{toastEl.classList.remove("show");},2000);
+}
+async function copyText(s){
+try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(s);return true;}}catch(e){}
+try{
+const prev=document.activeElement;
+const ta=document.createElement("textarea");
+ta.value=s;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";
+document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,s.length);
+const ok=document.execCommand("copy");ta.remove();
+if(prev&&prev.focus)prev.focus({preventScroll:true});
+return ok;
+}catch(e){return false;}
+}
+async function doCopy(card){
+const g=card.dataset.g,ok=await copyText(g),t=T();
+if(ok){card.classList.add("copied");clearTimeout(card._ct);card._ct=setTimeout(()=>card.classList.remove("copied"),950);toast("ok",g,t.copied);}
+else toast("err","",t.copyFail);
+}
+function toggleFav(btn){
+const card=btn.closest(".card"),id=card.dataset.id,t=T();
+const had=favs.has(id);
+if(had)favs.delete(id);else favs.add(id);
+save(true);
+const on=!had,lbl=on?t.favRemove:t.favAdd;
+btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",on);btn.setAttribute("aria-label",lbl);btn.title=lbl;
+updateFavBadge();
+toast("fav","",on?t.favAdded:t.favRemoved);
+if(st.sec==="fav"&&!q){const sc=content.scrollTop;renderContent("keep");content.scrollTop=sc;}
+}
+function setSec(id){
+st.sec=id;q="";input.value="";searchWrap.classList.remove("has-q");clearBtn.hidden=true;
+save(true);renderContent("nav");
+}
+function setTheme(m){st.theme=m;SM.apply();updateThemeUI();save(true);}
+function setLang(l){
+if(st.lang===l)return;
+st.lang=l;save(true);SM.apply();
+renderSidebar();updateTopbarStatic();renderContent("lang");
+}
+function setColor(c,live){
+st.color=c.toLowerCase();SM.apply();updateColorUI();save(!live);
+}
+function randomColor(btn){
+const h=Math.random()*360,c=.11+Math.random()*.06;
+setColor(SM.tone(h,c,50+Math.random()*10),false);
+if(btn){btn.classList.remove("spin");void btn.offsetWidth;btn.classList.add("spin");}
+}
+function clearSearch(){q="";input.value="";searchWrap.classList.remove("has-q");clearBtn.hidden=true;renderContent("nav");}
+function openDrawer(){
+if(desktopMQ.matches)return;
+drawerOpen=true;lastFocus=document.activeElement;
+aside.classList.add("open");backdrop.classList.add("show");
+menuBtn.setAttribute("aria-expanded","true");mainEl.setAttribute("aria-hidden","true");
+const c=aside.querySelector(".close-btn");if(c)c.focus();
+}
+function closeDrawer(){
+if(!drawerOpen)return;
+drawerOpen=false;
+aside.classList.remove("open");backdrop.classList.remove("show");
+menuBtn.setAttribute("aria-expanded","false");mainEl.removeAttribute("aria-hidden");
+if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});
+}
+aside.addEventListener("click",e=>{
+const b=e.target.closest("[data-sec],[data-tm],[data-color],[data-lang],[data-act],[data-close]");
+if(!b)return;
+if(b.hasAttribute("data-close")){closeDrawer();return;}
+if(b.dataset.sec){setSec(b.dataset.sec);closeDrawer();return;}
+if(b.dataset.tm){setTheme(b.dataset.tm);return;}
+if(b.dataset.color){setColor(b.dataset.color,false);return;}
+if(b.dataset.lang){setLang(b.dataset.lang);return;}
+if(b.dataset.act==="rand")randomColor(b);
+});
+aside.addEventListener("input",e=>{if(e.target.id==="picker")setColor(e.target.value,true);});
+aside.addEventListener("change",e=>{if(e.target.id==="picker")setColor(e.target.value,false);});
+content.addEventListener("click",e=>{
+const star=e.target.closest(".star");
+if(star){toggleFav(star);return;}
+const act=e.target.closest("[data-act]");
+if(act){if(act.dataset.act==="reset")clearSearch();else if(act.dataset.act==="goall")setSec("all");return;}
+const card=e.target.closest(".card");
+if(card)doCopy(card);
+});
+content.addEventListener("keydown",e=>{
+if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("card")){e.preventDefault();doCopy(e.target);}
+});
+input.addEventListener("input",()=>{
+q=input.value.trim();
+searchWrap.classList.toggle("has-q",!!input.value);
+clearBtn.hidden=!input.value;
+renderContent("search");
+});
+input.addEventListener("keydown",e=>{if(e.key==="Enter")input.blur();});
+clearBtn.addEventListener("click",()=>{clearSearch();input.focus();});
+menuBtn.addEventListener("click",()=>{drawerOpen?closeDrawer():openDrawer();});
+backdrop.addEventListener("click",closeDrawer);
+langBtn.addEventListener("click",()=>setLang(st.lang==="ru"?"en":"ru"));
+themeBtn.addEventListener("click",()=>setTheme(st.theme==="system"?"light":st.theme==="light"?"dark":"system"));
+content.addEventListener("scroll",()=>{topbar.classList.toggle("scrolled",content.scrollTop>4);},{passive:true});
+document.addEventListener("keydown",e=>{
+const typing=e.target.closest&&e.target.closest("input,textarea,[contenteditable]");
+if(e.key==="/"&&!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();closeDrawer();input.focus();input.select();}
+else if(e.key==="Escape"){
+if(drawerOpen)closeDrawer();
+else if(q){clearSearch();input.blur();}
+else if(document.activeElement===input)input.blur();
+}
+else if(e.key==="Tab"&&drawerOpen){
+const f=[...aside.querySelectorAll("button,input")].filter(x=>x.offsetParent!==null);
+if(!f.length)return;
+const first=f[0],last=f[f.length-1];
+if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+}
+});
+document.addEventListener("pointerdown",e=>{
+if(reducedMotion.matches)return;
+const r=e.target.closest(".ripple");
+if(!r||e.target.closest(".star")||e.target.closest("input"))return;
+const rect=r.getBoundingClientRect(),d=Math.max(rect.width,rect.height)*2.1;
+const inkEl=document.createElement("span");
+inkEl.className="ripple-ink";
+inkEl.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-rect.left-d/2)+"px;top:"+(e.clientY-rect.top-d/2)+"px";
+r.appendChild(inkEl);
+setTimeout(()=>inkEl.remove(),700);
+});
+function onScheme(){if(st.theme==="system")SM.apply();}
+if(SM.mq.addEventListener)SM.mq.addEventListener("change",onScheme);else if(SM.mq.addListener)SM.mq.addListener(onScheme);
+function onDesktop(){if(desktopMQ.matches)closeDrawer();}
+if(desktopMQ.addEventListener)desktopMQ.addEventListener("change",onDesktop);else if(desktopMQ.addListener)desktopMQ.addListener(onDesktop);
+renderSidebar();
+updateTopbarStatic();
+renderContent("init");
+})();
+</script>
+</body>
+</html>
