@@ -396,28 +396,6 @@
     ]
   },
   {
-    "id": "FFMPEGo",
-    "added": "2026-11-17T00:00:18+03:00",
-    "title": "FFMPEGo",
-    "description": "Браузерный конвертер на ffmpeg.wasm. Всё работает локально в браузере",
-    "info": "",
-    "icon": "icon.svg",
-    "color": "",
-    "ai": "Kimi K2.8 Preview",
-    "platform": "both",
-    "tags": [
-      "Tool",
-      "Media"
-    ],
-    "languages": [
-      "ru"
-    ],
-    "screenshots": [
-      "screenshots/screenshot-1.webp",
-      "screenshots/screenshot-2.webp"
-    ]
-  },
-  {
     "id": "emoji-picker",
     "added": "2026-11-17T00:00:19+03:00",
     "title": "Эмодзиатор",
@@ -1150,6 +1128,29 @@
     ],
     "languages": [
       "ru"
+    ],
+    "screenshots": [
+      "screenshots/screenshot-1.webp",
+      "screenshots/screenshot-2.webp"
+    ]
+  },
+  {
+    "id": "FFMPEGo",
+    "added": "2026-12-18T00:37:00+03:00",
+    "title": "FFMPEGo",
+    "description": "Браузерный конвертер на ffmpeg.wasm. Всё работает локально в браузере",
+    "info": "",
+    "icon": "icon.svg",
+    "color": "",
+    "ai": "Kimi K2.8 Preview",
+    "platform": "both",
+    "tags": [
+      "Tool",
+      "Media"
+    ],
+    "languages": [
+      "ru",
+      "en"
     ],
     "screenshots": [
       "screenshots/screenshot-1.webp",
