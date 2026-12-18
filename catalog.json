@@ -1141,7 +1141,7 @@
     "description": "Браузерный конвертер на ffmpeg.wasm. Всё работает локально в браузере",
     "info": "",
     "icon": "icon.svg",
-    "color": "",
+    "color": "#f59e0b",
     "ai": "Kimi K2.8 Preview",
     "platform": "both",
     "tags": [

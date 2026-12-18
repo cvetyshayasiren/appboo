@@ -3,32 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0f0d">
+<meta name="theme-color" content="#0f0b07">
 <title>FFMPEGo</title>
-<link id="fav" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233ecf6e'/%3E%3Cpath d='M24 20l20 12-20 12z' fill='white'/%3E%3C/svg%3E">
+<link id="fav" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f59e0b'/%3E%3Cpath d='M24 20l20 12-20 12z' fill='white'/%3E%3C/svg%3E">
 <script>
 /* pre-paint boot: prefs + palette, hardened so it can never kill the app */
 (function(){
   var PRESETS=['#3ecf6e','#8b5cf6','#06b6d4','#f59e0b','#ec4899','#3b82f6'];
-  var prefs={theme:'system',color:null,lang:'ru',views:[]};
+  var DEFAULT_COLOR='#f59e0b';/* оранжевый — базовый цвет по умолчанию */
+  var prefs={theme:'system',color:null,colorChosen:false,lang:'ru',views:[]};
   try{
     var raw=localStorage.getItem('ffmpego:prefs');
     if(raw){var s=JSON.parse(raw);
       if(s&&typeof s==='object'){
         if(s.theme==='light'||s.theme==='dark'||s.theme==='system')prefs.theme=s.theme;
         if(typeof s.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(s.color))prefs.color=s.color;
+        if(typeof s.colorChosen==='boolean')prefs.colorChosen=s.colorChosen;
         if(s.lang==='ru'||s.lang==='en')prefs.lang=s.lang;
         if(Array.isArray(s.views))prefs.views=s.views.slice(0,6);
       }}
   }catch(e){}
-  if(!prefs.color)prefs.color=PRESETS[Math.floor(Math.random()*PRESETS.length)];
+  /* цвет по умолчанию — оранжевый; прежний «случайный» цвет сбрасывается,
+     осознанно выбранный пользователем (colorChosen) сохраняется */
+  if(!prefs.color||!prefs.colorChosen)prefs.color=DEFAULT_COLOR;
   function save(){try{localStorage.setItem('ffmpego:prefs',JSON.stringify(prefs));}catch(e){}}
   function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
   function hexHsl(hex){
-    hex=String(hex||'#3ecf6e').replace('#','');
+    hex=String(hex||DEFAULT_COLOR).replace('#','');
     if(hex.length===3)hex=hex.charAt(0)+hex.charAt(0)+hex.charAt(1)+hex.charAt(1)+hex.charAt(2)+hex.charAt(2);
     var r=parseInt(hex.slice(0,2),16)/255,g=parseInt(hex.slice(2,4),16)/255,b=parseInt(hex.slice(4,6),16)/255;
-    if(!isFinite(r)||!isFinite(g)||!isFinite(b)){r=0.24;g=0.81;b=0.43;}
+    if(!isFinite(r)||!isFinite(g)||!isFinite(b)){r=0.96;g=0.62;b=0.04;}
     var mx=Math.max(r,g,b),mn=Math.min(r,g,b),h=0,s=0,l=(mx+mn)/2,d=mx-mn;
     if(d>0){s=l>0.5?d/(2-mx-mn):d/(mx+mn);
       if(mx===r)h=(g-b)/d+(g<b?6:0);else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}
@@ -85,9 +89,9 @@
 :root{
   --bg:#0b0f0d;--bg2:#101613;--surface:#131a16;--surface2:#18211c;--surface3:#202b24;--overlay:#161e19;
   --text:#e8f0ea;--text2:#a9bcb0;--text3:#7d9184;--outline:#2a3a30;--outline2:#3d5346;
-  --primary:#3ecf6e;--on-primary:#06210f;--primary-c:#173d26;--on-primary-c:#c9f3d6;
+  --primary:#f59e0b;--on-primary:#241503;--primary-c:#3d2c12;--on-primary-c:#f2dcb1;
   --secondary:#d9c15a;--tertiary:#5ad9c1;--success:#4fc98a;--warning:#e5b04a;--danger:#e56a5a;--info:#5aa7e5;
-  --scrim:rgba(2,8,4,.62);--glow:rgba(62,207,110,.3);--shadow:0 10px 30px rgba(0,0,0,.5);
+  --scrim:rgba(2,8,4,.62);--glow:rgba(245,158,11,.3);--shadow:0 10px 30px rgba(0,0,0,.5);
   --term-bg:#0a120d;--term-text:#d9e8dd;--term-dim:#75907e;
   --tk-flag:#7dd3fc;--tk-num:#fbbf24;--tk-file:#86efac;--tk-val:#e2e8f0;--tk-out:#f0abfc;--tk-err:#fda4af;
   --r:16px;--r2:11px;--mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,Menlo,monospace;
@@ -272,6 +276,7 @@ video.media{background:transparent}
 .opchips button:hover{border-color:var(--outline2);color:var(--text)}
 .opchips button.on{background:var(--primary-c);color:var(--on-primary-c);border-color:color-mix(in srgb,var(--primary) 45%,transparent)}
 .opchips button.on .ic{color:var(--on-primary-c)}
+.opchips button:disabled{opacity:.45;cursor:not-allowed}
 .opbody{flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding:2px 14px 16px}
 .oppane{display:none;flex-direction:column;gap:11px;animation:fadein .25s ease;min-width:0}
 .oppane.on{display:flex}
@@ -319,9 +324,9 @@ input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;b
 .combo-btn.open{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 20%,transparent)}
 .combo-btn span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:12.5px}
 .combo-btn .ic{width:14px;height:14px;color:var(--text3)}
-.combo-pop{position:fixed;z-index:60;background:var(--overlay);border:1px solid var(--outline2);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;animation:fadein .16s ease}
+.combo-pop{position:fixed;z-index:60;background:var(--overlay);border:1px solid var(--outline2);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;animation:fadein .16s ease;pointer-events:auto}
 .combo-search{border:none!important;border-radius:0!important;border-bottom:1px solid var(--outline)!important;background:transparent!important;box-shadow:none!important;padding:10px 12px!important}
-.combo-list{max-height:262px;overflow-y:auto;overflow-x:hidden;padding:5px}
+.combo-list{max-height:262px;overflow-y:auto;overflow-x:hidden;padding:5px;overscroll-behavior:contain}
 .combo-item{padding:7px 9px;border-radius:8px;cursor:pointer}
 .combo-item b{display:block;font-family:var(--mono);font-size:12.5px;font-weight:600}
 .combo-item small{color:var(--text3);font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -376,7 +381,7 @@ input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;b
 #mnav button.on{color:var(--primary);background:color-mix(in srgb,var(--primary) 10%,transparent)}
 #mnav .ic{width:19px;height:19px}
 #popLayer{position:fixed;inset:0;z-index:55;pointer-events:none}
-.pop{position:fixed;pointer-events:auto;width:min(330px,calc(100vw - 16px));background:var(--overlay);border:1px solid var(--outline2);border-radius:14px;box-shadow:var(--shadow);padding:14px;animation:fadein .18s ease;max-height:min(480px,80dvh);overflow-y:auto;overflow-x:hidden}
+.pop{position:fixed;pointer-events:auto;width:min(330px,calc(100vw - 16px));background:var(--overlay);border:1px solid var(--outline2);border-radius:14px;box-shadow:var(--shadow);padding:14px;animation:fadein .18s ease;max-height:min(480px,80dvh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .pop h3{font-size:13px;font-weight:800;margin-bottom:10px}
 .pop .sect{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin:12px 0 7px}
 .swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
@@ -613,6 +618,8 @@ input[type="color"]{width:46px;height:36px;border:1px solid var(--outline);borde
       <div class="oppane on" id="pane-convert">
         <p class="hint" data-i18n="cv.hint"></p>
         <div class="row"><label class="lab" data-i18n="cv.container"></label><div id="cvContainer"></div></div>
+        <div class="row hidden" id="cvIqRow"><label class="lab" data-i18n="cv.iq" data-i18n-tip="cv.iqTip"></label>
+          <div class="rrow"><input type="range" id="cvIq" min="1" max="10" step="1" value="2"><output id="cvIqV"></output></div></div>
         <div class="row" id="cvVrow"><label class="lab" data-i18n="cv.vcodec"></label><div id="cvVcodec"></div></div>
         <div class="row" id="cvQrow"><label class="lab" data-i18n="cv.quality" data-i18n-tip="cv.crfTip"></label>
           <div class="rrow"><input type="range" id="cvCrf" min="0" max="51" step="1" value="23"><output id="cvCrfV"></output></div></div>
@@ -860,16 +867,16 @@ function uid(){return Math.random().toString(36).slice(2,10);}
 function icon(n,style){return '<svg class="ic"'+(style?' style="'+style+'"':'')+'><use href="#i-'+n+'"/></svg>';}
 function on(id,ev,fn){var el=$(id);if(el)el.addEventListener(ev,fn);}
 var B=window.__ffboot;
-if(!B||!B.prefs){B={prefs:{theme:'system',color:'#3ecf6e',lang:'ru',views:[]},presets:['#3ecf6e','#8b5cf6','#06b6d4','#f59e0b','#ec4899','#3b82f6'],ok:false};window.__ffboot=B;}
+if(!B||!B.prefs){B={prefs:{theme:'system',color:'#f59e0b',colorChosen:false,lang:'ru',views:[]},presets:['#3ecf6e','#8b5cf6','#06b6d4','#f59e0b','#ec4899','#3b82f6'],ok:false};window.__ffboot=B;}
 if(!B.presets)B.presets=['#3ecf6e','#8b5cf6','#06b6d4','#f59e0b','#ec4899','#3b82f6'];
 if(!Array.isArray(B.prefs.views))B.prefs.views=[];
 function savePrefs(){try{localStorage.setItem('ffmpego:prefs',JSON.stringify(B.prefs));}catch(e){}}
 B.save=savePrefs;
 function hexHsl(hex){
-  hex=String(hex||'#3ecf6e').replace('#','');
+  hex=String(hex||'#f59e0b').replace('#','');
   if(hex.length===3)hex=hex.charAt(0)+hex.charAt(0)+hex.charAt(1)+hex.charAt(1)+hex.charAt(2)+hex.charAt(2);
   var r=parseInt(hex.slice(0,2),16)/255,g=parseInt(hex.slice(2,4),16)/255,b=parseInt(hex.slice(4,6),16)/255;
-  if(!isFinite(r)||!isFinite(g)||!isFinite(b)){r=0.24;g=0.81;b=0.43;}
+  if(!isFinite(r)||!isFinite(g)||!isFinite(b)){r=0.96;g=0.62;b=0.04;}
   var mx=Math.max(r,g,b),mn=Math.min(r,g,b),h=0,s=0,l=(mx+mn)/2,d=mx-mn;
   if(d>0){s=l>0.5?d/(2-mx-mn):d/(mx+mn);
     if(mx===r)h=(g-b)/d+(g<b?6:0);else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;}
@@ -974,10 +981,11 @@ D('meta.type','Тип','Type');D('meta.size','Размер','Size');D('meta.dims
 D('ops.title','Операции','Operations');
 D('op.convert','Конвертация','Convert');D('op.transform','Обрезка','Trim & crop');D('op.video','Фильтры','Filters');D('op.audio','Аудио','Audio');
 D('op.gif','GIF/кадры','GIF/frames');D('op.meta','Метаданные','Metadata');D('op.batch','Пакет','Batch');D('op.adv','Команда','Command');
-D('cv.hint','Кодеки и параметры подстраиваются под контейнер. Списки обновятся из самого FFmpeg после загрузки ядра.','Codecs and options adapt to the container. Lists refresh from FFmpeg itself once the core loads.');
+D('cv.hint','Контейнер подстраивается под выбранный файл, кодеки — под контейнер. Списки обновятся из самого FFmpeg после загрузки ядра.','The container follows the selected file; codecs adapt to the container. Lists refresh from FFmpeg itself once the core loads.');
 D('cv.container','Контейнер','Container');D('cv.vcodec','Видеокодек','Video codec');D('cv.acodec','Аудиокодек','Audio codec');
 D('cv.quality','Качество (CRF)','Quality (CRF)');D('cv.crfTip','Меньше значение — выше качество и больше файл','Lower value = better quality, larger file');
 D('cv.preset','Пресет скорости','Speed preset');D('cv.abr','Битрейт аудио','Audio bitrate');
+D('cv.iq','Качество (q:v)','Quality (q:v)');D('cv.iqTip','Меньше значение — выше качество и больше файл','Lower value = better quality, larger file');
 D('tr.trim','Обрезка по времени','Time trim');D('tr.start','Начало, с','Start, s');D('tr.end','Конец, с','End, s');
 D('tr.crop','Кадрирование','Crop');D('tr.cropTip','Рамку можно двигать и тянуть прямо на превью','Drag and resize the frame right on the preview');
 D('tr.x','X','X');D('tr.y','Y','Y');D('tr.w','Ширина','Width');D('tr.h','Высота','Height');
@@ -1161,7 +1169,7 @@ function updateThemeBtn(){
   if(btn){var s=t('hdr.theme')+': '+t('theme.'+m);btn.title=s;btn.setAttribute('aria-label',s);}
 }
 function setThemeMode(m){B.prefs.theme=m;savePrefs();applyTheme();updateThemeBtn();}
-function setColor(c){if(!/^#[0-9a-fA-F]{6}$/.test(c))return;B.prefs.color=c;savePrefs();applyTheme();}
+function setColor(c){if(!/^#[0-9a-fA-F]{6}$/.test(c))return;B.prefs.color=c;B.prefs.colorChosen=true;savePrefs();applyTheme();}
 function buildPalettePop(el){
   var html='<h3>'+esc(t('pal.title'))+'</h3><div class="sect">'+esc(t('pal.presets'))+'</div><div class="swatches">'
     +B.presets.map(function(c){return '<button class="swatch'+(c.toLowerCase()===String(B.prefs.color).toLowerCase()?' on':'')+'" data-c="'+c+'" style="background:'+c+'" title="'+c+'" aria-label="'+c+'"></button>';}).join('')
@@ -1250,7 +1258,7 @@ function mimeOf(n){return MIME[extOf(n)]||'application/octet-stream';}
 function codecForExt(e){return {mp3:'libmp3lame',wav:'pcm_s16le',ogg:'libvorbis',oga:'libvorbis',flac:'flac',m4a:'aac',aac:'aac',opus:'libopus',webm:'libopus',mp4:'aac',mkv:'aac',mov:'aac',avi:'libmp3lame'}[e]||'aac';}
 var S={op:'convert',lastOp:'convert',tab:'source',files:[],results:[],activeId:null,resultId:null,libQ:'',libF:'all',libSort:'time',running:false,cancelled:false,batchInner:false,coreLoading:false,lastSrc:null,busyLabel:null,logOpen:false,logStick:true,advTouched:false,catTab:'filters',btStatus:{},catalog:{filters:[],codecs:[],formats:[],loaded:false}};
 var prm={
- convert:{container:'mp4',vcodec:'libx264',acodec:'aac',crf:23,preset:'medium',abr:'192k'},
+ convert:{container:'mp4',vcodec:'libx264',acodec:'aac',crf:23,preset:'medium',abr:'192k',q:2},
  transform:{start:0,end:0,cropOn:false,x:0,y:0,w:0,h:0,scaleOn:false,sw:0,sh:0,lock:true,fps:'src',ar:'src',arMode:'crop'},
  video:{rot:'0',hf:false,vf:false,speed:1,bright:0,contrast:1,sat:1,hue:0,blur:0,sharp:0,gray:false,denoise:false,vignette:false},
  audio:{mode:'process',vol:100,norm:false,fi:0,fo:0,tempo:1,fmt:'mp3',codec:'libmp3lame',br:'192k',sr:'44100',ch:'2',srcId:'',shortest:true},
@@ -1298,6 +1306,29 @@ function onFileMeta(item){
   updateDual();layoutCrop();renderInfoStrip(item);renderLibrary();updateCommand();
  }else if(S.tab==='result'&&S.resultId===item.id){renderInfoStrip(item);}
 }
+var OP_KINDS={video:['video','image'],audio:['video','audio'],gif:['video']};
+function opOK(op,k){var a=OP_KINDS[op];return !a||!k||a.indexOf(k)>=0;}
+function containersFor(k){var a=CONTAINERS.slice();if(!k)return a;
+ return a.sort(function(x,y){return (kindOfExt(x.value)===k?0:1)-(kindOfExt(y.value)===k?0:1);});}
+function defaultContainerFor(f){
+ if(f.kind==='video')return 'mp4';
+ if(f.kind==='audio')return 'mp3';
+ /* для изображений по умолчанию осмысленная конвертация: png/webp/bmp/tiff → jpg, jpg/gif → png */
+ return ['png','webp','bmp','tiff','tif','avif'].indexOf(f.ext)>=0?'jpg':'png';}
+function adaptOpsForFile(f){
+ var k=f?f.kind:null;
+ qsa('#opChips button').forEach(function(b){b.disabled=!opOK(b.getAttribute('data-op'),k);});
+ if(!opOK(S.op,k))setOp('convert');
+ cvContainer.setItems(containersFor(k));
+ var ck=kindOfExt(prm.convert.container);
+ if(k&&ck&&ck!==k){
+  var d=defaultContainerFor(f);prm.convert.container=d;var dk=kindOfExt(d);
+  if(dk==='video'){prm.convert.vcodec=d==='webm'?'libvpx-vp9':'libx264';prm.convert.acodec=d==='webm'?'libopus':'aac';}
+  else if(dk==='audio'){prm.convert.acodec=codecForExt(d);}
+  cvContainer.set(d);cvVcodec.set(prm.convert.vcodec);cvAcodec.set(prm.convert.acodec);
+ }
+ syncConvertRows();
+}
 function selectFile(id,switchView){
  S.activeId=id;S.tab='source';var f=active();
  prm.transform.start=0;prm.transform.end=f&&f.dur?Math.round(f.dur*10)/10:0;
@@ -1306,13 +1337,14 @@ function selectFile(id,switchView){
  $('trStart').value=prm.transform.start;$('trEnd').value=prm.transform.end;
  $('trX').value=0;$('trY').value=0;$('trW').value=prm.transform.w;$('trH').value=prm.transform.h;
  $('trSW').value=prm.transform.sw;$('trSH').value=prm.transform.sh;
- renderLibrary();renderPreview();updateDual();updateReplaceOptions();updateCommand();
+ renderLibrary();renderPreview();updateDual();updateReplaceOptions();adaptOpsForFile(f);updateCommand();
  if(mobile()&&switchView!==false)SH.view('studio');
 }
 function removeFile(id){
  var idx=S.files.findIndex(function(f){return f.id===id;});if(idx<0)return;
  var item=S.files[idx];S.files.splice(idx,1);written.delete(item.fsName);delete prm.batch.sel[id];
  if(S.activeId===id){S.activeId=S.files.length?S.files[Math.min(idx,S.files.length-1)].id:null;if(S.activeId)selectFile(S.activeId,false);}
+ if(!S.activeId)adaptOpsForFile(null);
  renderLibrary();renderPreview();updateBatch();updateReplaceOptions();updateAdvFiles();updateDual();updateCommand();
  toast('warn',t('lib.removed',{name:item.name}),{action:{label:t('lib.restore'),fn:function(){S.files.splice(Math.min(idx,S.files.length),0,item);if(!S.activeId)selectFile(item.id,false);renderLibrary();updateBatch();updateReplaceOptions();updateAdvFiles();updateCommand();}},onExpire:function(){URL.revokeObjectURL(item.url);}});
 }
@@ -1623,7 +1655,15 @@ function writeInput(item){if(written.has(item.fsName))return Promise.resolve();
  return item.blob.arrayBuffer().then(function(buf){return ff.writeFile(item.fsName,new Uint8Array(buf));}).then(function(){written.add(item.fsName);});}
 function raceCancel(p){return new Promise(function(res,rej){cancelReject=rej;if(S.cancelled){rej({cancelled:true});return;}p.then(res,rej);});}
 function parseFilters(lines){var out=[];lines.forEach(function(l){var m=l.match(/^\s*([TSC.]{3})\s+([A-Za-z0-9_]+)\s+(\S+)\s+(.*)$/);if(m&&m[3].indexOf('->')>=0)out.push({name:m[2],flags:m[1],io:m[3],desc:m[4]});});return out;}
-function parseCodecs(lines){var out=[];lines.forEach(function(l){var m=l.match(/^\s*([D.][E.][VAS.][I.][L.][S.])\s+(\S+)\s+(.*)$/);if(m)out.push({name:m[2],flags:m[1],desc:m[3],dec:m[1][0]==='D',enc:m[1][1]==='E',type:m[1][2]==='V'?'video':m[1][2]==='A'?'audio':'other'});});return out;}
+function parseCodecs(lines){var out=[];lines.forEach(function(l){var m=l.match(/^\s*([D.][E.][VAS.][I.][L.][S.])\s+(\S+)\s+(.*)$/);if(!m)return;
+  var flags=m[1],name=m[2],desc=m[3];
+  var dec=flags[0]==='D',enc=flags[1]==='E',type=flags[2]==='V'?'video':flags[2]==='A'?'audio':'other';
+  /* современные FFmpeg перечисляют реальные энкодеры в описании: «(encoders: libx264 …)»;
+     имя кодека (h264, mp3) не всегда можно использовать как -c:v — нужен именно энкодер */
+  var em=desc.match(/\(encoders:\s*([^)]*)\)/);
+  var encoders=em?em[1].trim().split(/\s+/).filter(Boolean):(enc?[name]:[]);
+  var shortDesc=desc.replace(/\s*\((?:decoders|encoders):[^)]*\)/g,'').trim();
+  out.push({name:name,flags:flags,desc:shortDesc,dec:dec,enc:enc,type:type,encoders:encoders});});return out;}
 function parseFormats(lines){var out=[];lines.forEach(function(l){var m=l.match(/^\s*([DE ]{2})\s+(\S+)\s+(.*)$/);if(m&&m[1].trim())out.push({name:m[2],flags:m[1].trim(),desc:m[3]});});return out;}
 function loadCatalog(){
  if(!coreReady)return Promise.resolve();
@@ -1636,8 +1676,12 @@ function loadCatalog(){
 }
 function refreshCodecCombos(){
  if(!S.catalog.codecs)return;
- var encV=S.catalog.codecs.filter(function(c){return c.enc&&c.type==='video';}).map(function(c){return {value:c.name,label:c.name,desc:c.desc};});
- var encA=S.catalog.codecs.filter(function(c){return c.enc&&c.type==='audio';}).map(function(c){return {value:c.name,label:c.name,desc:c.desc};});
+ function encList(type){var seen={},arr=[];
+  S.catalog.codecs.forEach(function(c){if(!c.enc||c.type!==type)return;
+   var names=(c.encoders&&c.encoders.length?c.encoders:[c.name]);
+   names.forEach(function(n){if(seen[n])return;seen[n]=1;arr.push({value:n,label:n,desc:c.desc});});});
+  return arr;}
+ var encV=encList('video'),encA=encList('audio');
  if(encV.length)cvVcodec.setItems(encV);
  if(encA.length){cvAcodec.setItems(encA);auCodec.setItems(encA);}
 }
@@ -1714,7 +1758,7 @@ function getPlan(){
    if(f.kind!=='image')args.push('-c:a',p.acodec,'-b:a',p.abr);else args.push('-an');
    if(ext==='mp4')args.push('-movflags','+faststart');
   }else if(k==='audio'){if(f.kind==='image')return {error:'val.needAudio'};args.push('-vn','-c:a',p.acodec);if(!/pcm_|flac/.test(p.acodec))args.push('-b:a',p.abr);}
-  else{if(f.kind==='video')args.push('-ss','0');args.push('-frames:v','1');if(ext==='jpg'||ext==='jpeg')args.push('-q:v','2');}
+  else{if(f.kind==='video')args.push('-ss','0');args.push('-frames:v','1');if(ext==='jpg'||ext==='jpeg')args.push('-q:v',String(clamp(Math.round(p.q)||2,1,31)));}
   out=uniqueOut(base+'_conv.'+ext);return {args:['-y'].concat(args),out:out,inputs:[f]};
  }
  if(S.op==='transform'){
@@ -1844,7 +1888,12 @@ function runPlan(){
  if(!coreReady){toast('err',t('val.needCore'));return;}
  S.running=true;S.cancelled=false;S.batchInner=false;updateRunUI();setProgress(-1);
  var t0=performance.now(),work=plan.batch?runBatch(plan):runSingle(plan,t0);
- work.catch(function(e){if(e&&e.cancelled)return;toast('err',t((e&&e.key)||'err.exec',(e&&e.vars)||{code:'?'}),{ms:7000});openLogs();})
+ work.catch(function(e){if(e&&e.cancelled)return;
+  var msg;
+  if(e&&e.key)msg=t(e.key,e.vars||{});
+  else if(typeof e==='string'&&e.length)msg=t('err.exec',{code:e.length>90?e.slice(0,90)+'…':e});/* ffmpeg.wasm при падении воркера отклоняет промис строкой */
+  else msg=t('err.exec',{code:(e&&(e.message||e.code))||'?'});
+  toast('err',msg,{ms:7000});openLogs();})
  .then(function(){S.running=false;S.batchInner=false;cancelReject=null;setProgress(null);updateRunUI();updateCommand();});
 }
 function runSingle(plan,t0){
@@ -1975,11 +2024,12 @@ function hookSelect(id,path,after){var el=$(id);if(!el)return;el.value=getPath(p
 function segInit(id,get,set){var box=$(id);if(!box)return function(){};
  function sync(){qsa('button',box).forEach(function(b){b.classList.toggle('on',b.getAttribute('data-m')===get());});}
  box.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;set(b.getAttribute('data-m'));sync();});sync();return sync;}
-function syncConvertRows(){var k=kindOfExt(prm.convert.container)||'video',vc=prm.convert.vcodec;
+function syncConvertRows(){var k=kindOfExt(prm.convert.container)||'video',vc=prm.convert.vcodec,ext=prm.convert.container;
  $('cvVrow').classList.toggle('hidden',k!=='video');
  $('cvQrow').classList.toggle('hidden',k!=='video'||!(/libx264|libx265|libvpx/.test(vc)));
  $('cvProw').classList.toggle('hidden',k!=='video'||!(/libx264|libx265/.test(vc)));
- $('cvArow').classList.toggle('hidden',k==='image');$('cvBrow').classList.toggle('hidden',k==='image');}
+ $('cvArow').classList.toggle('hidden',k==='image');$('cvBrow').classList.toggle('hidden',k==='image');
+ $('cvIqRow').classList.toggle('hidden',!(k==='image'&&(ext==='jpg'||ext==='jpeg')));}
 function syncAudioGroups(){$('auProcess').classList.toggle('hidden',prm.audio.mode!=='process');
  $('auExtract').classList.toggle('hidden',prm.audio.mode!=='extract');$('auReplace').classList.toggle('hidden',prm.audio.mode!=='replace');}
 function syncGifGroups(){$('gfGif').classList.toggle('hidden',prm.gif.mode!=='gif');$('gfFrames').classList.toggle('hidden',prm.gif.mode!=='frames');
@@ -2038,14 +2088,19 @@ function Combo(rootId,opts){
   var r=btn.getBoundingClientRect();p.style.width=Math.max(r.width,280)+'px';
   if(p.offsetWidth>window.innerWidth-16)p.style.width=(window.innerWidth-16)+'px';
   var top=r.bottom+6;p.style.left=clamp(r.left,8,window.innerWidth-p.offsetWidth-8)+'px';p.style.top=top+'px';
-  if(top+p.offsetHeight>window.innerHeight-8)p.style.top=Math.max(8,r.top-p.offsetHeight-6)+'px';
+  /* список ужимается под свободное место на экране — попап не уходит за край и лист скроллится целиком */
+  function fit(){var avail=window.innerHeight-top-60;if(avail<96)avail=96;l.style.maxHeight=Math.min(262,avail)+'px';}
+  fit();
+  if(top+p.offsetHeight>window.innerHeight-8){top=Math.max(8,r.top-p.offsetHeight-6);p.style.top=top+'px';fit();}
   render('');s.focus();
   s.oninput=function(){render(s.value);};
   s.onkeydown=function(e){if(e.key==='Escape'){close();btn.focus();}else if(e.key==='Enter'){var sel=listEl.querySelector('.combo-item.sel')||listEl.querySelector('.combo-item');if(sel)pick(sel.getAttribute('data-v'));}};
   l.onclick=function(e){var it=e.target.closest('.combo-item');if(it)pick(it.getAttribute('data-v'));};}
  btn.onclick=function(){panel?close():openPanel();};label();
  var api={close:close,getValue:function(){return value;},set:function(v){value=v;label();},
-  setItems:function(arr){if(!arr||!arr.length)return;items=arr;if(!arr.some(function(i){return i.value===value;}))value=arr[0].value;label();if(panel)render(search.value);}};
+  setItems:function(arr){if(!arr||!arr.length)return;
+   if(!arr.some(function(i){return i.value===value;}))arr=[{value:value,label:value,desc:''}].concat(arr);/* не теряем текущее значение при обновлении списков */
+   items=arr;label();if(panel)render(search.value);}};
  combos.push(api);return api;
 }
 var CONTAINERS=[{value:'mp4',label:'MP4',desc:'H.264 / AAC'},{value:'mkv',label:'MKV',desc:'Matroska'},{value:'webm',label:'WebM',desc:'VP9 / Opus'},{value:'mov',label:'MOV',desc:'QuickTime'},{value:'avi',label:'AVI',desc:'MPEG-4 / MP3'},{value:'gif',label:'GIF',desc:'image'},{value:'mp3',label:'MP3',desc:'MPEG audio'},{value:'wav',label:'WAV',desc:'PCM'},{value:'ogg',label:'OGG',desc:'Vorbis'},{value:'flac',label:'FLAC',desc:'lossless'},{value:'m4a',label:'M4A',desc:'AAC'},{value:'opus',label:'OPUS',desc:'Opus'},{value:'png',label:'PNG',desc:'image'},{value:'jpg',label:'JPG',desc:'image'},{value:'webp',label:'WebP',desc:'image'},{value:'bmp',label:'BMP',desc:'image'},{value:'tiff',label:'TIFF',desc:'image'}];
@@ -2062,7 +2117,7 @@ function initCombos(){
 }
 /* ---------- bindings ---------- */
 function bindForms(){
- hookRange('cvCrf','convert.crf');hookSelect('cvPreset','convert.preset');hookSelect('cvAbr','convert.abr');
+ hookRange('cvCrf','convert.crf');hookSelect('cvPreset','convert.preset');hookSelect('cvAbr','convert.abr');hookRange('cvIq','convert.q');
  hookNum('trStart','transform.start',function(){updateDual();});hookNum('trEnd','transform.end',function(){updateDual();});
  hookCheck('trCropOn','transform.cropOn',layoutCrop);
  hookNum('trX','transform.x',layoutCrop);hookNum('trY','transform.y',layoutCrop);hookNum('trW','transform.w',layoutCrop);hookNum('trH','transform.h',layoutCrop);
