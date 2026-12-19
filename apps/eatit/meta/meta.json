@@ -1,0 +1,21 @@
+{
+  "title": "EAT IT",
+  "description": "Бесконечная микро-охота: съедай всё мельче себя, расти от пылинки через этапы эволюции и ставь рекорды",
+  "info": "",
+  "icon": "icon.svg",
+  "color": "#3dffc8",
+  "ai": "Qwen4-Max",
+  "platform": "both",
+  "tags": [
+    "Game",
+    "PixelArt",
+    "Survival"
+  ],
+  "languages": [
+    "ru"
+  ],
+  "screenshots": [
+    "screenshots/screenshot-1.webp",
+    "screenshots/screenshot-2.webp"
+  ]
+}
