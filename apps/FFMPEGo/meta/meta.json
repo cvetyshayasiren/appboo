@@ -4,12 +4,14 @@
   "info": "",
   "icon": "icon.svg",
   "color": "#f59e0b",
-  "ai": "Kimi K2.8 Preview",
+  "ai": [
+    "Kimi"
+  ],
   "platform": "both",
   "tags": [
-    "Tool",
-    "Media"
+    "Tool"
   ],
+  "tech": [],
   "languages": [
     "ru",
     "en"

@@ -4,12 +4,14 @@
   "info": "",
   "icon": "icon.svg",
   "color": "",
-  "ai": "Qwen4-Max",
+  "ai": [
+    "Qwen"
+  ],
   "platform": "both",
   "tags": [
-    "Social",
     "Simulation"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

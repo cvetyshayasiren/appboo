@@ -9,10 +9,24 @@ import { join, extname } from "node:path";
 const ROOT = join(new URL("..", import.meta.url).pathname);
 const APPS = join(ROOT, "apps");
 
-const META_KEYS = ["title", "description", "info", "icon", "color", "ai", "platform", "tags", "languages", "screenshots"];
+const META_KEYS = ["title", "description", "info", "icon", "color", "ai", "platform", "tags", "tech", "languages", "screenshots"];
 const KEBCASE_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const PLATFORMS = new Set(["desktop", "mobile", "both"]);
 const SHOT_EXT = new Set([".webp", ".jpg", ".jpeg", ".png"]);
+
+/* --- Словари контролируемых значений (docs/*.json): ключ — каноническое
+       значение, как оно должно стоять в meta.json (для tags это и есть
+       правило Title Case). Отсутствие словаря — MUST-нарушение. Загрузка
+       вызывается после объявления errors/must (см. ниже). --- */
+function loadDict(name) {
+  const path = join(ROOT, "docs", name);
+  if (!existsSync(path)) { must(`docs/${name}`, "файл словаря отсутствует"); return null; }
+  const parsed = softParseJson(readFileSync(path, "utf8"));
+  if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value) || !Object.keys(parsed.value).length) {
+    must(`docs/${name}`, "не является непустым объектом"); return null;
+  }
+  return parsed.value;
+}
 
 /* Мягкий парс: как в плеере — обычный JSON.parse, при ошибке повтор после
    удаления комментариев и висячих запятых. Возвращает { value, strict, error }. */
@@ -70,6 +84,12 @@ const warnings = [];
 
 function must(where, msg) { errors.push(`${where}: ${msg}`); }
 function should(where, msg) { warnings.push(`${where}: ${msg}`); }
+
+const TAG_DICT = loadDict("tags.json");
+const TECH_DICT = loadDict("tech.json");
+const AI_DICT = loadDict("ai.json");
+const TAG_TYPES = new Set(Object.keys(TAG_DICT || {}).filter(k => TAG_DICT[k]?.kind === "type"));
+const TAG_THEMES = new Set(Object.keys(TAG_DICT || {}).filter(k => TAG_DICT[k]?.kind === "theme"));
 
 /* --- Каталог --- */
 let registry = []; // id из каталога, в порядке файла (старые → новые)
@@ -166,6 +186,48 @@ for (const id of registry) {
     should(`apps/${id}/meta/meta.json`, `color «${fields.color}» не в формате #RRGGBB`);
   if ("languages" in fields && !Array.isArray(fields.languages))
     should(`apps/${id}/meta/meta.json`, "languages не массив");
+
+  /* --- Словари: tags — docs/tags.json (ровно 1 тип + максимум 2 темы),
+         ai — docs/ai.json (семейства), tech — docs/tech.json.
+         Каноническое написание ключа словаря и есть правило Title Case.
+         Расширение словаря — отдельное решение (правка docs/*.json). --- */
+  if (TAG_DICT && "tags" in fields) {
+    const tags = fields.tags;
+    if (!Array.isArray(tags)) must(`apps/${id}/meta/meta.json`, "tags не массив");
+    else {
+      const seen = new Set();
+      let types = 0, themes = 0;
+      for (const rawTag of tags) {
+        const tag = String(rawTag).trim();
+        if (!tag) { must(`apps/${id}/meta/meta.json`, "пустой тег в tags"); continue; }
+        if (!TAG_DICT[tag]) { must(`apps/${id}/meta/meta.json`, `тег «${tag}» не из словаря docs/tags.json — расширение словаря отдельное решение`); continue; }
+        if (seen.has(tag)) must(`apps/${id}/meta/meta.json`, `дубликат тега «${tag}»`);
+        seen.add(tag);
+        if (TAG_TYPES.has(tag)) types++;
+        if (TAG_THEMES.has(tag)) themes++;
+      }
+      if (types !== 1) must(`apps/${id}/meta/meta.json`, `тегов типа (kind: "type") — ${types}, должен быть ровно один`);
+      if (themes > 2) must(`apps/${id}/meta/meta.json`, `тегов-тем — ${themes}, максимум 2`);
+    }
+  }
+  if ("ai" in fields) {
+    const ai = fields.ai;
+    if (!Array.isArray(ai)) must(`apps/${id}/meta/meta.json`, "ai не массив (семейства нейросетей — docs/ai.json)");
+    else for (const rawName of ai) {
+      const name = String(rawName).trim();
+      if (!name) { must(`apps/${id}/meta/meta.json`, "пустое значение в ai"); continue; }
+      if (AI_DICT && !AI_DICT[name]) must(`apps/${id}/meta/meta.json`, `ai «${name}» не из словаря docs/ai.json`);
+    }
+  }
+  if ("tech" in fields) {
+    const tech = fields.tech;
+    if (!Array.isArray(tech)) must(`apps/${id}/meta/meta.json`, "tech не массив");
+    else for (const rawName of tech) {
+      const name = String(rawName).trim();
+      if (!name) { must(`apps/${id}/meta/meta.json`, "пустое значение в tech"); continue; }
+      if (TECH_DICT && !TECH_DICT[name]) must(`apps/${id}/meta/meta.json`, `tech «${name}» не из словаря docs/tech.json`);
+    }
+  }
 
   // Объявленные файлы
   for (const shot of Array.isArray(fields.screenshots) ? fields.screenshots : []) {

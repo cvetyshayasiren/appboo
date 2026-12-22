@@ -32,7 +32,7 @@ if (wantConvert) {
   }
 }
 
-const META_ORDER = ["title", "description", "info", "icon", "color", "ai", "platform", "tags", "languages", "screenshots"];
+const META_ORDER = ["title", "description", "info", "icon", "color", "ai", "platform", "tags", "tech", "languages", "screenshots"];
 const ICON_PRIORITY = [".svg", ".png", ".webp", ".jpg", ".jpeg"];
 const SHOT_EXT = new Set([".webp", ".jpg", ".jpeg", ".png"]);
 
@@ -208,9 +208,10 @@ for (const id of folders) {
     info: "",
     icon: iconBest || "",
     color: "",
-    ai: "",
+    ai: [],
     platform: "",
     tags: [],
+    tech: [],
     languages: ["ru"],
     screenshots: []
   };
@@ -220,8 +221,14 @@ for (const id of folders) {
     let v = meta[key];
     switch (key) {
       case "title": norm.title = v == null ? defaults.title : String(v); break;
-      case "description": case "info": case "color": case "ai":
+      case "description": case "info": case "color":
         norm[key] = v == null ? defaults[key] : String(v); break;
+      case "ai": case "tech":
+        // Массив канонических значений из словаря; строка-легаси → одноэлементный массив
+        if (v == null) v = [];
+        else if (typeof v === "string") v = v.trim() ? [v.trim()] : [];
+        else if (!Array.isArray(v)) v = [String(v).trim()];
+        norm[key] = [...new Set(v.map(x => String(x).trim()).filter(Boolean))]; break;
       case "icon": norm.icon = v == null ? defaults.icon : String(v); break;
       case "platform":
         norm.platform = (typeof v === "string" && ["desktop", "mobile", "both"].includes(v.trim())) ? v.trim() : ""; break;

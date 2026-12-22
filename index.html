@@ -1403,6 +1403,46 @@ main {
     border-color: hsla(var(--hue), 60%, 45%, 0.5);
   }
 }
+/* Бейдж стека (библиотеки) — как бейдж нейросети, но сплошная обводка
+   вместо пунктира и иконка-шестерня */
+.tech-badge {
+  --hue: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: hsla(var(--hue), 70%, 55%, 0.16);
+  color: hsl(var(--hue), 80%, 74%);
+  border: 1px solid hsla(var(--hue), 75%, 60%, 0.55);
+  cursor: pointer;
+  font-family: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.tech-badge:hover { transform: translateY(-1px); }
+.tech-filter {
+  background: transparent;
+}
+.tech-filter.active {
+  background: hsla(var(--hue), 70%, 55%, 0.22);
+  box-shadow: 0 0 0 1px hsla(var(--hue), 80%, 60%, 0.25);
+}
+.tech-gear { font-size: 0.9rem; }
+:root[data-theme="light"] .tech-badge {
+  background: hsla(var(--hue), 65%, 50%, 0.14);
+  color: hsl(var(--hue), 55%, 36%);
+  border-color: hsla(var(--hue), 60%, 45%, 0.5);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .tech-badge {
+    background: hsla(var(--hue), 65%, 50%, 0.14);
+    color: hsl(var(--hue), 55%, 36%);
+    border-color: hsla(var(--hue), 60%, 45%, 0.5);
+  }
+}
 /* Бейдж платформы — нейтральный, с иконкой */
 .platform-badge {
   display: inline-flex;
@@ -1799,6 +1839,15 @@ body.app-view .header-catalog-btn { display: inline-flex; }
                 <div class="tag-filters" id="ai-filters" role="group" aria-label="Фильтр по нейросетям"></div>
               </div></div>
             </section>
+            <section class="filter-group filter-accordion" data-accordion="tech">
+              <button class="filter-accordion-toggle" type="button" aria-expanded="false" aria-controls="tech-panel">
+                <span class="filter-label">Стек</span><span class="filter-summary" id="tech-summary">Показать фильтры</span><span class="accordion-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6"/></svg></span>
+              </button>
+              <div class="filter-accordion-panel" id="tech-panel" aria-hidden="true"><div class="filter-accordion-inner">
+                <input id="tech-search" class="filter-search" type="search" placeholder="Поиск по стеку…" autocomplete="off" aria-label="Поиск по стеку">
+                <div class="tag-filters" id="tech-filters" role="group" aria-label="Фильтр по стеку"></div>
+              </div></div>
+            </section>
           </div>
         </div>
       </div>
@@ -1942,11 +1991,19 @@ body.app-view .header-catalog-btn { display: inline-flex; }
 let allApps = [];                 // массив загруженных приложений {id, ...meta}
 let activeTagFilter = "";         // выбранный тег (один)
 let activeAiFilter = "";          // выбранная нейросеть (одна)
+let activeTechFilter = "";        // выбранный элемент стека (один)
 let activePlatform = "all";       // "all" | "desktop" | "mobile"
 let sortMode = "default";         // "default" (последние) | "first" | "az" | "za"
 let catalogSearch = "";
 let tagSearch = "";
 let aiSearch = "";
+let techSearch = "";
+/* Словари контролируемых значений (docs/*.json). Канонические значения —
+   в meta.json и catalog.json; словари дают переводы тегов и отображаемые
+   имена. Провал загрузки не критичен: показывается каноническое значение. */
+let tagDict = {};   // канон тега → {kind: "type"|"theme", ru?: отображение}
+let techDict = {};  // id стека → {display: отображение}
+let aiDict = {};    // семейство нейросети → {display: отображение}
 let cardView = "compact";         // "compact" | "large" — вид карточек каталога
 
 /* --- Утилиты --- */
@@ -2051,9 +2108,13 @@ function sanitizeCatalog(data) {
       info: raw.info != null ? String(raw.info) : "",
       icon: raw.icon != null ? String(raw.icon) : "",
       color: raw.color != null ? String(raw.color) : "",
-      ai: raw.ai != null ? String(raw.ai) : "",
+      // ai — массив семейств; строка-легаси tolerated → одноэлементный массив
+      ai: Array.isArray(raw.ai)
+        ? [...new Set(raw.ai.map(v => String(v).trim()).filter(Boolean))]
+        : (raw.ai != null && String(raw.ai).trim() ? [String(raw.ai).trim()] : []),
       platform: raw.platform != null ? String(raw.platform) : "",
       tags: Array.isArray(raw.tags) ? raw.tags.map(String) : [],
+      tech: Array.isArray(raw.tech) ? [...new Set(raw.tech.map(v => String(v).trim()).filter(Boolean))] : [],
       languages: Array.isArray(raw.languages)
         ? [...new Set(raw.languages.map(v => String(v).trim().toLowerCase()).filter(Boolean))]
         : [],
@@ -2129,22 +2190,67 @@ function defaultMeta(id) {
     info: "",
     icon: "",
     color: "",
-    ai: "",
+    ai: [],
     platform: "",
     tags: [],
+    tech: [],
     languages: [],
     screenshots: []
   };
+}
+
+/* --- Значения словарей в приложении: терпимо к строке-легаси --- */
+function appAiList(app) {
+  return Array.isArray(app.ai) ? app.ai : (app.ai ? [String(app.ai)] : []);
+}
+function appTechList(app) {
+  return Array.isArray(app.tech) ? app.tech : (app.tech ? [String(app.tech)] : []);
+}
+
+/* --- Отображение значений из словарей: канон в meta, отображение — по
+       словарю. Переводы тегов показываются при ru-языке интерфейса;
+       без перевода (или на другом языке) — каноническое английское. --- */
+function translateTag(tag) {
+  if (settings.lang === "ru" && tagDict[tag] && tagDict[tag].ru) return tagDict[tag].ru;
+  return tag;
+}
+function aiName(name) {
+  return (aiDict[name] && aiDict[name].display) || name;
+}
+function techName(id) {
+  return (techDict[id] && techDict[id].display) || id;
+}
+
+/* --- Словари docs/*.json — грузятся параллельно с каталогом. Любой провал
+       (нет файла, битый JSON) — пустой словарь, каталог не ломается. --- */
+async function loadDicts() {
+  const jobs = await Promise.allSettled([
+    fetch(`docs/tags.json?v=${Date.now()}`),
+    fetch(`docs/tech.json?v=${Date.now()}`),
+    fetch(`docs/ai.json?v=${Date.now()}`)
+  ]);
+  const parse = async res => {
+    if (!res || res.status !== "fulfilled" || !res.value.ok) return {};
+    try {
+      const v = softParseJson(await res.value.text());
+      return (v && typeof v === "object" && !Array.isArray(v)) ? v : {};
+    } catch { return {}; }
+  };
+  const [tags, tech, ai] = await Promise.all(jobs.map(parse));
+  tagDict = tags;
+  techDict = tech;
+  aiDict = ai;
 }
 
 /* --- Основная загрузка: единый каталог, один запрос --- */
 async function loadApps() {
   showLoading();
   let entries = [];
+  const [catalogRes] = await Promise.allSettled([fetch(`catalog.json?v=${Date.now()}`)]);
   try {
-    const res = await fetch(`catalog.json?v=${Date.now()}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = softParseJson(await res.text());
+    if (catalogRes.status !== "fulfilled" || !catalogRes.value.ok)
+      throw new Error(catalogRes.status === "fulfilled" ? `HTTP ${catalogRes.value.status}` : "сеть недоступна");
+    const data = softParseJson(await catalogRes.value.text());
     if (!Array.isArray(data)) throw new Error("catalog.json не является массивом");
     entries = sanitizeCatalog(data);
   } catch (e) {
@@ -2152,8 +2258,10 @@ async function loadApps() {
     return;
   }
   allApps = entries; // порядок каталога: старые → новые
+  await loadDicts(); // переводы тегов и отображаемые имена — некритичны
   buildTagFilters();
   buildAiFilters();
+  buildTechFilters();
   render();
   // Иконки мини-приложений появились — пересобираем фоновый декор
   buildBgDecor();
@@ -2189,32 +2297,56 @@ function showError(msg) {
   grid.innerHTML = `<div class="empty error">⚠️ ${escapeHtml(msg)}</div>`;
 }
 
-/* --- Построение панели фильтров по тегам --- */
+/* --- Построение панели фильтров по тегам (переводы — из docs/tags.json) --- */
 function buildTagFilters() {
   const container = document.getElementById("tag-filters");
   const allTags = new Set();
   allApps.forEach(app => (app.tags || []).forEach(t => allTags.add(t)));
-  const tags = [...allTags].sort((a, b) => a.localeCompare(b, "ru"))
-    .filter(t => t.toLocaleLowerCase("ru").includes(tagSearch.toLocaleLowerCase("ru")));
+  const q = tagSearch.toLocaleLowerCase("ru");
+  const tags = [...allTags]
+    .sort((a, b) => translateTag(a).localeCompare(translateTag(b), "ru"))
+    .filter(t => t.toLocaleLowerCase("ru").includes(q) || translateTag(t).toLocaleLowerCase("ru").includes(q));
   container.innerHTML = tags.map(t => {
     const hue = hueFor(t);
     const active = t === activeTagFilter ? " active" : "";
-    return `<button class="tag tag-filter${active}" data-tag="${escapeAttr(t)}" style="--hue:${hue}">${escapeHtml(t)}</button>`;
+    const name = translateTag(t);
+    const titleAttr = name === t ? "" : ` title="${escapeAttr(t)}"`;
+    return `<button class="tag tag-filter${active}" data-tag="${escapeAttr(t)}" style="--hue:${hue}"${titleAttr}>${escapeHtml(name)}</button>`;
   }).join("");
 }
 
-/* --- Построение панели фильтров по нейросетям --- */
+/* --- Построение панели фильтров по нейросетям (ai — массив семейств) --- */
 function buildAiFilters() {
   const container = document.getElementById("ai-filters");
   const allAi = new Set();
-  allApps.forEach(app => { if (app.ai && app.ai.trim()) allAi.add(app.ai.trim()); });
-  const names = [...allAi].sort((a, b) => a.localeCompare(b, "ru"))
-    .filter(name => name.toLocaleLowerCase("ru").includes(aiSearch.toLocaleLowerCase("ru")));
+  allApps.forEach(app => appAiList(app).forEach(a => allAi.add(a)));
+  const q = aiSearch.toLocaleLowerCase("ru");
+  const names = [...allAi]
+    .sort((a, b) => aiName(a).localeCompare(aiName(b), "ru"))
+    .filter(name => name.toLocaleLowerCase("ru").includes(q) || aiName(name).toLocaleLowerCase("ru").includes(q));
   container.innerHTML = names.map(name => {
     const hue = hueFor(name);
     const active = name === activeAiFilter ? " active" : "";
     return `<button class="ai-badge ai-filter${active}" data-ai="${escapeAttr(name)}" style="--hue:${hue}">
-      <span class="ai-robot" aria-hidden="true">🤖</span>${escapeHtml(name)}
+      <span class="ai-robot" aria-hidden="true">🤖</span>${escapeHtml(aiName(name))}
+    </button>`;
+  }).join("");
+}
+
+/* --- Построение панели фильтров по стеку (docs/tech.json) --- */
+function buildTechFilters() {
+  const container = document.getElementById("tech-filters");
+  const allTech = new Set();
+  allApps.forEach(app => appTechList(app).forEach(t => allTech.add(t)));
+  const q = techSearch.toLocaleLowerCase("ru");
+  const ids = [...allTech]
+    .sort((a, b) => techName(a).localeCompare(techName(b), "ru"))
+    .filter(id => id.toLocaleLowerCase("ru").includes(q) || techName(id).toLocaleLowerCase("ru").includes(q));
+  container.innerHTML = ids.map(id => {
+    const hue = hueFor(id);
+    const active = id === activeTechFilter ? " active" : "";
+    return `<button class="tech-badge tech-filter${active}" data-tech="${escapeAttr(id)}" style="--hue:${hue}">
+      <span class="tech-gear" aria-hidden="true">⚙️</span>${escapeHtml(techName(id))}
     </button>`;
   }).join("");
 }
@@ -2364,12 +2496,23 @@ function observeCovers() {
   document.querySelectorAll(".card-icon[data-shots]").forEach(el => coverObserver.observe(el));
 }
 
-/* --- Рендер бейджа нейросети --- */
+/* --- Рендер бейджа нейросети (одного семейства из словаря) --- */
 function renderAiBadge(ai) {
-  if (!ai || !ai.trim()) return "";
+  if (!ai) return "";
+  const name = aiName(ai);
   const hue = hueFor(ai);
-  return `<button class="ai-badge" type="button" data-ai="${escapeAttr(ai)}" style="--hue:${hue}" title="Фильтр: ${escapeAttr(ai)}">
-    <span class="ai-robot" aria-hidden="true">🤖</span>${escapeHtml(ai)}
+  return `<button class="ai-badge" type="button" data-ai="${escapeAttr(ai)}" style="--hue:${hue}" title="Фильтр: ${escapeAttr(name)}">
+    <span class="ai-robot" aria-hidden="true">🤖</span>${escapeHtml(name)}
+  </button>`;
+}
+
+/* --- Рендер бейджа стека (библиотеки из docs/tech.json) --- */
+function renderTechBadge(tech) {
+  if (!tech) return "";
+  const name = techName(tech);
+  const hue = hueFor(tech);
+  return `<button class="tech-badge" type="button" data-tech="${escapeAttr(tech)}" style="--hue:${hue}" title="Фильтр: ${escapeAttr(name)}">
+    <span class="tech-gear" aria-hidden="true">⚙️</span>${escapeHtml(name)}
   </button>`;
 }
 
@@ -2434,7 +2577,8 @@ const SHARE_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 function renderCardLarge(app) {
   const tagsHtml = (app.tags || []).map(t => {
     const hue = hueFor(t);
-    return `<button class="tag" type="button" data-tag="${escapeAttr(t)}" style="--hue:${hue}">${escapeHtml(t)}</button>`;
+    const name = translateTag(t);
+    return `<button class="tag" type="button" data-tag="${escapeAttr(t)}" style="--hue:${hue}"${name === t ? "" : ` title="${escapeAttr(t)}"`}>${escapeHtml(name)}</button>`;
   }).join("");
 
   const descHtml = app.description ? `<p class="card-desc">${escapeHtml(app.description)}</p>` : "";
@@ -2442,12 +2586,13 @@ function renderCardLarge(app) {
   // Нет info — аккуратный divider в его слоте: низ карточек остаётся единообразным
   const dividerHtml = app.info ? "" : `<div class="card-divider" aria-hidden="true"></div>`;
   const langHtml = renderLangBadges(app.languages);
-  const aiHtml = renderAiBadge(app.ai);
+  const aiHtml = appAiList(app).map(renderAiBadge).join("");
+  const techHtml = appTechList(app).map(renderTechBadge).join("");
   const platformHtml = renderPlatformBadge(app.platform);
-  // Бейджи (язык, нейросеть, платформа) и баблы тегов — одной строкой,
+  // Бейджи (язык, нейросеть, платформа, стек) и баблы тегов — одной строкой,
   // блок прижат к кнопкам действий: на всех карточках один уровень
-  const metaHtml = (langHtml || aiHtml || platformHtml || tagsHtml)
-    ? `<div class="card-meta card-meta-bottom">${langHtml}${aiHtml}${platformHtml}${tagsHtml}</div>` : "";
+  const metaHtml = (langHtml || aiHtml || platformHtml || techHtml || tagsHtml)
+    ? `<div class="card-meta card-meta-bottom">${langHtml}${aiHtml}${platformHtml}${techHtml}${tagsHtml}</div>` : "";
 
   return `<article class="card" data-id="${escapeAttr(app.id)}" data-open="${escapeAttr(appUrl(app.id))}">
     ${renderCover(app)}
@@ -2487,11 +2632,12 @@ function renderCardCompact(app) {
   const tags = Array.isArray(app.tags) ? app.tags : [];
   const shownHtml = tags.slice(0, COMPACT_TAG_LIMIT).map(t => {
     const hue = hueFor(t);
-    return `<button class="tag" type="button" data-tag="${escapeAttr(t)}" style="--hue:${hue}">${escapeHtml(t)}</button>`;
+    const name = translateTag(t);
+    return `<button class="tag" type="button" data-tag="${escapeAttr(t)}" style="--hue:${hue}"${name === t ? "" : ` title="${escapeAttr(t)}"`}>${escapeHtml(name)}</button>`;
   }).join("");
   const rest = tags.slice(COMPACT_TAG_LIMIT);
   const moreHtml = rest.length
-    ? `<span class="tag-more" title="Ещё теги: ${escapeAttr(rest.join(", "))}">+${rest.length}</span>` : "";
+    ? `<span class="tag-more" title="Ещё теги: ${escapeAttr(rest.map(translateTag).join(", "))}">+${rest.length}</span>` : "";
   const tagsWrap = (shownHtml || moreHtml) ? `<div class="card-tags">${shownHtml}${moreHtml}</div>` : "";
 
   return `<article class="card card-compact" data-id="${escapeAttr(app.id)}" data-open="${escapeAttr(appUrl(app.id))}">
@@ -2530,19 +2676,28 @@ function render() {
 
   let list = allApps.slice();
 
-  // Общий поиск по каталогу
+  // Общий поиск: название, описание, инфо, id, теги (канон и перевод),
+  // нейросети (канон и отображаемое имя), стек
   if (catalogSearch) {
     const q = catalogSearch.toLocaleLowerCase("ru");
-    list = list.filter(app => [app.title, app.description, app.info, app.ai, app.id, ...(app.tags || [])]
-      .some(value => String(value || "").toLocaleLowerCase("ru").includes(q)));
+    list = list.filter(app => [
+      app.title, app.description, app.info, app.id,
+      ...(app.tags || []), ...(app.tags || []).map(translateTag),
+      ...appAiList(app), ...appAiList(app).map(aiName),
+      ...appTechList(app), ...appTechList(app).map(techName)
+    ].some(value => String(value || "").toLocaleLowerCase("ru").includes(q)));
   }
   // Фильтр по одному тегу
   if (activeTagFilter) {
     list = list.filter(app => (app.tags || []).includes(activeTagFilter));
   }
-  // Фильтр по нейросети
+  // Фильтр по нейросети (приложение может быть создано несколькими)
   if (activeAiFilter) {
-    list = list.filter(app => (app.ai || "").trim() === activeAiFilter);
+    list = list.filter(app => appAiList(app).includes(activeAiFilter));
+  }
+  // Фильтр по стеку
+  if (activeTechFilter) {
+    list = list.filter(app => appTechList(app).includes(activeTechFilter));
   }
   // Фильтр по платформе (both попадает и в desktop, и в mobile)
   if (activePlatform !== "all") {
@@ -2572,14 +2727,16 @@ function render() {
 
 /* --- Управление состоянием кнопки «Сбросить фильтры» и счётчика фильтров --- */
 function updateResetBtn() {
-  const show = !!catalogSearch || !!activeTagFilter || !!activeAiFilter || activePlatform !== "all" || sortMode !== "default";
+  const show = !!catalogSearch || !!activeTagFilter || !!activeAiFilter || !!activeTechFilter
+    || activePlatform !== "all" || sortMode !== "default";
   document.getElementById("reset-btn").style.display = show ? "" : "none";
   updateFiltersCount();
 }
 
 // Счётчик активных фильтров на кнопке «Фильтры» (поиск не считаем — он всегда виден)
 function updateFiltersCount() {
-  const count = (activePlatform !== "all") + (sortMode !== "default") + (activeTagFilter ? 1 : 0) + (activeAiFilter ? 1 : 0);
+  const count = (activePlatform !== "all") + (sortMode !== "default")
+    + (activeTagFilter ? 1 : 0) + (activeAiFilter ? 1 : 0) + (activeTechFilter ? 1 : 0);
   const badge = document.getElementById("filters-count");
   badge.textContent = String(count);
   badge.hidden = count === 0;
@@ -2619,6 +2776,18 @@ function setAiFilter(ai) {
   updateResetBtn();
 }
 
+function syncTechFilterUI() {
+  document.querySelectorAll(".tech-filter").forEach(b =>
+    b.classList.toggle("active", b.dataset.tech === activeTechFilter));
+}
+
+function setTechFilter(tech) {
+  activeTechFilter = tech;
+  syncTechFilterUI();
+  render();
+  updateResetBtn();
+}
+
 // Клик по тегу/нейросети в каталоге: тот же фильтр снимает выбор
 function applyTagFilter(tag) {
   setTagFilter(activeTagFilter === tag ? "" : tag);
@@ -2630,26 +2799,36 @@ function applyAiFilter(ai) {
   ensureFiltersVisible("ai");
 }
 
+function applyTechFilter(tech) {
+  setTechFilter(activeTechFilter === tech ? "" : tech);
+  ensureFiltersVisible("tech");
+}
+
 const SORT_LABELS = { default: "Новые", first: "Старые", az: "По алфавиту (А–Я)", za: "По алфавиту (Я–А)" };
 const PLATFORM_LABELS = { all: "Все", desktop: "Desktop", mobile: "Mobile" };
 
 function resetFilters() {
   activeTagFilter = "";
   activeAiFilter = "";
+  activeTechFilter = "";
   activePlatform = "all";
   sortMode = "default";
   catalogSearch = "";
   tagSearch = "";
   aiSearch = "";
+  techSearch = "";
   document.getElementById("catalog-search").value = "";
   document.getElementById("tag-search").value = "";
   document.getElementById("ai-search").value = "";
+  document.getElementById("tech-search").value = "";
   buildTagFilters();
   buildAiFilters();
+  buildTechFilters();
   document.querySelectorAll(".seg-btn").forEach(b =>
     b.classList.toggle("active", b.dataset.platform === "all"));
   document.querySelectorAll(".tag-filter").forEach(b => b.classList.remove("active"));
   document.querySelectorAll(".ai-filter").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tech-filter").forEach(b => b.classList.remove("active"));
   document.querySelectorAll(".sort-option").forEach(option =>
     option.classList.toggle("active", option.dataset.sort === "default"));
   document.getElementById("sort-summary").textContent = SORT_LABELS.default;
@@ -2818,6 +2997,13 @@ function updateSetting(key, value) {
   else if (key === "headerStyle") applyHeaderStyle(settings.headerStyle);
   else if (key === "cardView") applyCardView(settings.cardView);
   else if (key === "baseColor") applyBaseColor(settings.baseColor);
+  else if (key === "lang") {
+    // Локализация UI не подключена, но переводы тегов следуют языку сразу
+    buildTagFilters();
+    buildAiFilters();
+    buildTechFilters();
+    if (allApps.length) render();
+  }
   updateSettingsUI();
 }
 
@@ -3297,7 +3483,7 @@ function bindEvents() {
     render();
     updateResetBtn();
   });
-  // Локальный поиск внутри списков тегов и нейросетей
+  // Локальный поиск внутри списков тегов, нейросетей и стека
   document.getElementById("tag-search").addEventListener("input", e => {
     tagSearch = e.target.value;
     buildTagFilters();
@@ -3305,6 +3491,10 @@ function bindEvents() {
   document.getElementById("ai-search").addEventListener("input", e => {
     aiSearch = e.target.value;
     buildAiFilters();
+  });
+  document.getElementById("tech-search").addEventListener("input", e => {
+    techSearch = e.target.value;
+    buildTechFilters();
   });
 
   // Фильтр по платформе
@@ -3347,6 +3537,14 @@ function bindEvents() {
     if (!btn) return;
     exitAppViewForCatalog();
     applyAiFilter(btn.dataset.ai);
+  });
+
+  // Фильтр по стеку
+  document.getElementById("tech-filters").addEventListener("click", e => {
+    const btn = e.target.closest("[data-tech]");
+    if (!btn) return;
+    exitAppViewForCatalog();
+    applyTechFilter(btn.dataset.tech);
   });
 
   // Сброс
@@ -3561,6 +3759,13 @@ function bindEvents() {
       filterFromAppPage("ai", aiBtn.dataset.ai);
       return;
     }
+    const techBtn = e.target.closest("[data-tech]");
+    if (techBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      filterFromAppPage("tech", techBtn.dataset.tech);
+      return;
+    }
   });
 
   // «В каталог» в шапке: возврат с сохранением позиции скролла каталога
@@ -3768,10 +3973,12 @@ function renderAppPage(app) {
   const url = appUrl(app.id);
   const tagsHtml = (app.tags || []).map(t => {
     const hue = hueFor(t);
-    return `<button class="tag" type="button" data-tag="${escapeAttr(t)}" style="--hue:${hue}">${escapeHtml(t)}</button>`;
+    const name = translateTag(t);
+    return `<button class="tag" type="button" data-tag="${escapeAttr(t)}" style="--hue:${hue}"${name === t ? "" : ` title="${escapeAttr(t)}"`}>${escapeHtml(name)}</button>`;
   }).join("");
   const langHtml = renderLangBadges(app.languages);
-  const aiHtml = renderAiBadge(app.ai);
+  const aiHtml = appAiList(app).map(renderAiBadge).join("");
+  const techHtml = appTechList(app).map(renderTechBadge).join("");
   const platformHtml = renderPlatformBadge(app.platform);
 
   // Секции с подписями: пустые поля просто не рисуются
@@ -3781,7 +3988,9 @@ function renderAppPage(app) {
     ? `<div class="app-info-section"><h3 class="app-info-label">Дополнительная информация:</h3><p class="card-info">${escapeHtml(app.info)}</p></div>` : "";
   const langSection = `<div class="app-info-section"><h3 class="app-info-label">Язык:</h3><div class="card-meta">${langHtml}</div></div>`;
   const aiSection = aiHtml
-    ? `<div class="app-info-section"><h3 class="app-info-label">Нейросеть:</h3><div class="card-meta">${aiHtml}</div></div>` : "";
+    ? `<div class="app-info-section"><h3 class="app-info-label">Нейросети:</h3><div class="card-meta">${aiHtml}</div></div>` : "";
+  const techSection = techHtml
+    ? `<div class="app-info-section"><h3 class="app-info-label">Стек:</h3><div class="card-meta">${techHtml}</div></div>` : "";
   const platformSection = platformHtml
     ? `<div class="app-info-section"><h3 class="app-info-label">Платформа:</h3><div class="card-meta">${platformHtml}</div></div>` : "";
   const tagsSection = tagsHtml
@@ -3810,6 +4019,7 @@ function renderAppPage(app) {
       ${infoSection}
       ${langSection}
       ${aiSection}
+      ${techSection}
       ${platformSection}
       ${tagsSection}
       ${addedSection}
@@ -3826,8 +4036,9 @@ function renderAppPage(app) {
 // страницу плеера — дальше работает как везде (фильтрует, открывает панель)
 function filterFromAppPage(kind, value) {
   if (kind === "tag") setTagFilter(value);
+  else if (kind === "tech") setTechFilter(value);
   else setAiFilter(value);
-  ensureFiltersVisible(kind === "tag" ? "tags" : "ai");
+  ensureFiltersVisible(kind);
   closeAppPage(true);
 }
 

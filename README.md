@@ -28,7 +28,10 @@ appboo/
 ├── CONTRIBUTING.md             # конвенции, контракты, пайплайны
 ├── AGENTS.md                   # инструкция для ИИ-агентов: выкладка приложений
 ├── docs/
-│   └── meta.template.json      # шаблон метаданных (строгий JSON)
+│   ├── meta.template.json      # шаблон метаданных (строгий JSON)
+│   ├── tags.json               # словарь тегов (таксономия: типы и темы)
+│   ├── tech.json               # словарь стека (библиотеки)
+│   └── ai.json                 # словарь нейросетей (семейства)
 ├── scripts/
 │   ├── validate.mjs            # проверка контракта: MUST → exit 1, SHOULD → warnings
 │   ├── normalize.mjs           # идемпотентная нормализация + генерация catalog.json
@@ -58,9 +61,10 @@ appboo/
   "info": "Дополнительная информация",
   "icon": "icon.svg",
   "color": "#86C26B",
-  "ai": "ChatGPT",
+  "ai": ["ChatGPT"],
   "platform": "both",
-  "tags": ["game", "tool"],
+  "tags": ["Game", "Pixel Art"],
+  "tech": ["pixijs"],
   "languages": ["ru"],
   "screenshots": ["screenshots/screenshot-1.webp", "screenshots/screenshot-2.webp"]
 }
@@ -68,6 +72,11 @@ appboo/
 
 Значение `platform`: `desktop`, `mobile` или `both`. Значения `languages` —
 коды ISO 639-1 в нижнем регистре.
+
+Значения `tags`, `tech` и `ai` берутся только из словарей `docs/tags.json`,
+`docs/tech.json` и `docs/ai.json` (MUST, проверяет validate): теги — ровно один
+тип и до двух тем; `ai` — семейства нейросетей; `tech` — библиотеки. Расширение
+словаря — отдельное решение: правка `docs/*.json`.
 
 `catalog.json` генерируется скриптом `scripts/normalize.mjs` из `meta.json`
 приложений (добавляются `id` и `added` — дата регистрации); руками его не

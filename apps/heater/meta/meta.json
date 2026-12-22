@@ -4,13 +4,15 @@
   "info": "Вносил небольшие правки GPT6",
   "icon": "icon.svg",
   "color": "#ff9a3c",
-  "ai": "Qwen4-Max",
+  "ai": [
+    "Qwen"
+  ],
   "platform": "both",
   "tags": [
     "Game",
-    "Survival",
     "Pixel Art"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

@@ -4,14 +4,15 @@
   "info": "Локальный инструмент сравнения текстов. Все вычисления и история выполняются в браузере.",
   "icon": "icon.svg",
   "color": "#5368D8",
-  "ai": "ChatGPT",
+  "ai": [
+    "ChatGPT"
+  ],
   "platform": "both",
   "tags": [
-    "tool",
-    "text",
-    "diff",
-    "utility"
+    "Tool",
+    "Text"
   ],
+  "tech": [],
   "languages": [
     "ru",
     "en"

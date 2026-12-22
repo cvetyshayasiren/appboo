@@ -1,0 +1,25 @@
+name: validate
+
+# Проверка контракта репозитория (scripts/validate.mjs): MUST-нарушения
+# валят проверку. Гоняется на пуши в main и на PR — держит словари
+# docs/*.json, meta.json приложений и catalog.json в согласии без
+# ручного контроля (валидация требует только Node, без npm install).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Валидация контракта
+        run: node scripts/validate.mjs

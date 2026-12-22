@@ -4,12 +4,15 @@
   "info": "",
   "icon": "icon.svg",
   "color": "",
-  "ai": "ChatGPT",
+  "ai": [
+    "ChatGPT"
+  ],
   "platform": "both",
   "tags": [
-    "Music",
-    "Rhythm"
+    "Tool",
+    "Music"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

@@ -4,12 +4,15 @@
   "info": "",
   "icon": "icon.svg",
   "color": "",
-  "ai": "Qwen3.8-Max",
+  "ai": [
+    "Qwen"
+  ],
   "platform": "both",
   "tags": [
-    "Productivity",
-    "Notes"
+    "Tool",
+    "Text"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

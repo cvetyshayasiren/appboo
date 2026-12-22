@@ -1,0 +1,23 @@
+{
+  "ChatGPT": {
+    "display": "ChatGPT"
+  },
+  "DeepSeek": {
+    "display": "DeepSeek"
+  },
+  "Gemini": {
+    "display": "Gemini"
+  },
+  "GLM": {
+    "display": "GLM"
+  },
+  "Kimi": {
+    "display": "Kimi"
+  },
+  "MiniMax": {
+    "display": "MiniMax"
+  },
+  "Qwen": {
+    "display": "Qwen"
+  }
+}

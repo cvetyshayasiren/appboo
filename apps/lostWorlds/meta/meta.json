@@ -4,13 +4,15 @@
   "info": "Автор кода — Qwen4-Max. Правки и исправления — GPT6.",
   "icon": "icon.svg",
   "color": "#e2a45c",
-  "ai": "Qwen4-Max",
+  "ai": [
+    "Qwen"
+  ],
   "platform": "both",
   "tags": [
     "Generator",
-    "Pixel Art",
-    "Procedural"
+    "Pixel Art"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],
