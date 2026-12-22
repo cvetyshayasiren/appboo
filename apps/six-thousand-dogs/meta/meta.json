@@ -4,12 +4,15 @@
   "info": "Tap BARK to add dogs. Find the dog that matches all four traits. Up to five dogs appear at once.",
   "icon": "icon.svg",
   "color": "#8BAC68",
-  "ai": "ChatGPT",
+  "ai": [
+    "ChatGPT"
+  ],
   "platform": "both",
   "tags": [
     "Game",
     "Pixel Art"
   ],
+  "tech": [],
   "languages": [
     "en"
   ],

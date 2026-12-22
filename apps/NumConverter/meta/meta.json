@@ -4,12 +4,14 @@
   "info": "Автор кода — GLM-5.3-Flash. Правки интерфейса и мобильного управления — GPT-6.",
   "icon": "icon.svg",
   "color": "#22d3ee",
-  "ai": "GLM-5.3-Flash",
+  "ai": [
+    "GLM"
+  ],
   "platform": "both",
   "tags": [
-    "Tool",
-    "Education"
+    "Tool"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

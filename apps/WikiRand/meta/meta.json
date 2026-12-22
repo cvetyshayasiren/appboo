@@ -4,12 +4,14 @@
   "info": "Автор кода — GLM-5.3.",
   "icon": "icon.svg",
   "color": "#3366cc",
-  "ai": "GLM-5.3",
+  "ai": [
+    "GLM"
+  ],
   "platform": "both",
   "tags": [
-    "Tool",
-    "Education"
+    "Tool"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

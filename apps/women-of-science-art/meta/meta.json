@@ -4,12 +4,15 @@
   "info": "",
   "icon": "icon.svg",
   "color": "#0D9488",
-  "ai": "Qwen4-Max",
+  "ai": [
+    "Qwen"
+  ],
   "platform": "both",
   "tags": [
     "Education",
-    "Culture"
+    "Science"
   ],
+  "tech": [],
   "languages": [
     "ru",
     "en"

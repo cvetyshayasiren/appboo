@@ -4,12 +4,15 @@
   "info": "",
   "icon": "icon.svg",
   "color": "",
-  "ai": "Kimi K3",
+  "ai": [
+    "Kimi"
+  ],
   "platform": "both",
   "tags": [
     "Education",
     "Science"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

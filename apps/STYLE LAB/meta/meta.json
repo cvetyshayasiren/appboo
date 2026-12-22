@@ -4,12 +4,14 @@
   "info": "Надо исправить полосу справа",
   "icon": "icon.svg",
   "color": "",
-  "ai": "Qwen4-Max",
+  "ai": [
+    "Qwen"
+  ],
   "platform": "both",
   "tags": [
-    "Creative",
-    "Design"
+    "Creative"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

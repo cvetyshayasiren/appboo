@@ -4,12 +4,14 @@
   "info": "Полностью переработанная версия Color Lab: вкладки Цвет / Палитры / Градиент / Превью, цветовое пространство и настройки темы.",
   "icon": "icon.svg",
   "color": "#7A5AF8",
-  "ai": "GLM-5.3-Flash",
+  "ai": [
+    "GLM"
+  ],
   "platform": "both",
   "tags": [
-    "Creative",
-    "Color"
+    "Tool"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

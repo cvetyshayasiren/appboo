@@ -1,0 +1,11 @@
+{
+  "pixijs": {
+    "display": "PixiJS"
+  },
+  "pixi-filters": {
+    "display": "pixi-filters"
+  },
+  "tonejs": {
+    "display": "Tone.js"
+  }
+}

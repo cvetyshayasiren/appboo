@@ -4,12 +4,14 @@
   "info": "Текст и фото — Википедия, CC BY-SA. Один файл, без трекеров.",
   "icon": "icon.svg",
   "color": "#257f55",
-  "ai": "Qwen4-Max",
+  "ai": [
+    "Qwen"
+  ],
   "platform": "both",
   "tags": [
-    "Education",
-    "Game"
+    "Education"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

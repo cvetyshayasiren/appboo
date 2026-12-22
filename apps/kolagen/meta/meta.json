@@ -4,12 +4,14 @@
   "info": "",
   "icon": "icon.svg",
   "color": "",
-  "ai": "Qwen4-Preview",
+  "ai": [
+    "Qwen"
+  ],
   "platform": "both",
   "tags": [
-    "Game",
     "Generator"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

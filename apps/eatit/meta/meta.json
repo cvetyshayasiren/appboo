@@ -4,13 +4,15 @@
   "info": "",
   "icon": "icon.svg",
   "color": "#3dffc8",
-  "ai": "Qwen4-Max",
+  "ai": [
+    "Qwen"
+  ],
   "platform": "both",
   "tags": [
     "Game",
-    "PixelArt",
-    "Survival"
+    "Pixel Art"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],

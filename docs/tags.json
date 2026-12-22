@@ -1,0 +1,46 @@
+{
+  "Game": {
+    "kind": "type",
+    "ru": "Игра"
+  },
+  "Tool": {
+    "kind": "type",
+    "ru": "Инструмент"
+  },
+  "Generator": {
+    "kind": "type",
+    "ru": "Генератор"
+  },
+  "Education": {
+    "kind": "type",
+    "ru": "Обучение"
+  },
+  "Simulation": {
+    "kind": "type",
+    "ru": "Симулятор"
+  },
+  "Creative": {
+    "kind": "type",
+    "ru": "Творчество"
+  },
+  "Music": {
+    "kind": "theme",
+    "ru": "Музыка"
+  },
+  "Pixel Art": {
+    "kind": "theme",
+    "ru": "Пиксель-арт"
+  },
+  "Science": {
+    "kind": "theme",
+    "ru": "Наука"
+  },
+  "Text": {
+    "kind": "theme",
+    "ru": "Текст"
+  },
+  "Photo": {
+    "kind": "theme",
+    "ru": "Фото"
+  }
+}

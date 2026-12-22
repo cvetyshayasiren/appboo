@@ -4,12 +4,14 @@
   "info": "",
   "icon": "icon.svg",
   "color": "",
-  "ai": "MiniMax M3.1-Flash",
+  "ai": [
+    "MiniMax"
+  ],
   "platform": "both",
   "tags": [
-    "Game",
     "Simulation"
   ],
+  "tech": [],
   "languages": [
     "ru"
   ],
