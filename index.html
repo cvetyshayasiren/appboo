@@ -899,6 +899,17 @@ main {
   gap: 16px;
 }
 
+/* --- Пейджинг «Показать ещё»: кнопка и счётчик под сеткой --- */
+.show-more-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 26px 0 40px;
+}
+.show-more-wrap[hidden] { display: none; }
+.show-more-count { color: var(--text-muted); font-size: 0.85rem; }
+
 /* --- Карточка приложения --- */
 .card {
   position: relative;
@@ -1864,6 +1875,11 @@ body.app-view .header-catalog-btn { display: inline-flex; }
 <main>
   <!-- Сетка карточек -->
   <div class="grid" id="grid"></div>
+  <!-- Пейджинг: порционный показ каталога («Показать ещё») -->
+  <div class="show-more-wrap" id="show-more-wrap" hidden>
+    <button class="btn btn-secondary" id="show-more-btn" type="button">Показать ещё</button>
+    <span class="show-more-count" id="show-more-count"></span>
+  </div>
 </main>
 
 <!-- Отдельная страница приложения: открывается по клику по карточке или
@@ -1995,6 +2011,12 @@ let activeTechFilter = "";        // выбранный элемент стек�
 let activePlatform = "all";       // "all" | "desktop" | "mobile"
 let sortMode = "default";         // "default" (последние) | "first" | "az" | "za"
 let catalogSearch = "";
+/* Пейджинг: карточки показываются порциями. render() сбрасывает порцию к
+   первой, showMore() дописывает следующую порцию в конец сетки без
+   пересоздания уже показанных карточек. */
+const PAGE_SIZE = 24;
+let currentList = [];            // отфильтрованный и отсортированный список текущего рендера
+let shownCount = PAGE_SIZE;      // сколько карточек currentList уже показано
 let tagSearch = "";
 let aiSearch = "";
 let techSearch = "";
@@ -2665,12 +2687,17 @@ function renderCard(app) {
   return cardView === "compact" ? renderCardCompact(app) : renderCardLarge(app);
 }
 
-/* --- Основной рендер с учётом фильтров и сортировки --- */
+/* --- Основной рендер с учётом фильтров и сортировки.
+       Любое изменение фильтров/поиска/сортировки сбрасывает пейджинг к
+       первой порции и пересоздаёт сетку; «Показать ещё» работает иначе —
+       дописывает порцию в конец (showMore). --- */
 function render() {
   const grid = document.getElementById("grid");
+  const moreWrap = document.getElementById("show-more-wrap");
 
   if (allApps.length === 0) {
     grid.innerHTML = `<div class="empty">Приложений пока нет</div>`;
+    moreWrap.hidden = true;
     return;
   }
 
@@ -2718,11 +2745,42 @@ function render() {
 
   if (list.length === 0) {
     grid.innerHTML = `<div class="empty">Ничего не найдено</div>`;
+    moreWrap.hidden = true;
     return;
   }
 
-  grid.innerHTML = list.map(renderCard).join("");
+  currentList = list;
+  shownCount = PAGE_SIZE;
+  grid.innerHTML = currentList.slice(0, shownCount).map(renderCard).join("");
+  updateShowMore();
   observeCovers(); // первый скриншот каждой обложки — лениво по viewport
+}
+
+/* --- Пейджинг: кнопка «Показать ещё» и счётчик «Показано N из M» --- */
+function updateShowMore() {
+  const moreWrap = document.getElementById("show-more-wrap");
+  const btn = document.getElementById("show-more-btn");
+  const count = document.getElementById("show-more-count");
+  const rest = currentList.length - shownCount;
+  if (rest <= 0) {
+    moreWrap.hidden = true;
+    return;
+  }
+  moreWrap.hidden = false;
+  btn.textContent = `Показать ещё ${Math.min(PAGE_SIZE, rest)}`;
+  count.textContent = `Показано ${shownCount} из ${currentList.length}`;
+}
+
+// Дозагрузка порции: карточки дописываются в конец сетки, уже показанные
+// не пересоздаются (без перерисовки всей кучи)
+function showMore() {
+  if (shownCount >= currentList.length) return;
+  const grid = document.getElementById("grid");
+  const next = currentList.slice(shownCount, shownCount + PAGE_SIZE);
+  grid.insertAdjacentHTML("beforeend", next.map(renderCard).join(""));
+  shownCount += next.length;
+  updateShowMore();
+  observeCovers(); // новые обложки подхватывает ленивая загрузка
 }
 
 /* --- Управление состоянием кнопки «Сбросить фильтры» и счётчика фильтров --- */
@@ -3476,12 +3534,19 @@ function bindEvents() {
     setToolbarOpen(!document.getElementById("toolbar-body").classList.contains("open"));
   });
 
-  // Поиск по всему каталогу
-  document.getElementById("catalog-search").addEventListener("input", e => {
+  // Поиск по всему каталогу: debounce, чтобы каждое нажатие клавиши не
+  // перерисовывало сетку (при большом каталоге это заметно). Значение
+  // читаем в момент срабатывания — сброс фильтров обнуляет поле и не
+  // должен перетираться устаревшим таймером.
+  let catalogSearchTimer = 0;
+  document.getElementById("catalog-search").addEventListener("input", () => {
     exitAppViewForCatalog();
-    catalogSearch = e.target.value.trim();
-    render();
-    updateResetBtn();
+    clearTimeout(catalogSearchTimer);
+    catalogSearchTimer = setTimeout(() => {
+      catalogSearch = document.getElementById("catalog-search").value.trim();
+      render();
+      updateResetBtn();
+    }, 120);
   });
   // Локальный поиск внутри списков тегов, нейросетей и стека
   document.getElementById("tag-search").addEventListener("input", e => {
@@ -3552,6 +3617,9 @@ function bindEvents() {
     exitAppViewForCatalog();
     resetFilters();
   });
+
+  // Пейджинг: «Показать ещё» дописывает следующую порцию карточек
+  document.getElementById("show-more-btn").addEventListener("click", showMore);
 
   /* --- Карусель скриншотов: клавиши ←/→ на обложке, свайп (тач/перо).
          Слушаем на документе: работает и в карточках, и на странице приложения --- */
