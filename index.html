@@ -910,6 +910,92 @@ main {
 .show-more-wrap[hidden] { display: none; }
 .show-more-count { color: var(--text-muted); font-size: 0.85rem; }
 
+/* --- Полки на главной: вертикальный список горизонтальных рядов --- */
+.shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+.shelves[hidden] { display: none; }
+.shelf-slot:empty { display: none; }
+/* Разделитель между типами и темами на главной */
+.shelves-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.shelves-divider::before,
+.shelves-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.shelf-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.shelf-title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.18rem;
+  font-weight: 750;
+  cursor: pointer;
+  text-align: left;
+}
+.shelf-title:hover { color: var(--accent); }
+.shelf-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.shelf-count { color: var(--text-muted); font-size: 0.85rem; font-weight: 600; }
+.shelf-all {
+  margin-left: auto;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.shelf-all:hover { background: var(--card-hover); color: var(--text); border-color: var(--border-strong); }
+.shelf-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.shelf-rail {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 8px 2px 16px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.shelf-rail::-webkit-scrollbar { height: 8px; }
+.shelf-rail::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+.shelf-rail .card {
+  flex: 0 0 auto;
+  width: 300px;
+  max-width: 82vw;
+  scroll-snap-align: start;
+}
+:root[data-card-view="compact"] .shelf-rail {
+  gap: 14px;
+}
+:root[data-card-view="compact"] .shelf-rail .card {
+  width: 216px;
+  max-width: 76vw;
+}
+
 /* --- Карточка приложения --- */
 .card {
   position: relative;
@@ -1500,6 +1586,11 @@ main {
 .btn-copy:active { transform: translateY(0); }
 .btn-copy.copied { color: var(--accent); border-color: var(--accent); }
 .btn-copy svg { width: 17px; height: 17px; display: block; }
+/* Сердечко «В избранное»: заполняется акцентом в активном состоянии */
+.btn-copy.is-fav,
+.icon-btn.is-fav { color: var(--accent); border-color: var(--accent); }
+.btn-copy.is-fav svg,
+.icon-btn.is-fav svg { fill: currentColor; }
 .copy-toast {
   position: fixed;
   z-index: 1000;
@@ -1628,6 +1719,38 @@ main {
 body.app-view .app-page { display: block; }
 body.app-view main,
 body.app-view .app-footer { display: none; }
+/* --- Страница полки (#/shelf/<key>): сетка карточек с пагинацией --- */
+.shelf-page { display: none; }
+body.shelf-view .shelf-page { display: block; }
+body.shelf-view main,
+body.shelf-view .app-footer { display: none; }
+.shelf-page-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 18px 20px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.shelf-page-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.shelf-page-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.shelf-page-count {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .shelf-page-inner { padding: 12px 14px 28px; }
+}
 .app-page-inner {
   max-width: 780px;
   margin: 0 auto;
@@ -1658,7 +1781,8 @@ body.app-view .app-footer { display: none; }
   font-weight: 600;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-body.app-view .header-catalog-btn { display: inline-flex; }
+body.app-view .header-catalog-btn,
+body.shelf-view .header-catalog-btn { display: inline-flex; }
 .header-catalog-btn:hover { background: var(--card-hover); color: var(--text); border-color: var(--border-strong); }
 .header-catalog-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .header-catalog-btn svg { display: block; width: 15px; height: 15px; }
@@ -1873,6 +1997,8 @@ body.app-view .header-catalog-btn { display: inline-flex; }
 </header>
 
 <main>
+  <!-- Полки: главная в нейтральном состоянии (без поиска/фильтров/сортировки) -->
+  <div class="shelves" id="shelves" hidden></div>
   <!-- Сетка карточек -->
   <div class="grid" id="grid"></div>
   <!-- Пейджинг: порционный показ каталога («Показать ещё») -->
@@ -1886,6 +2012,11 @@ body.app-view .header-catalog-btn { display: inline-flex; }
      по прямой ссылке #/app/<id>; каталог при этом скрыт -->
 <section class="app-page" id="app-page" aria-label="Страница приложения">
   <div class="app-page-inner" id="app-page-inner"></div>
+</section>
+
+<!-- Страница полки: открывается по #/shelf/<key> (тип или favorites) -->
+<section class="shelf-page" id="shelf-page" aria-label="Страница полки">
+  <div class="shelf-page-inner" id="shelf-page-inner"></div>
 </section>
 
 <footer class="app-footer">appboo — коллекция мини-приложений</footer>
@@ -1959,6 +2090,13 @@ body.app-view .header-catalog-btn { display: inline-flex; }
         </div>
       </section>
       <section class="settings-section">
+        <h3 class="settings-label" id="home-layout-label">Главная</h3>
+        <div class="seg" role="group" aria-labelledby="home-layout-label">
+          <button class="seg-btn" type="button" data-home-layout="shelves">Витрина</button>
+          <button class="seg-btn" type="button" data-home-layout="list">Список</button>
+        </div>
+      </section>
+      <section class="settings-section">
         <h3 class="settings-label" id="view-label">Вид карточек</h3>
         <div class="seg" role="group" aria-labelledby="view-label">
           <button class="seg-btn" type="button" data-view="compact">Компактно</button>
@@ -2013,10 +2151,18 @@ let sortMode = "default";         // "default" (последние) | "first" | 
 let catalogSearch = "";
 /* Пейджинг: карточки показываются порциями. render() сбрасывает порцию к
    первой, showMore() дописывает следующую порцию в конец сетки без
-   пересоздания уже показанных карточек. */
+   пересоздания уже показанных карточек. Цель пейджинга — каталог или
+   страница полки (id-шники элементов). */
 const PAGE_SIZE = 24;
+const CATALOG_PAGING = { grid: "grid", wrap: "show-more-wrap", btn: "show-more-btn", count: "show-more-count" };
+const SHELF_PAGING = { grid: "shelf-grid", wrap: "shelf-more-wrap", btn: "shelf-more-btn", count: "shelf-more-count" };
+let pagingTarget = CATALOG_PAGING;
 let currentList = [];            // отфильтрованный и отсортированный список текущего рендера
 let shownCount = PAGE_SIZE;      // сколько карточек currentList уже показано
+/* Избранное: id приложений в localStorage (порядок добавления, без дублей).
+   Битый JSON / недоступный storage → пустой список (терпимо, как настройки). */
+const FAVORITES_KEY = "appboo-favorites";
+let favorites = [];
 let tagSearch = "";
 let aiSearch = "";
 let techSearch = "";
@@ -2241,6 +2387,56 @@ function aiName(name) {
 }
 function techName(id) {
   return (techDict[id] && techDict[id].display) || id;
+}
+
+/* --- Избранное: localStorage, терпимо к битому JSON и недоступному storage --- */
+function loadFavorites() {
+  let stored = null;
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    if (raw) stored = JSON.parse(raw);
+  } catch (e) { stored = null; }
+  favorites = Array.isArray(stored)
+    ? [...new Set(stored.filter(v => typeof v === "string").map(v => v.trim()).filter(Boolean))]
+    : [];
+}
+function saveFavorites() {
+  try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites)); }
+  catch (e) { /* недоступное хранилище — живёт до перезагрузки */ }
+}
+function isFavorite(id) { return favorites.includes(id); }
+
+// Синхронизация всех сердечек в DOM с состоянием избранного
+function updateFavoriteButtons() {
+  document.querySelectorAll("[data-fav]").forEach(btn => {
+    const on = isFavorite(btn.dataset.fav);
+    btn.classList.toggle("is-fav", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    const label = on ? "Убрать из избранного" : "В избранное";
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  });
+}
+
+// Переключить избранное: сохранить, обновить сердечки и зависящие экраны
+function toggleFavorite(id) {
+  if (!id) return;
+  favorites = isFavorite(id) ? favorites.filter(x => x !== id) : [...favorites, id];
+  saveFavorites();
+  updateFavoriteButtons();
+  if (document.body.classList.contains("shelf-view") && shelfPageKeyFromHash() === "favorites") {
+    refreshShelfPage(); // убранная карточка должна исчезнуть со страницы избранного
+  }
+  updateFavoritesShelf(); // полка «Избранное» на главной (видимая или скрытая подэкраном)
+}
+
+const HEART_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.4c-4.8-3-7.4-6-7.4-9.5a4.55 4.55 0 0 1 7.4-3.55 4.55 4.55 0 0 1 7.4 3.55c0 3.5-2.6 6.5-7.4 9.5Z"/></svg>';
+
+// Кнопка-сердечко для карточек (btn-copy / icon-btn) и страницы приложения
+function renderFavButton(app, cls) {
+  const on = isFavorite(app.id);
+  const label = on ? "Убрать из избранного" : "В избранное";
+  return `<button class="${cls}${on ? " is-fav" : ""}" type="button" data-fav="${escapeAttr(app.id)}" aria-pressed="${on ? "true" : "false"}" aria-label="${label}" title="${label}">${HEART_ICON_SVG}</button>`;
 }
 
 /* --- Словари docs/*.json — грузятся параллельно с каталогом. Любой провал
@@ -2633,6 +2829,7 @@ function renderCardLarge(app) {
         <button class="btn-copy" type="button" data-copy="${escapeAttr(appUrl(app.id))}" aria-label="Скопировать ссылку" title="Скопировать ссылку">
           ${SHARE_ICON_SVG}
         </button>
+        ${renderFavButton(app, "btn-copy")}
       </div>
     </div>
   </article>`;
@@ -2678,6 +2875,7 @@ function renderCardCompact(app) {
       <button class="icon-btn" type="button" data-copy="${escapeAttr(appUrl(app.id))}" aria-label="Скопировать ссылку" title="Скопировать ссылку">
         ${SHARE_ICON_SVG}
       </button>
+      ${renderFavButton(app, "icon-btn")}
     </div>
   </article>`;
 }
@@ -2687,19 +2885,102 @@ function renderCard(app) {
   return cardView === "compact" ? renderCardCompact(app) : renderCardLarge(app);
 }
 
+/* --- Полки: подборки по типам тегов (docs/tags.json, kind: "type") плюс
+       «Избранное». Главная показывает полки, только когда каталог в
+       нейтральном состоянии — без поиска, фильтров и нестандартной сортировки;
+       иначе остаётся плоская сетка с пейджингом. --- */
+function typeShelfKeys() {
+  return Object.keys(tagDict).filter(k => tagDict[k] && tagDict[k].kind === "type");
+}
+function themeShelfKeys() {
+  return Object.keys(tagDict).filter(k => tagDict[k] && tagDict[k].kind === "theme");
+}
+function isCatalogNeutral() {
+  return !catalogSearch && !activeTagFilter && !activeAiFilter && !activeTechFilter
+    && activePlatform === "all" && sortMode === "default";
+}
+function shelfTitle(key) {
+  return key === "favorites" ? "Избранное" : translateTag(key);
+}
+function shelfExists(key) {
+  return key === "favorites" || typeShelfKeys().includes(key) || themeShelfKeys().includes(key);
+}
+// Приложения полки: «Избранное» — отмеченные, типовая — с этим тегом.
+// Порядок — новые сверху (дефолт по дате, как на странице полки).
+function shelfApps(key) {
+  const base = key === "favorites"
+    ? allApps.filter(a => isFavorite(a.id))
+    : allApps.filter(a => (a.tags || []).includes(key));
+  return base.slice().sort((a, b) => cmpAdded(b, a));
+}
+
+// Один горизонтальный ряд полки: заголовок-кнопка, счётчик, «Все →», рельс
+function renderShelfSection(key, apps) {
+  const title = shelfTitle(key);
+  return `<section class="shelf" data-shelf="${escapeAttr(key)}">
+    <div class="shelf-head">
+      <button class="shelf-title" type="button" data-shelf-open="${escapeAttr(key)}">${escapeHtml(title)}</button>
+      <span class="shelf-count">${apps.length}</span>
+      <button class="shelf-all" type="button" data-shelf-open="${escapeAttr(key)}">Все →</button>
+    </div>
+    <div class="shelf-rail">${apps.map(renderCard).join("")}</div>
+  </section>`;
+}
+
+// Полная отрисовка полок на главной: «Избранное», типы, разделитель, темы.
+// Повторы приложений между полками нормальны — подборки просто разнообразнее.
+function renderShelves() {
+  const shelvesEl = document.getElementById("shelves");
+  const favApps = shelfApps("favorites");
+  const parts = [`<div class="shelf-slot" id="fav-shelf-slot">${favApps.length ? renderShelfSection("favorites", favApps) : ""}</div>`];
+  for (const key of typeShelfKeys()) {
+    const apps = shelfApps(key);
+    if (apps.length) parts.push(renderShelfSection(key, apps));
+  }
+  const themeSections = themeShelfKeys().map(key => ({ key, apps: shelfApps(key) })).filter(s => s.apps.length);
+  if (themeSections.length) {
+    parts.push(`<div class="shelves-divider" role="separator"><span>Темы</span></div>`);
+    for (const s of themeSections) parts.push(renderShelfSection(s.key, s.apps));
+  }
+  shelvesEl.hidden = false;
+  shelvesEl.innerHTML = parts.join("");
+  observeCovers();
+}
+
+// Точечное обновление только полки «Избранное» — типовые полки и их
+// горизонтальный скролл не пересоздаются
+function updateFavoritesShelf() {
+  const slot = document.getElementById("fav-shelf-slot");
+  if (!slot) return;
+  const apps = shelfApps("favorites");
+  slot.innerHTML = apps.length ? renderShelfSection("favorites", apps) : "";
+  observeCovers();
+}
+
 /* --- Основной рендер с учётом фильтров и сортировки.
-       Любое изменение фильтров/поиска/сортировки сбрасывает пейджинг к
-       первой порции и пересоздаёт сетку; «Показать ещё» работает иначе —
-       дописывает порцию в конец (showMore). --- */
+       Нейтральное состояние — полки; любое изменение фильтров/поиска/
+       сортировки сбрасывает пейджинг к первой порции и пересоздаёт сетку;
+       «Показать ещё» работает иначе — дописывает порцию в конец (showMore). --- */
 function render() {
   const grid = document.getElementById("grid");
   const moreWrap = document.getElementById("show-more-wrap");
+  const shelvesEl = document.getElementById("shelves");
 
   if (allApps.length === 0) {
     grid.innerHTML = `<div class="empty">Приложений пока нет</div>`;
     moreWrap.hidden = true;
+    if (shelvesEl) { shelvesEl.hidden = true; shelvesEl.innerHTML = ""; }
     return;
   }
+
+  // Нейтральное состояние и режим «Витрина»: полки вместо плоского списка
+  if (isCatalogNeutral() && settings.homeLayout === "shelves" && typeShelfKeys().length > 0) {
+    grid.innerHTML = "";
+    moreWrap.hidden = true;
+    renderShelves();
+    return;
+  }
+  if (shelvesEl) { shelvesEl.hidden = true; shelvesEl.innerHTML = ""; }
 
   let list = allApps.slice();
 
@@ -2749,18 +3030,27 @@ function render() {
     return;
   }
 
+  renderPagedList(list, CATALOG_PAGING);
+}
+
+/* --- Пейджинг: постраничный показ произвольного списка в целевой сетке
+       (каталог или страница полки). Цель задаётся id-шниками элементов. --- */
+function renderPagedList(list, paging) {
+  pagingTarget = paging;
   currentList = list;
   shownCount = PAGE_SIZE;
+  const grid = document.getElementById(paging.grid);
+  if (!grid) return;
   grid.innerHTML = currentList.slice(0, shownCount).map(renderCard).join("");
   updateShowMore();
   observeCovers(); // первый скриншот каждой обложки — лениво по viewport
 }
 
-/* --- Пейджинг: кнопка «Показать ещё» и счётчик «Показано N из M» --- */
 function updateShowMore() {
-  const moreWrap = document.getElementById("show-more-wrap");
-  const btn = document.getElementById("show-more-btn");
-  const count = document.getElementById("show-more-count");
+  const moreWrap = document.getElementById(pagingTarget.wrap);
+  const btn = document.getElementById(pagingTarget.btn);
+  const count = document.getElementById(pagingTarget.count);
+  if (!moreWrap || !btn || !count) return;
   const rest = currentList.length - shownCount;
   if (rest <= 0) {
     moreWrap.hidden = true;
@@ -2775,7 +3065,8 @@ function updateShowMore() {
 // не пересоздаются (без перерисовки всей кучи)
 function showMore() {
   if (shownCount >= currentList.length) return;
-  const grid = document.getElementById("grid");
+  const grid = document.getElementById(pagingTarget.grid);
+  if (!grid) return;
   const next = currentList.slice(shownCount, shownCount + PAGE_SIZE);
   grid.insertAdjacentHTML("beforeend", next.map(renderCard).join(""));
   shownCount += next.length;
@@ -2945,11 +3236,21 @@ const CARD_VIEWS = [
   { value: "large",   name: "Крупно" }
 ];
 
+/* --- Вариант главной: «Витрина» (полки) или «Список» (плоская сетка) --- */
+const HOME_LAYOUTS = [
+  { value: "shelves", name: "Витрина" },
+  { value: "list",    name: "Список" }
+];
+
 function applyCardView(value) {
-  if (!CARD_VIEWS.some(v => v.value === value)) value = "compact";
+  if (!CARD_VIEWS.some(v => v.value === value)) value = "large"; // дефолт — крупные
   cardView = value;
   document.documentElement.setAttribute("data-card-view", value);
-  if (allApps.length) render(); // на старте каталог ещё пуст — рендерит loadApps
+  // Вид карточек меняется везде: главная (полки/сетка) и открытая страница полки
+  if (allApps.length) {
+    render();
+    if (document.body.classList.contains("shelf-view")) showShelfPage();
+  }
 }
 
 /* --- Стиль шапки: обычная / прозрачная / стекло --- */
@@ -2975,6 +3276,7 @@ const DEFAULT_SETTINGS = {
   theme: "system",
   headerStyle: "translucent",
   cardView: "large",
+  homeLayout: "shelves",
   baseColor: "green",
   lang: "ru"
 };
@@ -3025,6 +3327,7 @@ function normalizeSettings() {
   if (!THEMES.some(t => t.value === settings.theme)) settings.theme = DEFAULT_SETTINGS.theme;
   if (!HEADER_STYLES.includes(settings.headerStyle)) settings.headerStyle = DEFAULT_SETTINGS.headerStyle;
   if (!CARD_VIEWS.some(v => v.value === settings.cardView)) settings.cardView = DEFAULT_SETTINGS.cardView;
+  if (!HOME_LAYOUTS.some(v => v.value === settings.homeLayout)) settings.homeLayout = DEFAULT_SETTINGS.homeLayout;
   if (!(settings.baseColor in BASE_COLORS) && !isHexColor(settings.baseColor)) settings.baseColor = DEFAULT_SETTINGS.baseColor;
   if (!LANGS.some(l => l.value === settings.lang)) settings.lang = DEFAULT_SETTINGS.lang;
 }
@@ -3055,12 +3358,20 @@ function updateSetting(key, value) {
   else if (key === "headerStyle") applyHeaderStyle(settings.headerStyle);
   else if (key === "cardView") applyCardView(settings.cardView);
   else if (key === "baseColor") applyBaseColor(settings.baseColor);
+  else if (key === "homeLayout") {
+    // Витрина/Список: главная перерисовывается (если каталог уже загружен)
+    if (allApps.length) render();
+  }
   else if (key === "lang") {
     // Локализация UI не подключена, но переводы тегов следуют языку сразу
     buildTagFilters();
     buildAiFilters();
     buildTechFilters();
-    if (allApps.length) render();
+    if (allApps.length) {
+      render();
+      if (document.body.classList.contains("shelf-view")) showShelfPage();
+      else if (document.body.classList.contains("app-view")) showAppPage();
+    }
   }
   updateSettingsUI();
 }
@@ -3144,6 +3455,8 @@ function updateSettingsUI() {
     btn.classList.toggle("active", btn.dataset.headerStyle === settings.headerStyle));
   document.querySelectorAll("#settings-modal [data-view]").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.view === settings.cardView));
+  document.querySelectorAll("#settings-modal [data-home-layout]").forEach(btn =>
+    btn.classList.toggle("active", btn.dataset.homeLayout === settings.homeLayout));
   // Тема: активная иконка подсвечена
   document.querySelectorAll("#theme-options [data-theme-value]").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.themeValue === settings.theme));
@@ -3696,9 +4009,25 @@ function bindEvents() {
     }
   }
 
-  // Клики в каталоге: карусель, кнопки карточек, пилюли-фильтры,
-  // клик по свободному месту карточки — открыть страницу приложения
-  document.getElementById("grid").addEventListener("click", async e => {
+  // Клики в каталоге (главная: полки + сетка) и на странице полки:
+  // карусель, кнопки карточек, пилюли-фильтры, сердечки избранного,
+  // переходы на полки, клик по свободному месту карточки — открыть приложение
+  async function handleCatalogAreaClick(e) {
+    // «Показать ещё» на странице полки (кнопка пересоздаётся при рендере)
+    if (e.target.closest("#shelf-more-btn")) {
+      e.preventDefault();
+      e.stopPropagation();
+      showMore();
+      return;
+    }
+    // Заголовок / «Все →» полки — открыть страницу полки
+    const shelfOpen = e.target.closest("[data-shelf-open]");
+    if (shelfOpen) {
+      e.preventDefault();
+      e.stopPropagation();
+      openShelfPage(shelfOpen.dataset.shelfOpen);
+      return;
+    }
     // Стрелка карусели: соседний слайд (с зацикливанием), карточку не открывать
     const arrow = e.target.closest(".cover-arrow");
     if (arrow) {
@@ -3726,6 +4055,13 @@ function bindEvents() {
       stepCover(coverClick, 1);
       return;
     }
+    const favBtn = e.target.closest("[data-fav]");
+    if (favBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFavorite(favBtn.dataset.fav);
+      return;
+    }
     const copyBtn = e.target.closest("[data-copy]");
     if (copyBtn) {
       e.preventDefault();
@@ -3740,18 +4076,30 @@ function bindEvents() {
       openIframe(iframeBtn.dataset.iframe);
       return;
     }
+    // На странице полки клик по бейджу ведёт в каталог с включённым фильтром
+    const onShelfPage = document.body.classList.contains("shelf-view");
     const tagBtn = e.target.closest("[data-tag]");
     if (tagBtn) {
       e.preventDefault();
       e.stopPropagation();
-      applyTagFilter(tagBtn.dataset.tag);
+      if (onShelfPage) filterFromAppPage("tag", tagBtn.dataset.tag);
+      else applyTagFilter(tagBtn.dataset.tag);
       return;
     }
     const aiBtn = e.target.closest("[data-ai]");
     if (aiBtn) {
       e.preventDefault();
       e.stopPropagation();
-      applyAiFilter(aiBtn.dataset.ai);
+      if (onShelfPage) filterFromAppPage("ai", aiBtn.dataset.ai);
+      else applyAiFilter(aiBtn.dataset.ai);
+      return;
+    }
+    const techBtn = e.target.closest("[data-tech]");
+    if (techBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (onShelfPage) filterFromAppPage("tech", techBtn.dataset.tech);
+      else applyTechFilter(techBtn.dataset.tech);
       return;
     }
     // Промахи между кнопками действий не считаются кликом по карточке
@@ -3759,7 +4107,9 @@ function bindEvents() {
     // Свободное место карточки — страница приложения вместо перехода по ссылке
     const card = e.target.closest(".card[data-open]");
     if (card) openAppPage(card.dataset.id);
-  });
+  }
+  document.querySelector("main").addEventListener("click", handleCatalogAreaClick);
+  document.getElementById("shelf-page").addEventListener("click", handleCatalogAreaClick);
 
   // Клики на странице приложения: карусель, просмотр скриншотов (крестик),
   // кнопки, теги и нейросети (ведут в каталог с включённым фильтром)
@@ -3797,6 +4147,13 @@ function bindEvents() {
       e.stopPropagation();
       if (cover.classList.contains("cover-expanded")) stepCover(cover, 1);
       else expandCover(cover);
+      return;
+    }
+    const favBtn = e.target.closest("[data-fav]");
+    if (favBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFavorite(favBtn.dataset.fav);
       return;
     }
     const copyBtn = e.target.closest("[data-copy]");
@@ -3855,8 +4212,8 @@ function bindEvents() {
       document.querySelectorAll(".card-icon.cover-expanded").forEach(collapseCover);
       closeAllDropdowns();
       setToolbarOpen(false);
-      // Esc на странице приложения, когда больше ничего не открыто, — назад в каталог
-      if (!hadViewer && appPageIdFromHash()
+      // Esc на странице приложения/полки, когда больше ничего не открыто, — назад в каталог
+      if (!hadViewer && isSubpageHash()
           && !document.getElementById("app-modal").classList.contains("open")
           && !document.getElementById("settings-modal").classList.contains("open")) {
         closeAppPage(true);
@@ -3919,8 +4276,13 @@ function bindEvents() {
   document.getElementById("base-color-input").addEventListener("input", e => applyPickedColor(e.target.value, false));
   document.getElementById("base-color-input").addEventListener("change", e => applyPickedColor(e.target.value, true));
   // Вид карточек: компактно или крупно
+  // Вид карточек: компактные или крупные
   document.querySelectorAll("#settings-modal [data-view]").forEach(button => {
     button.addEventListener("click", () => updateSetting("cardView", button.dataset.view));
+  });
+  // Главная: «Витрина» (полки) или «Список» (плоская сетка)
+  document.querySelectorAll("#settings-modal [data-home-layout]").forEach(button => {
+    button.addEventListener("click", () => updateSetting("homeLayout", button.dataset.homeLayout));
   });
   // Стиль шапки: обычная / прозрачная / стекло
   document.querySelectorAll("#settings-modal [data-header-style]").forEach(button => {
@@ -3966,44 +4328,78 @@ function closeIframe() {
 }
 
 /* ============================================================
-   Отдельная страница приложения: hash-роутинг #/app/<id>.
-   Открывается кликом по карточке или прямой ссылкой, работает
-   с историей браузера; каталог при этом скрыт.
+   Экраны плеера и hash-роутинг: каталог (главная), страница
+   приложения (#/app/<id>), страница полки (#/shelf/<key>).
+   Открываются кликом или прямой ссылкой, работают с историей
+   браузера; каталог при этом скрыт.
    ============================================================ */
 const appPageEl = document.getElementById("app-page");
 const appPageInner = document.getElementById("app-page-inner");
-let appReturnScroll = 0;   // куда вернуть скролл каталога при возврате
-let appCloseToTop = false; // при переходе к фильтру каталог открывается сверху
+const shelfPageInner = document.getElementById("shelf-page-inner");
+const screenScrolls = new Map(); // hash подэкрана → scrollY при уходе с него
+let catalogReturnScroll = 0;     // куда вернуть скролл каталога при возврате
+let subpageCloseToTop = false;   // при переходе к фильтру каталог открывается сверху
+let currentScreen = { type: "catalog", hash: "" };
 
 // id приложения из текущего hash (или null)
 function appPageIdFromHash() {
   const m = /^#\/app\/(.+)$/.exec(location.hash);
   return m ? decodeURIComponent(m[1]) : null;
 }
+// ключ полки из текущего hash (или null)
+function shelfPageKeyFromHash() {
+  const m = /^#\/shelf\/(.+)$/.exec(location.hash);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+function isSubpageHash() {
+  return !!appPageIdFromHash() || !!shelfPageKeyFromHash();
+}
+
+// Запомнить скролл текущего экрана перед переходом на другой
+function rememberScreenScroll() {
+  if (currentScreen.type === "catalog") catalogReturnScroll = window.scrollY;
+  else screenScrolls.set(currentScreen.hash, window.scrollY);
+}
+function applyScreenScroll(type, hash) {
+  if (type === "catalog") {
+    window.scrollTo(0, subpageCloseToTop ? 0 : catalogReturnScroll);
+    subpageCloseToTop = false;
+  } else {
+    window.scrollTo(0, screenScrolls.get(hash) || 0);
+  }
+}
+function setScreenClass(type) {
+  document.body.classList.toggle("app-view", type === "app");
+  document.body.classList.toggle("shelf-view", type === "shelf");
+}
 
 function openAppPage(id) {
   if (!id) return;
   const target = "#/app/" + encodeURIComponent(id);
   if (location.hash === target) {
-    showAppPage(); // страница уже открыта — просто пересобрать
+    route(); // страница уже открыта — просто пересобрать
     return;
   }
-  location.hash = target; // hashchange вызовет showAppPage
+  location.hash = target; // hashchange вызовет route()
+}
+function openShelfPage(key) {
+  if (!key) return;
+  const target = "#/shelf/" + encodeURIComponent(key);
+  if (location.hash === target) {
+    route();
+    return;
+  }
+  location.hash = target;
 }
 
 // Возврат в каталог: кнопка «Каталог», Esc или history.back()
 function closeAppPage(toTop = false) {
-  appCloseToTop = toTop;
-  if (location.hash) location.hash = ""; // hashchange вызовет hideAppPage
-  else hideAppPage();
+  subpageCloseToTop = toTop;
+  if (location.hash) location.hash = ""; // hashchange вызовет route()
+  else { subpageCloseToTop = false; route(); }
 }
 
 function showAppPage() {
-  if (!document.body.classList.contains("app-view")) {
-    appReturnScroll = window.scrollY;
-    document.body.classList.add("app-view");
-    window.scrollTo(0, 0);
-  }
   const app = allApps.find(a => a.id === appPageIdFromHash());
   if (!allApps.length) {
     // Прямой вход по ссылке до окончания загрузки каталога
@@ -4019,19 +4415,80 @@ function showAppPage() {
   updateScrollNav();
 }
 
-function hideAppPage() {
-  if (!document.body.classList.contains("app-view")) return;
-  document.body.classList.remove("app-view");
-  appPageInner.innerHTML = "";
+// Страница полки: та же сетка карточек и пейджинг, что на главной,
+// без фильтров — только приложения полки, новые сверху
+function showShelfPage() {
+  const inner = document.getElementById("shelf-page-inner");
+  if (!inner) return;
+  if (!allApps.length) {
+    inner.innerHTML = `<div class="empty">Загрузка каталога…</div>`;
+    return;
+  }
+  const key = shelfPageKeyFromHash();
+  if (!key || !shelfExists(key)) {
+    inner.innerHTML = `<div class="empty">Полка не найдена</div>`;
+    return;
+  }
+  const title = shelfTitle(key);
+  const list = shelfApps(key);
+  if (!list.length) {
+    inner.innerHTML = `
+      <div class="shelf-page-head"><h2 class="shelf-page-title">${escapeHtml(title)}</h2></div>
+      <div class="empty">${key === "favorites" ? "В избранном пока пусто" : "В этой полке пока нет приложений"}</div>`;
+    return;
+  }
+  inner.innerHTML = `
+    <div class="shelf-page-head">
+      <h2 class="shelf-page-title">${escapeHtml(title)}</h2>
+      <span class="shelf-page-count">${list.length}</span>
+    </div>
+    <div class="grid" id="shelf-grid"></div>
+    <div class="show-more-wrap" id="shelf-more-wrap" hidden>
+      <button class="btn btn-secondary" id="shelf-more-btn" type="button">Показать ещё</button>
+      <span class="show-more-count" id="shelf-more-count"></span>
+    </div>`;
+  renderPagedList(list, SHELF_PAGING);
   updateScrollNav();
-  window.scrollTo(0, appCloseToTop ? 0 : appReturnScroll);
-  appCloseToTop = false;
+}
+
+// Точечная перерисовка текущей страницы полки (например, после снятия избранного)
+function refreshShelfPage() {
+  const y = window.scrollY;
+  showShelfPage();
+  window.scrollTo(0, y);
 }
 
 // Любое изменение hash — в том числе «назад» браузера — переключает экран
 function route() {
-  if (appPageIdFromHash()) showAppPage();
-  else hideAppPage();
+  const appId = appPageIdFromHash();
+  const shelfKey = appId ? null : shelfPageKeyFromHash();
+  const next = appId ? { type: "app", hash: "#/app/" + encodeURIComponent(appId) }
+    : shelfKey ? { type: "shelf", hash: "#/shelf/" + encodeURIComponent(shelfKey) }
+    : { type: "catalog", hash: "" };
+  const changed = next.type !== currentScreen.type || next.hash !== currentScreen.hash;
+  if (changed) {
+    const prevType = currentScreen.type;
+    rememberScreenScroll();
+    setScreenClass(next.type);
+    currentScreen = next;
+    if (next.type === "catalog") {
+      // Вернулись с подэкрана — убираем его разметку и восстанавливаем скролл каталога
+      if (prevType !== "catalog") {
+        appPageInner.innerHTML = "";
+        shelfPageInner.innerHTML = "";
+        applyScreenScroll("catalog");
+      }
+    } else if (next.type === "app") {
+      if (prevType === "shelf") shelfPageInner.innerHTML = "";
+      applyScreenScroll("app", next.hash);
+    } else if (next.type === "shelf") {
+      if (prevType === "app") appPageInner.innerHTML = "";
+      applyScreenScroll("shelf", next.hash);
+    }
+  }
+  if (next.type === "app") showAppPage();
+  else if (next.type === "shelf") showShelfPage();
+  updateScrollNav();
 }
 window.addEventListener("hashchange", route);
 
@@ -4081,6 +4538,7 @@ function renderAppPage(app) {
       <button class="btn-copy" type="button" data-copy="${escapeAttr(url)}" aria-label="Скопировать ссылку" title="Скопировать ссылку">
         ${SHARE_ICON_SVG}
       </button>
+      ${renderFavButton(app, "btn-copy")}
     </div>
     <div class="app-info">
       ${descSection}
@@ -4100,7 +4558,7 @@ function renderAppPage(app) {
     </footer>`;
 }
 
-// Со страницы приложения: включить фильтр и вернуться на начальную
+// Со страницы приложения или полки: включить фильтр и вернуться на начальную
 // страницу плеера — дальше работает как везде (фильтрует, открывает панель)
 function filterFromAppPage(kind, value) {
   if (kind === "tag") setTagFilter(value);
@@ -4111,9 +4569,11 @@ function filterFromAppPage(kind, value) {
 }
 
 // Фильтры и поиск в шапке работают с каталогом: при открытой странице
-// приложения любое их применение возвращает на страницу каталога
+// приложения/полки любое их применение возвращает на страницу каталога
 function exitAppViewForCatalog() {
-  if (document.body.classList.contains("app-view")) closeAppPage(true);
+  if (document.body.classList.contains("app-view") || document.body.classList.contains("shelf-view")) {
+    closeAppPage(true);
+  }
 }
 
 /* --- Кнопки прокрутки списка: видны, только когда есть куда идти --- */
@@ -4133,6 +4593,7 @@ function smoothScrollTo(top) {
 
 /* --- Старт --- */
 loadSettings();       // настройки с нормализацией и сбросом проблемных опций
+loadFavorites();      // избранное из localStorage (терпимо к битому JSON)
 GlassHeader.init();   // шейдер шапки: контекст готов заранее, рисует только в стиле «стекло»
 applySettings();
 initToolbar();
