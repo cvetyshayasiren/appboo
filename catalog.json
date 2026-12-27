@@ -1275,7 +1275,7 @@
     "icon": "icon.svg",
     "color": "#EE3D3D",
     "ai": [
-      "Deepseek v4.1 Flash 1214"
+      "DeepSeek V4.1 Flash 1214"
     ],
     "platform": "both",
     "tags": [
@@ -1334,6 +1334,31 @@
     "tech": [],
     "languages": [
       "ru"
+    ],
+    "screenshots": [
+      "screenshots/screenshot-1.webp",
+      "screenshots/screenshot-2.webp"
+    ]
+  },
+  {
+    "id": "timme",
+    "added": "2026-12-27T11:49:37+03:00",
+    "title": "timme",
+    "description": "Часы, секундомер, таймер и будильник: цифровой и аналоговый циферблат, круги, пресеты, повторы и 8 визуальных стилей.",
+    "info": "Стили Paper, Neumorphism, Brutalism, Bauhaus, Glassmorphism, Pixel Art, ASCII Art и Claymorphism; тема, цвет акцента (палитра Material You из одного цвета) и язык RU/EN. Всё работает локально, настройки и будильники хранятся в браузере.",
+    "icon": "icon.svg",
+    "color": "#6750A4",
+    "ai": [
+      "DeepSeek V4.1 Flash 1214"
+    ],
+    "platform": "both",
+    "tags": [
+      "Tool"
+    ],
+    "tech": [],
+    "languages": [
+      "ru",
+      "en"
     ],
     "screenshots": [
       "screenshots/screenshot-1.webp",

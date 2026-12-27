@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- циферблат -->
+  <circle cx="12" cy="13" r="8"/>
+  <!-- стрелки -->
+  <path d="M12 8.6v4.7l3.1 1.8"/>
+  <!-- заводная головка -->
+  <path d="M9.5 2.6h5"/>
+  <path d="M12 2.6V5"/>
+</svg>
