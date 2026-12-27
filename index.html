@@ -2025,7 +2025,7 @@ let techSearch = "";
    имена. Провал загрузки не критичен: показывается каноническое значение. */
 let tagDict = {};   // канон тега → {kind: "type"|"theme", ru?: отображение}
 let techDict = {};  // id стека → {display: отображение}
-let aiDict = {};    // семейство нейросети → {display: отображение}
+let aiDict = {};    // конкретная модель нейросети → {display: отображение}
 let cardView = "compact";         // "compact" | "large" — вид карточек каталога
 
 /* --- Утилиты --- */
@@ -2130,7 +2130,7 @@ function sanitizeCatalog(data) {
       info: raw.info != null ? String(raw.info) : "",
       icon: raw.icon != null ? String(raw.icon) : "",
       color: raw.color != null ? String(raw.color) : "",
-      // ai — массив семейств; строка-легаси tolerated → одноэлементный массив
+      // ai — массив конкретных моделей; строка-легаси tolerated → одноэлементный массив
       ai: Array.isArray(raw.ai)
         ? [...new Set(raw.ai.map(v => String(v).trim()).filter(Boolean))]
         : (raw.ai != null && String(raw.ai).trim() ? [String(raw.ai).trim()] : []),
@@ -2337,7 +2337,7 @@ function buildTagFilters() {
   }).join("");
 }
 
-/* --- Построение панели фильтров по нейросетям (ai — массив семейств) --- */
+/* --- Построение панели фильтров по нейросетям (ai — массив моделей) --- */
 function buildAiFilters() {
   const container = document.getElementById("ai-filters");
   const allAi = new Set();
@@ -2518,7 +2518,7 @@ function observeCovers() {
   document.querySelectorAll(".card-icon[data-shots]").forEach(el => coverObserver.observe(el));
 }
 
-/* --- Рендер бейджа нейросети (одного семейства из словаря) --- */
+/* --- Рендер бейджа нейросети (одной модели из словаря) --- */
 function renderAiBadge(ai) {
   if (!ai) return "";
   const name = aiName(ai);
