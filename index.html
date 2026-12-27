@@ -918,6 +918,24 @@ main {
 }
 .shelves[hidden] { display: none; }
 .shelf-slot:empty { display: none; }
+/* Разделитель между типами и темами на главной */
+.shelves-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.shelves-divider::before,
+.shelves-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
 .shelf-head {
   display: flex;
   align-items: baseline;
@@ -2072,6 +2090,13 @@ body.shelf-view .header-catalog-btn { display: inline-flex; }
         </div>
       </section>
       <section class="settings-section">
+        <h3 class="settings-label" id="home-layout-label">Главная</h3>
+        <div class="seg" role="group" aria-labelledby="home-layout-label">
+          <button class="seg-btn" type="button" data-home-layout="shelves">Витрина</button>
+          <button class="seg-btn" type="button" data-home-layout="list">Список</button>
+        </div>
+      </section>
+      <section class="settings-section">
         <h3 class="settings-label" id="view-label">Вид карточек</h3>
         <div class="seg" role="group" aria-labelledby="view-label">
           <button class="seg-btn" type="button" data-view="compact">Компактно</button>
@@ -2867,6 +2892,9 @@ function renderCard(app) {
 function typeShelfKeys() {
   return Object.keys(tagDict).filter(k => tagDict[k] && tagDict[k].kind === "type");
 }
+function themeShelfKeys() {
+  return Object.keys(tagDict).filter(k => tagDict[k] && tagDict[k].kind === "theme");
+}
 function isCatalogNeutral() {
   return !catalogSearch && !activeTagFilter && !activeAiFilter && !activeTechFilter
     && activePlatform === "all" && sortMode === "default";
@@ -2875,7 +2903,7 @@ function shelfTitle(key) {
   return key === "favorites" ? "Избранное" : translateTag(key);
 }
 function shelfExists(key) {
-  return key === "favorites" || typeShelfKeys().includes(key);
+  return key === "favorites" || typeShelfKeys().includes(key) || themeShelfKeys().includes(key);
 }
 // Приложения полки: «Избранное» — отмеченные, типовая — с этим тегом.
 // Порядок — новые сверху (дефолт по дате, как на странице полки).
@@ -2899,7 +2927,8 @@ function renderShelfSection(key, apps) {
   </section>`;
 }
 
-// Полная отрисовка полок на главной
+// Полная отрисовка полок на главной: «Избранное», типы, разделитель, темы.
+// Повторы приложений между полками нормальны — подборки просто разнообразнее.
 function renderShelves() {
   const shelvesEl = document.getElementById("shelves");
   const favApps = shelfApps("favorites");
@@ -2907,6 +2936,11 @@ function renderShelves() {
   for (const key of typeShelfKeys()) {
     const apps = shelfApps(key);
     if (apps.length) parts.push(renderShelfSection(key, apps));
+  }
+  const themeSections = themeShelfKeys().map(key => ({ key, apps: shelfApps(key) })).filter(s => s.apps.length);
+  if (themeSections.length) {
+    parts.push(`<div class="shelves-divider" role="separator"><span>Темы</span></div>`);
+    for (const s of themeSections) parts.push(renderShelfSection(s.key, s.apps));
   }
   shelvesEl.hidden = false;
   shelvesEl.innerHTML = parts.join("");
@@ -2939,8 +2973,8 @@ function render() {
     return;
   }
 
-  // Нейтральное состояние: полки вместо плоского списка (если словарь типов загружен)
-  if (isCatalogNeutral() && typeShelfKeys().length > 0) {
+  // Нейтральное состояние и режим «Витрина»: полки вместо плоского списка
+  if (isCatalogNeutral() && settings.homeLayout === "shelves" && typeShelfKeys().length > 0) {
     grid.innerHTML = "";
     moreWrap.hidden = true;
     renderShelves();
@@ -3202,6 +3236,12 @@ const CARD_VIEWS = [
   { value: "large",   name: "Крупно" }
 ];
 
+/* --- Вариант главной: «Витрина» (полки) или «Список» (плоская сетка) --- */
+const HOME_LAYOUTS = [
+  { value: "shelves", name: "Витрина" },
+  { value: "list",    name: "Список" }
+];
+
 function applyCardView(value) {
   if (!CARD_VIEWS.some(v => v.value === value)) value = "large"; // дефолт — крупные
   cardView = value;
@@ -3236,6 +3276,7 @@ const DEFAULT_SETTINGS = {
   theme: "system",
   headerStyle: "translucent",
   cardView: "large",
+  homeLayout: "shelves",
   baseColor: "green",
   lang: "ru"
 };
@@ -3286,6 +3327,7 @@ function normalizeSettings() {
   if (!THEMES.some(t => t.value === settings.theme)) settings.theme = DEFAULT_SETTINGS.theme;
   if (!HEADER_STYLES.includes(settings.headerStyle)) settings.headerStyle = DEFAULT_SETTINGS.headerStyle;
   if (!CARD_VIEWS.some(v => v.value === settings.cardView)) settings.cardView = DEFAULT_SETTINGS.cardView;
+  if (!HOME_LAYOUTS.some(v => v.value === settings.homeLayout)) settings.homeLayout = DEFAULT_SETTINGS.homeLayout;
   if (!(settings.baseColor in BASE_COLORS) && !isHexColor(settings.baseColor)) settings.baseColor = DEFAULT_SETTINGS.baseColor;
   if (!LANGS.some(l => l.value === settings.lang)) settings.lang = DEFAULT_SETTINGS.lang;
 }
@@ -3316,6 +3358,10 @@ function updateSetting(key, value) {
   else if (key === "headerStyle") applyHeaderStyle(settings.headerStyle);
   else if (key === "cardView") applyCardView(settings.cardView);
   else if (key === "baseColor") applyBaseColor(settings.baseColor);
+  else if (key === "homeLayout") {
+    // Витрина/Список: главная перерисовывается (если каталог уже загружен)
+    if (allApps.length) render();
+  }
   else if (key === "lang") {
     // Локализация UI не подключена, но переводы тегов следуют языку сразу
     buildTagFilters();
@@ -3409,6 +3455,8 @@ function updateSettingsUI() {
     btn.classList.toggle("active", btn.dataset.headerStyle === settings.headerStyle));
   document.querySelectorAll("#settings-modal [data-view]").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.view === settings.cardView));
+  document.querySelectorAll("#settings-modal [data-home-layout]").forEach(btn =>
+    btn.classList.toggle("active", btn.dataset.homeLayout === settings.homeLayout));
   // Тема: активная иконка подсвечена
   document.querySelectorAll("#theme-options [data-theme-value]").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.themeValue === settings.theme));
@@ -4228,8 +4276,13 @@ function bindEvents() {
   document.getElementById("base-color-input").addEventListener("input", e => applyPickedColor(e.target.value, false));
   document.getElementById("base-color-input").addEventListener("change", e => applyPickedColor(e.target.value, true));
   // Вид карточек: компактно или крупно
+  // Вид карточек: компактные или крупные
   document.querySelectorAll("#settings-modal [data-view]").forEach(button => {
     button.addEventListener("click", () => updateSetting("cardView", button.dataset.view));
+  });
+  // Главная: «Витрина» (полки) или «Список» (плоская сетка)
+  document.querySelectorAll("#settings-modal [data-home-layout]").forEach(button => {
+    button.addEventListener("click", () => updateSetting("homeLayout", button.dataset.homeLayout));
   });
   // Стиль шапки: обычная / прозрачная / стекло
   document.querySelectorAll("#settings-modal [data-header-style]").forEach(button => {
