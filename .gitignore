@@ -9,3 +9,6 @@ package-lock.json
 *.diff
 *.orig
 *.rej
+
+# Локальные конфиги внешних сред разработки
+.replit
