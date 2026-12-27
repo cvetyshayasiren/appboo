@@ -8,7 +8,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen3.8-Max"
     ],
     "platform": "both",
     "tags": [
@@ -33,7 +33,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen3.7-Plus"
     ],
     "platform": "both",
     "tags": [
@@ -57,7 +57,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Preview"
     ],
     "platform": "both",
     "tags": [
@@ -81,7 +81,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Preview"
     ],
     "platform": "both",
     "tags": [
@@ -105,7 +105,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "desktop",
     "tags": [
@@ -130,7 +130,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -155,7 +155,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "desktop",
     "tags": [
@@ -180,7 +180,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -204,7 +204,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -228,7 +228,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -252,7 +252,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -277,7 +277,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -302,7 +302,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -326,7 +326,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -351,7 +351,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Kimi"
+      "Kimi K3"
     ],
     "platform": "both",
     "tags": [
@@ -376,7 +376,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "GLM"
+      "GLM-5.2"
     ],
     "platform": "both",
     "tags": [
@@ -401,7 +401,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "MiniMax"
+      "MiniMax M3.1-Flash"
     ],
     "platform": "both",
     "tags": [
@@ -425,7 +425,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -449,7 +449,7 @@
     "icon": "icon.svg",
     "color": "",
     "ai": [
-      "GLM"
+      "GLM-5.3"
     ],
     "platform": "both",
     "tags": [
@@ -498,7 +498,7 @@
     "icon": "icon.svg",
     "color": "#8bac0f",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -522,7 +522,7 @@
     "icon": "icon.svg",
     "color": "#3366cc",
     "ai": [
-      "GLM"
+      "GLM-5.3"
     ],
     "platform": "both",
     "tags": [
@@ -546,7 +546,7 @@
     "icon": "icon.svg",
     "color": "#ff9a3c",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -571,7 +571,7 @@
     "icon": "icon.svg",
     "color": "#22d3ee",
     "ai": [
-      "GLM"
+      "GLM-5.3-Flash"
     ],
     "platform": "both",
     "tags": [
@@ -595,7 +595,7 @@
     "icon": "icon.svg",
     "color": "#e2a45c",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -620,7 +620,7 @@
     "icon": "icon.svg",
     "color": "#7fb2ff",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -645,7 +645,7 @@
     "icon": "icon.svg",
     "color": "#7A5AF8",
     "ai": [
-      "GLM"
+      "GLM-5.3-Flash"
     ],
     "platform": "both",
     "tags": [
@@ -669,7 +669,7 @@
     "icon": "icon.svg",
     "color": "#41d9ff",
     "ai": [
-      "GLM"
+      "GLM-5.3-Flash"
     ],
     "platform": "both",
     "tags": [
@@ -693,7 +693,7 @@
     "icon": "icon.svg",
     "color": "#8b5cf6",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -718,7 +718,7 @@
     "icon": "icon.svg",
     "color": "#6C4BF6",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -744,7 +744,7 @@
     "icon": "icon.svg",
     "color": "#257f55",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -768,7 +768,7 @@
     "icon": "icon.svg",
     "color": "#0D9488",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -794,7 +794,7 @@
     "icon": "icon.svg",
     "color": "#b04a32",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -820,7 +820,7 @@
     "icon": "icon.svg",
     "color": "#FF3242",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -846,7 +846,7 @@
     "icon": "icon.svg",
     "color": "#2E9E5B",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -871,7 +871,7 @@
     "icon": "icon.svg",
     "color": "#9E2B25",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -896,7 +896,7 @@
     "icon": "icon.svg",
     "color": "#7FB4FF",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -971,7 +971,7 @@
     "icon": "icon.svg",
     "color": "#8D7BFF",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -1022,7 +1022,7 @@
     "icon": "icon.svg",
     "color": "#34D399",
     "ai": [
-      "GLM"
+      "GLM-5.3 Max"
     ],
     "platform": "both",
     "tags": [
@@ -1102,7 +1102,7 @@
     "icon": "icon.svg",
     "color": "#F6B23E",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -1152,7 +1152,7 @@
     "icon": "icon.svg",
     "color": "#9FE870",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -1225,7 +1225,7 @@
     "icon": "icon.svg",
     "color": "#FF5D8F",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -1250,7 +1250,7 @@
     "icon": "icon.svg",
     "color": "#f59e0b",
     "ai": [
-      "Kimi"
+      "Kimi K2.8 Preview"
     ],
     "platform": "both",
     "tags": [
@@ -1275,7 +1275,7 @@
     "icon": "icon.svg",
     "color": "#EE3D3D",
     "ai": [
-      "DeepSeek"
+      "Deepseek v4.1 Flash 1214"
     ],
     "platform": "both",
     "tags": [
@@ -1300,7 +1300,7 @@
     "icon": "icon.svg",
     "color": "#d9a441",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [
@@ -1324,7 +1324,7 @@
     "icon": "icon.svg",
     "color": "#3dffc8",
     "ai": [
-      "Qwen"
+      "Qwen4-Max"
     ],
     "platform": "both",
     "tags": [

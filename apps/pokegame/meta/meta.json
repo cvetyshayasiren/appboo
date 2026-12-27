@@ -5,7 +5,7 @@
   "icon": "icon.svg",
   "color": "",
   "ai": [
-    "Qwen"
+    "Qwen3.7-Plus"
   ],
   "platform": "both",
   "tags": [

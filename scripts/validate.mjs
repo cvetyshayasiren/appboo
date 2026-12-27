@@ -188,7 +188,7 @@ for (const id of registry) {
     should(`apps/${id}/meta/meta.json`, "languages не массив");
 
   /* --- Словари: tags — docs/tags.json (ровно 1 тип + максимум 2 темы),
-         ai — docs/ai.json (семейства), tech — docs/tech.json.
+         ai — docs/ai.json (конкретные модели), tech — docs/tech.json.
          Каноническое написание ключа словаря и есть правило Title Case.
          Расширение словаря — отдельное решение (правка docs/*.json). --- */
   if (TAG_DICT && "tags" in fields) {
@@ -212,7 +212,7 @@ for (const id of registry) {
   }
   if ("ai" in fields) {
     const ai = fields.ai;
-    if (!Array.isArray(ai)) must(`apps/${id}/meta/meta.json`, "ai не массив (семейства нейросетей — docs/ai.json)");
+    if (!Array.isArray(ai)) must(`apps/${id}/meta/meta.json`, "ai не массив (конкретные модели нейросетей — docs/ai.json)");
     else for (const rawName of ai) {
       const name = String(rawName).trim();
       if (!name) { must(`apps/${id}/meta/meta.json`, "пустое значение в ai"); continue; }

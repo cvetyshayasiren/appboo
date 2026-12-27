@@ -2,8 +2,8 @@
   "ChatGPT": {
     "display": "ChatGPT"
   },
-  "DeepSeek": {
-    "display": "DeepSeek"
+  "Deepseek v4.1 Flash 1214": {
+    "display": "Deepseek v4.1 Flash 1214"
   },
   "Gemini": {
     "display": "Gemini"
@@ -11,13 +11,37 @@
   "GLM": {
     "display": "GLM"
   },
-  "Kimi": {
-    "display": "Kimi"
+  "GLM-5.2": {
+    "display": "GLM-5.2"
   },
-  "MiniMax": {
-    "display": "MiniMax"
+  "GLM-5.3": {
+    "display": "GLM-5.3"
   },
-  "Qwen": {
-    "display": "Qwen"
+  "GLM-5.3 Max": {
+    "display": "GLM-5.3 Max"
+  },
+  "GLM-5.3-Flash": {
+    "display": "GLM-5.3-Flash"
+  },
+  "Kimi K2.8 Preview": {
+    "display": "Kimi K2.8 Preview"
+  },
+  "Kimi K3": {
+    "display": "Kimi K3"
+  },
+  "MiniMax M3.1-Flash": {
+    "display": "MiniMax M3.1-Flash"
+  },
+  "Qwen3.7-Plus": {
+    "display": "Qwen3.7-Plus"
+  },
+  "Qwen3.8-Max": {
+    "display": "Qwen3.8-Max"
+  },
+  "Qwen4-Max": {
+    "display": "Qwen4-Max"
+  },
+  "Qwen4-Preview": {
+    "display": "Qwen4-Preview"
   }
 }

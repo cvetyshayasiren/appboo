@@ -5,7 +5,7 @@
   "icon": "icon.svg",
   "color": "",
   "ai": [
-    "GLM"
+    "GLM-5.2"
   ],
   "platform": "both",
   "tags": [

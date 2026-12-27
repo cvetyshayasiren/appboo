@@ -5,7 +5,7 @@
   "icon": "icon.svg",
   "color": "#F6B23E",
   "ai": [
-    "Qwen"
+    "Qwen4-Max"
   ],
   "platform": "both",
   "tags": [
