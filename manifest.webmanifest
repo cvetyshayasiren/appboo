@@ -6,8 +6,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0a0c10",
-  "theme_color": "#86C26B",
+  "background_color": "#0a0e0b",
+  "theme_color": "#0a0e0b",
   "icons": [
     {
       "src": "./appboo-icon.svg",
