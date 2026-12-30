@@ -230,7 +230,6 @@ img { max-width: 100%; }
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 90%, #fff 10%), color-mix(in srgb, var(--accent) 70%, #1c4d12 30%));
   box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 30%, transparent);
 }
-.brand-mark svg { width: 28px; height: 28px; display: block; }
 .brand-word {
   font-family: var(--font-display);
   font-weight: 700;
@@ -280,19 +279,6 @@ img { max-width: 100%; }
   stroke-linecap: round;
   pointer-events: none;
 }
-#search-input {
-  width: 100%;
-  height: 42px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  padding: 0 16px 0 40px;
-  font-size: 13.5px;
-  outline: none;
-}
-#search-input::placeholder { color: var(--text-dim); }
-#search-input:focus { border-color: color-mix(in srgb, var(--accent) 65%, var(--border)); background: var(--surface-1); }
-
 .filters-btn {
   margin-left: auto;
   display: inline-flex;
@@ -368,12 +354,6 @@ img { max-width: 100%; }
 .seg-btn.active { background: color-mix(in srgb, var(--accent) 18%, var(--surface-1)); color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 .seg-btn:disabled { opacity: .38; cursor: not-allowed; }
 .seg-btn:disabled:hover { color: var(--text-muted); }
-.settings-hint {
-  margin: 8px 0 0;
-  font-size: 11.5px;
-  color: var(--text-dim);
-}
-.settings-hint[hidden] { display: none; }
 .tag-row { display: flex; flex-wrap: wrap; gap: 7px; }
 
 /* ---------- Page ---------- */
@@ -620,15 +600,26 @@ img { max-width: 100%; }
   place-items: center;
 }
 .feature-dot span {
+  position: relative;
   display: block;
-  width: 18px;
+  width: 12px;
   height: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, .34);
+  overflow: hidden;
   transition: width .3s ease, background .3s ease;
 }
 .feature-dot:hover span { background: rgba(255, 255, 255, .62); }
-.feature-dot.active span { width: 34px; background: var(--accent); }
+.feature-dot.active span { width: 36px; background: rgba(255, 255, 255, .28); }
+.feature-dot.active span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transform: scaleX(var(--progress, 1));
+  transform-origin: left center;
+}
 
 /* ---------- Shelves ---------- */
 .shelf { margin-bottom: 68px; }
@@ -1424,10 +1415,8 @@ img { max-width: 100%; }
 @media (max-width: 640px) {
   .header-inner { height: 62px; padding: 0 14px; gap: 8px; }
   .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
-  .brand-mark svg { width: 22px; height: 22px; }
   .brand-word { font-size: 16px; }
   .search-wrap { margin-left: 2px; }
-  #search-input { height: 38px; font-size: 12.5px; padding-left: 34px; }
   .search-ico { left: 11px; width: 15px; height: 15px; }
   .filters-btn { height: 38px; padding: 0 10px; }
   .icon-btn { width: 38px; height: 38px; }
@@ -1516,6 +1505,17 @@ img { max-width: 100%; }
 }
 .bg-decor-item .bg-decor-img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .bg-decor-item.bg-decor-brand .bg-decor-img { filter: grayscale(1); }
+.bg-pattern {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: var(--text-muted);
+}
+.bg-pattern-dots { opacity: .18; }
+.bg-pattern-waves { fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .14; }
+.bg-pattern-waves.is-accent { stroke: var(--accent); opacity: .10; }
 
 /* ---------- Header: player extras ---------- */
 .site-header { transition: background .3s ease, border-color .3s ease, box-shadow .3s ease; }
@@ -2153,6 +2153,7 @@ body.shelf-view .shelf-page { display: block; }
 <body>
 
 <div class="bg-wash" aria-hidden="true"></div>
+<div id="bg-decor" aria-hidden="true" hidden></div>
 
 <!-- Затемнение под окном просмотра скриншотов (клик по нему закрывает) -->
 <div class="cover-viewer-dim" id="cover-viewer-dim" aria-hidden="true"></div>
@@ -2316,6 +2317,14 @@ body.shelf-view .shelf-page { display: block; }
         </div>
       </section>
       <section class="settings-section">
+        <h3 class="settings-label" id="bg-decor-label">Украсить фон</h3>
+        <div class="seg seg-fill" id="bg-decor-options" role="group" aria-labelledby="bg-decor-label">
+          <button class="seg-btn" type="button" data-bg-decor="clean">Чисто</button>
+          <button class="seg-btn" type="button" data-bg-decor="icons">Иконки</button>
+          <button class="seg-btn" type="button" data-bg-decor="pattern">Узор</button>
+        </div>
+      </section>
+      <section class="settings-section">
         <h3 class="settings-label" id="base-color-label">Базовый цвет</h3>
         <div class="swatches" id="base-color-options" role="group" aria-labelledby="base-color-label">
           <button class="swatch swatch-dice" type="button" id="base-color-dice" title="Случайный цвет" aria-label="Случайный базовый цвет">
@@ -2333,7 +2342,7 @@ body.shelf-view .shelf-page { display: block; }
           </label>
         </div>
       </section>
-      <section class="settings-section settings-grid-2">
+      <section class="settings-section settings-grid-2 single" id="layout-settings">
         <div>
           <h3 class="settings-label" id="home-layout-label">Главная</h3>
           <div class="seg seg-fill" id="layout-options" role="group" aria-labelledby="home-layout-label">
@@ -2341,7 +2350,7 @@ body.shelf-view .shelf-page { display: block; }
             <button class="seg-btn" type="button" data-home-layout="list">Список</button>
           </div>
         </div>
-        <div id="view-section">
+        <div id="view-section" hidden>
           <h3 class="settings-label" id="view-label">Вид карточек</h3>
           <div class="seg seg-fill" id="view-options" role="group" aria-labelledby="view-label">
             <button class="seg-btn" type="button" data-view="compact">Компактно</button>
@@ -2411,7 +2420,7 @@ let techSearch = "";
 let tagDict = {};   // канон тега → {kind: "type"|"theme", ru?: отображение}
 let techDict = {};  // id стека → {display: отображение}
 let aiDict = {};    // конкретная модель нейросети → {display: отображение}
-let cardView = "compact";         // "compact" | "large" — вид карточек каталога
+let cardView = "large";           // "compact" | "large" — вид карточек каталога
 
 /* --- Утилиты --- */
 
@@ -3231,6 +3240,9 @@ function renderCatalogHead(count) {
 
 let featureIndex = 0;
 let featureTimer = null;
+let featureProgressRaf = 0;
+let featureProgressStart = 0;
+const FEATURE_INTERVAL = 8000;
 
 function renderFeature(apps) {
   const latest = apps.slice().sort((a, b) => cmpAdded(b, a)).slice(0, 4);
@@ -3285,8 +3297,23 @@ function renderFeature(apps) {
   </section>`;
 }
 
+function setFeatureProgress(value) {
+  const fill = document.querySelector(".feature-dot.active span");
+  if (fill) fill.style.setProperty("--progress", String(Math.max(0, Math.min(1, value))));
+}
+
+function animateFeatureProgress() {
+  const fill = document.querySelector(".feature-dot.active span");
+  if (!fill) { featureProgressRaf = 0; return; }
+  const elapsed = performance.now() - featureProgressStart;
+  fill.style.setProperty("--progress", String(Math.min(1, elapsed / FEATURE_INTERVAL)));
+  if (elapsed < FEATURE_INTERVAL) featureProgressRaf = requestAnimationFrame(animateFeatureProgress);
+  else featureProgressRaf = 0;
+}
+
 function stopFeatureTimer() {
-  if (featureTimer) { window.clearInterval(featureTimer); featureTimer = null; }
+  if (featureTimer) { window.clearTimeout(featureTimer); featureTimer = null; }
+  if (featureProgressRaf) { cancelAnimationFrame(featureProgressRaf); featureProgressRaf = 0; }
 }
 
 function startFeatureTimer() {
@@ -3297,7 +3324,10 @@ function startFeatureTimer() {
   if (!feature) return;
   if (feature.querySelectorAll(".feature-slide").length < 2) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  featureTimer = window.setInterval(() => setFeatureIndex(featureIndex + 1), 8000);
+  featureProgressStart = performance.now();
+  setFeatureProgress(0);
+  featureTimer = window.setTimeout(() => setFeatureIndex(featureIndex + 1), FEATURE_INTERVAL);
+  featureProgressRaf = requestAnimationFrame(animateFeatureProgress);
 }
 
 function setFeatureIndex(next) {
@@ -3565,9 +3595,6 @@ function applyTechFilter(tech) {
   ensureFiltersVisible("tech");
 }
 
-const SORT_LABELS = { default: "Новые", first: "Старые", az: "По алфавиту (А–Я)", za: "По алфавиту (Я–А)" };
-const PLATFORM_LABELS = { all: "Все", desktop: "Desktop", mobile: "Mobile" };
-
 function resetFilters() {
   activeTagFilter = "";
   activeAiFilter = "";
@@ -3635,9 +3662,14 @@ function applyTheme(value) {
   const resolved = resolveTheme(value);
   currentThemeValue = value;
   document.documentElement.setAttribute("data-theme", resolved);
-  // Фоновые иконки приложений есть в обеих темах — пересобираем на каждом входе
-  buildBgDecor();
 }
+
+/* --- Фон: чистый, иконки приложений или едва заметный узор --- */
+const BG_DECORS = [
+  { value: "clean",   name: "Чисто" },
+  { value: "icons",   name: "Иконки" },
+  { value: "pattern", name: "Узор" }
+];
 
 /* --- Вид карточек: компактный или крупный --- */
 const CARD_VIEWS = [
@@ -3655,7 +3687,7 @@ function applyCardView(value) {
   if (!CARD_VIEWS.some(v => v.value === value)) value = "large"; // дефолт — крупные
   cardView = value;
   document.documentElement.setAttribute("data-card-view", value);
-  // Вид карточек меняется везде: главная (полки/сетка) и открытая страница полки
+  // Вид карточек меняется в списке на главной и на открытой странице полки
   if (allApps.length) {
     render();
     if (document.body.classList.contains("shelf-view")) showShelfPage();
@@ -3684,6 +3716,7 @@ const SETTINGS_KEY = "appboo-settings";
 const DEFAULT_SETTINGS = {
   theme: "system",
   headerStyle: "translucent",
+  bgDecor: "clean",
   cardView: "large",
   homeLayout: "shelves",
   baseColor: "green",
@@ -3735,6 +3768,7 @@ function saveSettings() {
 function normalizeSettings() {
   if (!THEMES.some(t => t.value === settings.theme)) settings.theme = DEFAULT_SETTINGS.theme;
   if (!HEADER_STYLES.includes(settings.headerStyle)) settings.headerStyle = DEFAULT_SETTINGS.headerStyle;
+  if (!BG_DECORS.some(v => v.value === settings.bgDecor)) settings.bgDecor = DEFAULT_SETTINGS.bgDecor;
   if (!CARD_VIEWS.some(v => v.value === settings.cardView)) settings.cardView = DEFAULT_SETTINGS.cardView;
   if (!HOME_LAYOUTS.some(v => v.value === settings.homeLayout)) settings.homeLayout = DEFAULT_SETTINGS.homeLayout;
   if (!(settings.baseColor in BASE_COLORS) && !isHexColor(settings.baseColor)) settings.baseColor = DEFAULT_SETTINGS.baseColor;
@@ -3765,6 +3799,7 @@ function updateSetting(key, value) {
   saveSettings();
   if (key === "theme") { applyTheme(settings.theme); applyBaseColor(settings.baseColor); }
   else if (key === "headerStyle") applyHeaderStyle(settings.headerStyle);
+  else if (key === "bgDecor") buildBgDecor();
   else if (key === "cardView") applyCardView(settings.cardView);
   else if (key === "baseColor") applyBaseColor(settings.baseColor);
   else if (key === "homeLayout") {
@@ -3791,6 +3826,7 @@ function applySettings() {
   applyHeaderStyle(settings.headerStyle);
   applyCardView(settings.cardView);
   applyBaseColor(settings.baseColor); // в конце — meta theme-color от темы и цвета
+  buildBgDecor();
   updateSettingsUI();
 }
 
@@ -3817,13 +3853,6 @@ function baseColorHex(key) {
   return BASE_COLORS[key] ? BASE_COLORS[key].hex : null;
 }
 
-// Иконка вкладки: тот же знак, что и в шапке, но подкрашенный базовым
-// цветом (SVG как data-URI: внешний файл не умеет следовать CSS-переменным)
-function updateFavicon() {
-  const link = document.querySelector('link[rel="icon"]');
-  if (link) link.href = "./appboo-icon.svg";
-}
-
 function contrastInk(hex) {
   const h = String(hex).replace("#", "");
   const r = parseInt(h.slice(0, 2), 16) / 255;
@@ -3841,7 +3870,6 @@ function applyBaseColor(key) {
   ["--accent", "--accent-ink", "--accent-hover", "--accent-soft"].forEach(name => root.style.removeProperty(name));
   const accent = baseColorHex(key);
   updateThemeMeta();
-  updateFavicon();
   if (!accent || key === "green") return; // зелёный — родная палитра темы
   const cs = getComputedStyle(root); // чистые цвета темы после сброса
   BASE_COLOR_VAR_MIX.forEach(([name, pct]) => {
@@ -3868,10 +3896,18 @@ function updateThemeMeta() {
 function updateSettingsUI() {
   document.querySelectorAll("#settings-modal [data-header-style]").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.headerStyle === settings.headerStyle));
+  document.querySelectorAll("#bg-decor-options [data-bg-decor]").forEach(btn =>
+    btn.classList.toggle("active", btn.dataset.bgDecor === settings.bgDecor));
   document.querySelectorAll("#settings-modal [data-view]").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.view === settings.cardView));
   document.querySelectorAll("#settings-modal [data-home-layout]").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.homeLayout === settings.homeLayout));
+  // Вид карточек относится только к плоскому списку — на «Витрине» его нет
+  const isListView = settings.homeLayout === "list";
+  const viewSection = document.getElementById("view-section");
+  if (viewSection) viewSection.hidden = !isListView;
+  const layoutSection = document.getElementById("layout-settings");
+  if (layoutSection) layoutSection.classList.toggle("single", !isListView);
   // Тема: активная иконка подсвечена
   document.querySelectorAll("#theme-options [data-theme-value]").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.themeValue === settings.theme));
@@ -3889,10 +3925,9 @@ function updateSettingsUI() {
   }
 }
 
-/* --- Разбросанные фоновые иконки: книжка appboo + иконки мини-приложений,
-       редкие, разного масштаба и с случайным поворотом --- */
+/* --- Фоновая подложка: чистый фон, иконки приложений без наложений
+       или едва заметный узор из волн и точек --- */
 function decorIconSources() {
-  // Пути к реальным иконкам всех загруженных мини-приложений
   const sources = [];
   allApps.forEach(app => {
     const iconVal = (app.icon || "").trim();
@@ -3901,36 +3936,72 @@ function decorIconSources() {
   return sources;
 }
 
-function buildBgDecor() {
-  let layer = document.getElementById("bg-decor");
-  if (!layer) {
-    layer = document.createElement("div");
-    layer.id = "bg-decor";
-    layer.setAttribute("aria-hidden", "true");
-    document.body.prepend(layer);
-  }
-  layer.innerHTML = "";
+function renderBgPattern() {
+  return `<svg class="bg-pattern" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="bg-decor-dots" width="34" height="34" patternUnits="userSpaceOnUse">
+        <circle cx="5" cy="5" r="1.25" fill="currentColor"/>
+      </pattern>
+    </defs>
+    <rect width="1440" height="900" fill="url(#bg-decor-dots)" class="bg-pattern-dots"/>
+    <g class="bg-pattern-waves">
+      <path d="M-80 150 C 170 70 360 220 640 150 S 1090 70 1520 170"/>
+      <path d="M-80 215 C 180 135 380 285 670 215 S 1110 135 1520 235"/>
+      <path d="M-80 690 C 190 610 400 760 700 690 S 1140 610 1520 710"/>
+      <path d="M-80 755 C 210 675 420 825 730 755 S 1160 675 1520 775"/>
+    </g>
+    <g class="bg-pattern-waves is-accent">
+      <path d="M-80 465 C 220 355 470 555 780 465 S 1220 365 1520 505"/>
+      <path d="M-80 845 C 260 735 520 955 860 845 S 1240 745 1520 885"/>
+    </g>
+  </svg>`;
+}
+
+function renderBgIcons(layer) {
   const icons = decorIconSources();
-  // Плотность подбираем от площади экрана, чтобы узор оставался «редким»
-  const area = window.innerWidth * window.innerHeight;
-  const count = Math.max(18, Math.min(38, Math.round(area / 32000)));
-  for (let i = 0; i < count; i++) {
+  const vw = Math.max(1, window.innerWidth);
+  const vh = Math.max(1, window.innerHeight);
+  const small = vw < 640;
+  const minSize = small ? 26 : 32;
+  const maxSize = small ? 74 : 124;
+  const count = Math.max(
+    small ? 5 : 14,
+    Math.min(small ? 10 : 32, Math.round((vw * vh) / 36000))
+  );
+  const gap = small ? 12 : 18;
+  const pad = small ? 10 : 20;
+  const placed = [];
+  let attempts = 0;
+  const maxAttempts = count * 160;
+  while (placed.length < count && attempts < maxAttempts) {
+    attempts++;
+    const size = minSize + Math.random() * (maxSize - minSize);
+    const rotate = Math.round(Math.random() * 60 - 30);
+    const rad = Math.abs(rotate) * Math.PI / 180;
+    const extent = size * (Math.cos(rad) + Math.sin(rad));
+    if (extent > vw - pad * 2 || extent > vh - pad * 2) continue;
+    const cx = pad + extent / 2 + Math.random() * (vw - pad * 2 - extent);
+    const cy = pad + extent / 2 + Math.random() * (vh - pad * 2 - extent);
+    const box = { x1: cx - extent / 2, y1: cy - extent / 2, x2: cx + extent / 2, y2: cy + extent / 2 };
+    const overlaps = placed.some(r =>
+      !(box.x2 + gap <= r.x1 || box.x1 >= r.x2 + gap ||
+        box.y2 + gap <= r.y1 || box.y1 >= r.y2 + gap));
+    if (overlaps) continue;
+    placed.push(box);
+
     const item = document.createElement("span");
     item.className = "bg-decor-item";
-    const size = 30 + Math.random() * 105;                // масштаб: 1x–4x базовой иконки
-    const rotate = Math.round(Math.random() * 60 - 30);   // поворот: −30°…30°
-    item.style.left = (Math.random() * 100).toFixed(2) + "%";
-    item.style.top = (Math.random() * 100).toFixed(2) + "%";
+    item.style.left = cx.toFixed(1) + "px";
+    item.style.top = cy.toFixed(1) + "px";
     item.style.width = size.toFixed(1) + "px";
     item.style.height = size.toFixed(1) + "px";
-    item.style.transform = `rotate(${rotate}deg)`;
-    // ~70% — иконки мини-приложений, остальные — книжка appboo
+    item.style.transform = `translate(-50%, -50%) rotate(${rotate}deg)`;
+    // ~70% — иконки мини-приложений, остальные — знак appboo
     const useAppIcon = icons.length && Math.random() < 0.7;
-    item.style.opacity = (useAppIcon ? 0.08 + Math.random() * 0.08 : 0.07 + Math.random() * 0.06).toFixed(2); // деликатный фон
+    item.style.opacity = (useAppIcon ? 0.08 + Math.random() * 0.08 : 0.07 + Math.random() * 0.06).toFixed(2);
     if (useAppIcon) {
       const src = icons[Math.floor(Math.random() * icons.length)];
       if (/\.svg$/i.test(src)) {
-        // Штриховые SVG перекрашиваем в цвет темы через маску — единый стиль с книжкой
         item.classList.add("bg-decor-mask");
         item.style.setProperty("--icon-src", `url('${escapeAttr(src)}')`);
       } else {
@@ -3942,6 +4013,25 @@ function buildBgDecor() {
     }
     layer.appendChild(item);
   }
+}
+
+function buildBgDecor() {
+  const layer = document.getElementById("bg-decor");
+  if (!layer) return;
+  const mode = settings.bgDecor;
+  layer.dataset.mode = mode;
+  if (mode === "clean") {
+    layer.hidden = true;
+    layer.innerHTML = "";
+    return;
+  }
+  layer.hidden = false;
+  if (mode === "pattern") {
+    layer.innerHTML = renderBgPattern();
+    return;
+  }
+  layer.innerHTML = "";
+  renderBgIcons(layer);
 }
 
 /* --- Уведомление об успешном копировании --- */
@@ -4208,34 +4298,6 @@ function collapseCover(cover) {
   const dim = document.getElementById("cover-viewer-dim");
   if (dim && !document.querySelector(".card-cover.cover-expanded")) dim.classList.remove("show");
   document.body.style.overflow = "";
-}
-
-/* --- Выпадающие списки окна настроек: кнопка раскрывает панель,
-       выбор опции сохраняет значение и закрывает, клик мимо закрывает --- */
-function closeAllDropdowns() {
-  document.querySelectorAll(".settings-dropdown.open").forEach(root => {
-    root.classList.remove("open");
-    const btn = root.querySelector(".settings-dropdown-btn");
-    if (btn) btn.setAttribute("aria-expanded", "false");
-  });
-}
-function setupDropdown(id, onChange) {
-  const root = document.getElementById(id);
-  if (!root) return;
-  const btn = root.querySelector(".settings-dropdown-btn");
-  btn.addEventListener("click", e => {
-    e.stopPropagation();
-    const willOpen = !root.classList.contains("open");
-    closeAllDropdowns();
-    root.classList.toggle("open", willOpen);
-    btn.setAttribute("aria-expanded", String(willOpen));
-  });
-  root.querySelector(".settings-dropdown-panel").addEventListener("click", e => {
-    const opt = e.target.closest("[data-value]");
-    if (!opt) return;
-    onChange(opt.dataset.value);
-    closeAllDropdowns();
-  });
 }
 
 /* --- Навешивание событий --- */
@@ -4674,7 +4736,6 @@ function bindEvents() {
       // Просмотрщик закрывается первым: следующий Esc уже вернёт из страницы приложения
       const hadViewer = !!document.querySelector(".card-cover.cover-expanded");
       document.querySelectorAll(".card-cover.cover-expanded").forEach(collapseCover);
-      closeAllDropdowns();
       setToolbarOpen(false);
       // Esc на странице приложения/полки, когда больше ничего не открыто, — назад в каталог
       if (!hadViewer && isSubpageHash()
@@ -4684,9 +4745,8 @@ function bindEvents() {
       }
     }
   });
-  // Клик/тап мимо закрывает выпадающие списки настроек и меню фильтров
+  // Клик/тап мимо закрывает меню фильтров
   document.addEventListener("click", e => {
-    if (!e.target.closest(".settings-dropdown")) closeAllDropdowns();
     if (!e.target.closest(".site-header")) setToolbarOpen(false);
   });
 
@@ -4737,13 +4797,16 @@ function bindEvents() {
   document.getElementById("base-color-input").addEventListener("input", e => applyPickedColor(e.target.value, false));
   document.getElementById("base-color-input").addEventListener("change", e => applyPickedColor(e.target.value, true));
   // Вид карточек: компактно или крупно
-  // Вид карточек: компактные или крупные
   document.querySelectorAll("#settings-modal [data-view]").forEach(button => {
     button.addEventListener("click", () => updateSetting("cardView", button.dataset.view));
   });
   // Главная: «Витрина» (полки) или «Список» (плоская сетка)
   document.querySelectorAll("#settings-modal [data-home-layout]").forEach(button => {
     button.addEventListener("click", () => updateSetting("homeLayout", button.dataset.homeLayout));
+  });
+  // Украсить фон: чисто, иконки приложений или узор
+  document.querySelectorAll("#bg-decor-options [data-bg-decor]").forEach(button => {
+    button.addEventListener("click", () => updateSetting("bgDecor", button.dataset.bgDecor));
   });
   document.querySelectorAll("#lang-seg [data-lang]").forEach(button => {
     button.addEventListener("click", () => updateSetting("lang", button.dataset.lang));
@@ -4774,6 +4837,12 @@ function bindEvents() {
   window.addEventListener("scroll", updateScrollNav, { passive: true });
   window.addEventListener("resize", updateScrollNav);
   window.addEventListener("resize", updateRailButtons);
+  let bgDecorResizeTimer = 0;
+  window.addEventListener("resize", () => {
+    if (settings.bgDecor !== "icons") return;
+    clearTimeout(bgDecorResizeTimer);
+    bgDecorResizeTimer = setTimeout(buildBgDecor, 180);
+  });
   document.addEventListener("scroll", e => {
     if (e.target && e.target.classList && e.target.classList.contains("shelf-rail")) updateRailButtons();
   }, true);
