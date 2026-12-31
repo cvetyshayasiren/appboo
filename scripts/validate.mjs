@@ -79,6 +79,15 @@ function stripTrailingCommas(text) {
   return out;
 }
 
+/* Календарная дата YYYY-MM-DD (журнал изменений): только формат + реальность даты. */
+function isValidIsoDate(s) {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  if (m < 1 || m > 12 || d < 1) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 const errors = [];
 const warnings = [];
 
@@ -179,6 +188,53 @@ for (const id of registry) {
       }
     }
   }
+
+  /* --- Журнал изменений (meta/changelog.json): опционален. Наличие
+         зеркалится производной отметкой changelog: true в catalog.json
+         (её ставит normalize), поэтому плеер не делает лишних запросов. --- */
+  const changelogPath = join(metaDir, "changelog.json");
+  const hasChangelog = existsSync(changelogPath);
+  if (entry && (entry.changelog === true) !== hasChangelog) {
+    should(`apps/${id}`, hasChangelog
+      ? "есть meta/changelog.json, но нет отметки «changelog» в catalog.json — прогоните normalize.mjs"
+      : "в catalog.json есть отметка «changelog», но meta/changelog.json отсутствует — прогоните normalize.mjs");
+  }
+  if (hasChangelog) {
+    const where = `apps/${id}/meta/changelog.json`;
+    const parsed = softParseJson(readFileSync(changelogPath, "utf8"));
+    if (parsed.error) {
+      must(where, `JSON не парсится даже мягко — ${parsed.error}`);
+    } else {
+      if (!parsed.strict) should(where, "нестрогий JSON (комментарии/висячие запятые) — прогоните normalize.mjs");
+      if (!Array.isArray(parsed.value)) must(where, "не является массивом");
+      else if (!parsed.value.length) should(where, "пустой журнал — удалите файл или добавьте записи об изменениях");
+      else {
+        let prevDate = null;
+        parsed.value.forEach((raw, i) => {
+          const at = `запись №${i + 1}`;
+          if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+            must(where, `${at} не объект`);
+            return;
+          }
+          const date = typeof raw.date === "string" ? raw.date.trim() : "";
+          const text = typeof raw.text === "string" ? raw.text.trim() : "";
+          if (!isValidIsoDate(date)) {
+            must(where, `${at}: date ${JSON.stringify(raw.date)} не в формате YYYY-MM-DD`);
+          } else {
+            if (prevDate && date < prevDate)
+              must(where, `${at}: даты должны идти от старых к новым (${prevDate} → ${date})`);
+            prevDate = date;
+          }
+          if (!text) must(where, `${at}: пустой text`);
+          else {
+            if (/\n/.test(text)) should(where, `${at}: text с переносом строки — одна короткая фраза`);
+            if (text.length > 200) should(where, `${at}: text длиннее 200 символов — сократите`);
+          }
+        });
+      }
+    }
+  }
+
   for (const key of META_KEYS) if (!(key in fields)) should(`apps/${id}/meta/meta.json`, `нет поля «${key}» (SHOULD — все поля)`);
   if (fields.platform && !PLATFORMS.has(fields.platform))
     should(`apps/${id}/meta/meta.json`, `platform «${fields.platform}» вне desktop|mobile|both`);

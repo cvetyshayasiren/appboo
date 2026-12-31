@@ -4,7 +4,9 @@
    {id, added, метаданные meta} в порядке «старые → новые»; новым приложениям
    проставляется момент регистрации. README-каталог упразднён: normalize
    больше не трогает README.md. Конвенция дат — в CONTRIBUTING.md, раздел
-   «Даты добавления».
+   «Даты добавления». Журнал изменений meta/changelog.json (если есть)
+   приводится к строгому JSON, а его наличие отмечается в записи каталога
+   производным полем changelog: true.
    Флаги:
      --dry-run   только показать план, ничего не менять
      --convert   конвертировать скриншоты в WebP (нужен sharp — опц. devDependency)
@@ -310,6 +312,17 @@ for (const id of folders) {
     else { mkdirSync(metaDir, { recursive: true }); writeFileSync(metaPath, content); act(`write ${rel(metaPath)}`); }
   }
 
+  // --- changelog.json: строгий JSON (структуру и даты проверяет validate) ---
+  const changelogPath = join(metaDir, "changelog.json");
+  if (existsSync(changelogPath)) {
+    try {
+      const parsed = softParseJson(readFileSync(changelogPath, "utf8"));
+      if (Array.isArray(parsed)) {
+        writeFile(changelogPath, JSON.stringify(parsed, null, 2) + "\n", rel(changelogPath));
+      }
+    } catch { /* битый JSON — validate покажет MUST-нарушение */ }
+  }
+
   // --- нормализованные meta → сборка каталога (этап 5) ---
   normById.set(id, norm);
 }
@@ -377,10 +390,12 @@ for (const id of folders) {
       lastMs = ms; lastId = e.id;
     }
   }
-  // 4) записи: {id, added, метаданные из norm}
+  // 4) записи: {id, added, changelog?: true, метаданные из norm}
   const entries = kept.map(e => {
     const norm = normById.get(e.id);
     const entry = { id: e.id, added: e.added };
+    // Производная отметка: есть ли у приложения журнал изменений
+    if (existsSync(join(APPS, e.id, "meta", "changelog.json"))) entry.changelog = true;
     if (norm) for (const k of META_ORDER) entry[k] = norm[k];
     return entry;
   });

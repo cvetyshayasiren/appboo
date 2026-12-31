@@ -1158,6 +1158,49 @@ img { max-width: 100%; }
   font-weight: 600;
 }
 .meta-item dd { margin: 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.app-changelog {
+  margin-top: 20px;
+  padding: 15px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+}
+.app-changelog[hidden] { display: none; }
+.app-changelog h2 {
+  margin: 0 0 10px;
+  font-size: 10.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.changelog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.changelog-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+}
+.changelog-date {
+  font-size: 11.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.changelog-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
 
 /* ---------- Settings modal ---------- */
 .settings-backdrop {
@@ -1439,6 +1482,7 @@ img { max-width: 100%; }
   .gallery-thumb { width: 104px; }
   .settings-grid-2 { grid-template-columns: 1fr; }
   .meta-grid { grid-template-columns: 1fr; }
+  .changelog-item { grid-template-columns: 1fr; gap: 2px; }
   .footer-shell { padding: 24px 16px 18px; }
   .footer-links { flex-direction: column; }
   .footer-link { flex: 0 0 auto; min-width: 0; width: 100%; }
@@ -2534,7 +2578,9 @@ function sanitizeCatalog(data) {
       languages: Array.isArray(raw.languages)
         ? [...new Set(raw.languages.map(v => String(v).trim().toLowerCase()).filter(Boolean))]
         : [],
-      screenshots: Array.isArray(raw.screenshots) ? raw.screenshots.map(String).filter(Boolean) : []
+      screenshots: Array.isArray(raw.screenshots) ? raw.screenshots.map(String).filter(Boolean) : [],
+      // производная отметка нормализатора: у приложения есть meta/changelog.json
+      changelog: raw.changelog === true
       // неизвестные поля игнорируются
     });
     // added — полная ISO-метка из каталога; показ — первые 10 символов (дата)
@@ -2611,7 +2657,8 @@ function defaultMeta(id) {
     tags: [],
     tech: [],
     languages: [],
-    screenshots: []
+    screenshots: [],
+    changelog: false
   };
 }
 
@@ -4962,6 +5009,9 @@ function showAppPage() {
   appPageInner.innerHTML = renderAppPage(app);
   observeCovers(); // карусель страницы подхватывает ленивую загрузку скриншотов
   updateScrollNav();
+  // Журнал изменений грузится только на странице приложения и только если он объявлен
+  const seq = ++changelogSeq;
+  if (app.changelog) loadAppChangelog(app.id, seq);
 }
 
 // Страница полки: та же сетка карточек и пейджинг, что на главной,
@@ -5055,6 +5105,51 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 
+/* --- Журнал изменений (meta/changelog.json): ленивая загрузка только на
+       странице приложения. Терпимо к отсутствию/битому JSON/кривым записям:
+       пустой или нечитаемый журнал просто не показывается. --- */
+let changelogSeq = 0;
+const changelogCache = new Map(); // id приложения → массив записей (или [])
+
+function sanitizeChangelog(data) {
+  if (!Array.isArray(data)) return [];
+  const out = [];
+  for (const raw of data) {
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) continue;
+    const text = typeof raw.text === "string" ? raw.text.trim() : "";
+    if (!text) continue;
+    const date = typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date.trim()) ? raw.date.trim() : "";
+    out.push({ date, text });
+  }
+  return out;
+}
+
+async function loadAppChangelog(id, seq) {
+  let entries = changelogCache.get(id);
+  if (entries === undefined) {
+    try {
+      const res = await fetch(`apps/${encodeURIComponent(id)}/meta/changelog.json?v=${Date.now()}`);
+      if (!res.ok) entries = [];
+      else entries = sanitizeChangelog(softParseJson(await res.text()));
+    } catch {
+      entries = [];
+    }
+    changelogCache.set(id, entries);
+  }
+  if (seq !== changelogSeq || appPageIdFromHash() !== id || !entries.length) return;
+  const el = document.getElementById("app-changelog");
+  if (!el) return;
+  // В файле записи хранятся «старые → новые», в плеере показываем новые сверху
+  const rows = entries.slice().reverse().map(entry => {
+    const dateCell = entry.date
+      ? `<time class="changelog-date" datetime="${escapeAttr(entry.date)}">${escapeHtml(entry.date)}</time>`
+      : `<span class="changelog-date"></span>`;
+    return `<li class="changelog-item">${dateCell}<p class="changelog-text">${escapeHtml(entry.text)}</p></li>`;
+  }).join("");
+  el.innerHTML = `<h2>Что нового</h2><ol class="changelog-list">${rows}</ol>`;
+  el.hidden = false;
+}
+
 /* --- Рендер страницы приложения: иконка с названием, скриншоты, кнопки,
        полная информация с подписанными секциями, GitHub --- */
 function renderAppPage(app) {
@@ -5108,6 +5203,7 @@ function renderAppPage(app) {
         <div class="meta-item"><dt>Добавлено</dt><dd>${added ? escapeHtml(added) : empty}</dd></div>
         <div class="meta-item"><dt>ID</dt><dd>${escapeHtml(app.id)}</dd></div>
       </dl>
+      ${app.changelog ? `<section class="app-changelog" id="app-changelog" hidden></section>` : ""}
     </div>
   </section>`;
 }
