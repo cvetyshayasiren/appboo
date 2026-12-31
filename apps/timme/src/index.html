@@ -497,13 +497,20 @@ button:focus:not(:focus-visible) { outline: none; }
   background: var(--card);
   border: var(--card-border);
   box-shadow: var(--shadow-float);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   transition: background-color .3s ease, border-color .3s ease;
 }
+.bottom-nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .bottom-nav .nav-item {
   position: relative;
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 0 auto;
   height: 54px;
+  padding: 0 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1087,6 +1094,339 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 
 /* ============================================================
+   CALENDAR VIEW
+   ============================================================ */
+#view-calendar .view-inner { overflow: hidden; }
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  align-content: stretch;
+}
+.cal-main { display: flex; flex-direction: column; gap: 8px; padding: 12px 10px 10px; min-width: 0; min-height: 0; overflow: hidden; }
+.cal-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cal-head .btn { min-height: 34px; padding: 0 11px; font-size: 12px; gap: 5px; }
+.cal-head .btn .icon { width: 16px; height: 16px; }
+.cal-nav { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-month-title { flex: 1 1 auto; min-width: 0; text-align: center; font-family: var(--font-display); font-size: clamp(1.12rem, 3.6vw, 1.5rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.1; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-nav .icon-btn { width: 34px; height: 34px; flex: none; }
+.cal-nav .icon-btn .icon { width: 18px; height: 18px; }
+.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-weekdays { flex: none; margin-top: 0; }
+.cal-grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+.cal-weekday { display: grid; place-items: center; height: 20px; font-size: .62rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--on-surface-variant); }
+.cal-weekday.weekend { color: var(--danger); opacity: .85; }
+.cal-day {
+  position: relative;
+  height: auto;
+  min-height: 0;
+  display: grid; place-items: center;
+  border-radius: var(--radius-xs);
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--on-surface);
+  font-size: clamp(.74rem, 3.6vw, .96rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: background-color .18s, color .18s, border-color .18s, transform .15s var(--ease), box-shadow .18s;
+}
+.cal-day:hover { background: rgb(var(--on-surface-rgb) / .07); }
+.cal-day:active { transform: scale(.94); }
+.cal-day.other { color: var(--on-surface-variant); opacity: .42; }
+.cal-day.weekend { color: var(--danger); }
+.cal-day.other.weekend { color: var(--danger); opacity: .42; }
+.cal-day.today { border-color: var(--primary); color: var(--primary); }
+.cal-day.today::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--primary); }
+.cal-day.selected { background: var(--primary); border-color: var(--primary); color: var(--on-primary); opacity: 1; box-shadow: 0 5px 12px -5px rgb(var(--primary-rgb) / .65); }
+.cal-day.selected:hover { background: var(--primary); }
+.cal-day.selected::after { background: var(--on-primary); }
+.cal-hint { display: none; margin-top: auto; padding-top: 4px; text-align: center; font-size: .7rem; font-weight: 600; color: var(--on-surface-variant); opacity: .85; }
+.cal-side { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-width: 0; overflow: hidden; container-type: inline-size; }
+.cal-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cal-rel { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+.cal-bigday { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cal-daynum { font-family: var(--font-display); font-size: clamp(3.1rem, 12cqi, 4.6rem); font-weight: 800; line-height: .92; letter-spacing: -.055em; color: var(--primary); font-variant-numeric: tabular-nums; }
+.cal-date-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cal-weekday-long { font-family: var(--font-display); font-size: clamp(1.02rem, 4.2cqi, 1.34rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.12; color: var(--on-surface); }
+.cal-month-year { font-size: .84rem; font-weight: 650; color: var(--on-surface-variant); }
+.cal-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+.cal-detail { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 9px 10px; border-radius: var(--radius-sm); background: rgb(var(--on-surface-rgb) / .045); }
+.cal-detail-label { font-size: .6rem; font-weight: 800; letter-spacing: .07em; line-height: 1.2; text-transform: uppercase; color: var(--on-surface-variant); overflow-wrap: anywhere; }
+.cal-detail-value { font-family: var(--font-display); font-size: clamp(.8rem, 6.2cqi, 1.02rem); font-weight: 800; color: var(--on-surface); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cal-year { display: flex; flex-direction: column; gap: 5px; margin-top: auto; padding-top: 4px; }
+.cal-year-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: .68rem; font-weight: 700; color: var(--on-surface-variant); }
+.cal-year-bar { height: 8px; border-radius: 99px; background: var(--ring-track); overflow: hidden; }
+.cal-year-fill { height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--tertiary)); transition: width .5s var(--ease); }
+@media (max-width: 759px) {
+  .cal-side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "head head" "bigday details" "year year";
+    align-items: center;
+    gap: 6px 10px;
+    padding: 10px 12px;
+  }
+  .cal-side-head { grid-area: head; }
+  .cal-bigday { grid-area: bigday; gap: 6px; }
+  .cal-daynum { font-size: clamp(2.1rem, 9cqi, 3rem); }
+  .cal-weekday-long { font-size: clamp(.8rem, 4.4cqi, 1.08rem); }
+  .cal-month-year { font-size: clamp(.62rem, 3.1cqi, .78rem); }
+  .cal-detail-grid { grid-area: details; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 0; align-self: stretch; }
+  .cal-detail { padding: 4px 6px; gap: 1px; }
+  .cal-detail-label { font-size: .5rem; letter-spacing: .03em; line-height: 1.15; }
+  .cal-detail-value { font-size: clamp(.68rem, 3.5cqi, .92rem); }
+  .cal-year { grid-area: year; margin-top: 0; padding-top: 0; gap: 2px; }
+  .cal-year-top { font-size: .58rem; }
+  .cal-year-bar { height: 6px; }
+}
+@media (min-width: 760px) {
+  .cal-layout { grid-template-columns: minmax(0, 1.45fr) minmax(250px, .72fr); grid-template-rows: minmax(0, 1fr); gap: 18px; height: 100%; min-height: 0; align-content: stretch; }
+  .cal-main { padding: clamp(16px, 2vw, 24px); gap: 12px; }
+  .cal-head .btn { min-height: 38px; padding: 0 13px; font-size: 12.5px; gap: 6px; }
+  .cal-nav .icon-btn { width: 38px; height: 38px; }
+  .cal-nav .icon-btn .icon { width: 19px; height: 19px; }
+  .cal-weekdays, .cal-grid { gap: 6px; }
+  .cal-weekday { height: 24px; font-size: .66rem; }
+  .cal-day { font-size: 1rem; }
+  .cal-side { padding: clamp(18px, 2.2vw, 28px); gap: 14px; }
+  .cal-hint { display: block; }
+  .cal-detail-grid { gap: 10px; }
+  .cal-detail { padding: 11px 12px; }
+}
+
+/* ============================================================
+   INTERVALS VIEW
+   ============================================================ */
+#view-intervals .view-inner { overflow: hidden; }
+.iv-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  align-content: stretch;
+}
+.iv-main {
+  --iv-color: var(--primary); --iv-rgb: var(--primary-rgb);
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 10px 10px;
+  min-width: 0; min-height: 0; overflow: hidden;
+}
+.iv-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+.iv-head .eyebrow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iv-head .pill { flex: none; }
+.iv-head .pill[data-state="running"] { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+.iv-head .pill[data-state="paused"] { background: var(--tertiary-container); color: var(--on-tertiary-container); border-color: transparent; }
+.iv-head .pill[data-state="done"] { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+.iv-stage {
+  position: relative;
+  flex: none; min-height: 0;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  padding: 10px 12px 10px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid rgb(var(--iv-rgb) / .55);
+  background: linear-gradient(150deg, rgb(var(--iv-rgb) / .22), rgb(var(--iv-rgb) / .06) 62%, transparent), var(--card);
+  box-shadow: inset 0 1px 0 rgb(var(--highlight-rgb) / .25);
+  overflow: hidden;
+  transition: background .35s ease, border-color .35s ease;
+}
+.iv-stage::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--iv-color); opacity: .9; }
+.iv-stage-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-left: 4px; }
+.iv-stage-namewrap { min-width: 0; }
+.iv-stage-label { display: inline-flex; align-items: center; gap: 6px; font-size: .62rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--on-surface-variant); }
+.iv-stage-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--iv-color); box-shadow: 0 0 0 3px rgb(var(--iv-rgb) / .22); flex: none; }
+.iv-stage-name { display: block; margin-top: 2px; font-family: var(--font-display); font-size: clamp(1.08rem, 4.2vw, 1.5rem); font-weight: 800; letter-spacing: -.03em; line-height: 1.1; color: var(--on-surface); overflow-wrap: anywhere; }
+.iv-stage-index { flex: none; padding: 4px 9px; border-radius: var(--radius-pill); background: rgb(var(--iv-rgb) / .16); color: var(--on-surface); font-size: .7rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.iv-time-wrap { display: flex; align-items: baseline; justify-content: center; padding: 1px 0; }
+.iv-time { font-family: var(--font-display); font-size: clamp(2.9rem, 12.5vw, 5.2rem); font-weight: 800; line-height: .95; letter-spacing: -.055em; color: var(--on-surface); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.iv-time.is-ending { color: var(--iv-color); }
+.iv-time.tick { animation: ivTimeTick .32s var(--ease-spring); }
+@keyframes ivTimeTick { 0% { transform: scale(1); } 45% { transform: scale(1.09); } 100% { transform: scale(1); } }
+.iv-progress { height: 8px; border-radius: 99px; background: rgb(var(--iv-rgb) / .16); overflow: hidden; }
+.iv-progress-fill { height: 100%; width: 100%; border-radius: inherit; background: var(--iv-color); transition: width .12s linear; }
+.iv-stage-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; padding-left: 4px; font-size: .72rem; font-weight: 650; color: var(--on-surface-variant); }
+.iv-stage-foot strong { color: var(--on-surface); font-weight: 750; }
+.iv-total { flex: none; white-space: nowrap; }
+.iv-next { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.iv-controls { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; }
+.iv-controls .btn { min-height: 42px; padding: 0 10px; font-size: 13px; gap: 5px; white-space: nowrap; min-width: 0; }
+.iv-controls .btn .icon { width: 16px; height: 16px; }
+.iv-controls #ivToggle { flex: 1 1 120px; max-width: 220px; }
+.iv-controls #ivToggle .icon-pause { display: none; }
+.iv-main.is-running .iv-controls #ivToggle .icon-play { display: none; }
+.iv-main.is-running .iv-controls #ivToggle .icon-pause { display: inline-block; }
+.iv-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; overflow: hidden; }
+.iv-seq-card, .iv-set-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 10px; min-width: 0; }
+.iv-seq-card { flex: 1 1 auto; min-height: 0; }
+.iv-set-card { flex: none; gap: 6px; }
+.iv-card-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+.iv-card-head .eyebrow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iv-card-head .btn { flex: none; min-height: 34px; padding: 0 11px; font-size: 12px; gap: 5px; }
+.iv-card-head .btn .icon { width: 15px; height: 15px; }
+.iv-list { flex: 1 1 auto; display: flex; flex-direction: column; gap: 5px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: thin; scrollbar-color: rgb(var(--outline-rgb) / .5) transparent; }
+.iv-row {
+  --c: var(--primary); --c-rgb: var(--primary-rgb);
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 8px 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid transparent;
+  background: rgb(var(--on-surface-rgb) / .04);
+  min-width: 0;
+  animation: fadeUp .22s var(--ease);
+  transition: background-color .2s, border-color .2s, opacity .2s, box-shadow .2s;
+}
+.iv-row.current { border-color: var(--c); background: rgb(var(--c-rgb) / .14); box-shadow: 0 5px 12px -8px rgb(var(--c-rgb) / .65); }
+.iv-row.done { opacity: .5; }
+.iv-row-color { width: 5px; align-self: stretch; border-radius: 99px; background: var(--c); flex: none; }
+.iv-row-num { flex: none; width: 20px; text-align: center; font-size: .7rem; font-weight: 800; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.iv-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.iv-row-name { font-size: .84rem; font-weight: 750; letter-spacing: -.01em; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iv-row-meta { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+.iv-row-dur { flex: none; font-family: var(--font-mono); font-size: .7rem; font-weight: 650; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+.iv-row-tag { display: inline-flex; align-items: center; gap: 2px; min-width: 0; font-size: .64rem; font-weight: 650; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iv-row-tag .icon { width: 10px; height: 10px; flex: none; opacity: .7; }
+.iv-row-tag.is-off { opacity: .5; }
+.iv-row-tools { flex: none; display: flex; align-items: center; gap: 2px; }
+.iv-row-tools .tool-btn { width: 28px; height: 28px; }
+.iv-row-tools .tool-btn .icon { width: 13px; height: 13px; }
+.iv-row-tools .tool-btn:disabled { opacity: .3; pointer-events: none; }
+.iv-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 18px 12px; }
+.iv-empty-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-container); color: var(--on-primary-container); margin-bottom: 2px; }
+.iv-empty-icon .icon { width: 22px; height: 22px; }
+.iv-empty strong { font-size: .92rem; font-weight: 800; color: var(--on-surface); }
+.iv-empty span { max-width: 30ch; font-size: .78rem; font-weight: 550; line-height: 1.4; color: var(--on-surface-variant); }
+.iv-seq-actions { flex: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.iv-seq-actions .btn { min-height: 34px; padding: 0 11px; font-size: 12px; gap: 5px; }
+.iv-seq-actions .btn .icon { width: 15px; height: 15px; }
+.iv-presets { flex: none; display: flex; flex-direction: column; align-items: stretch; min-width: 0; gap: 4px; padding-top: 6px; border-top: 1px dashed rgb(var(--outline-variant-rgb) / .7); }
+.iv-presets-label { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .58rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--on-surface-variant); }
+.iv-preset-list { flex: none; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-height: 69px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: thin; scrollbar-color: rgb(var(--outline-rgb) / .5) transparent; }
+.iv-preset { display: inline-flex; align-items: center; overflow: hidden; max-width: 100%; border-radius: var(--radius-pill); background: rgb(var(--on-surface-rgb) / .055); border: 1px solid rgb(var(--outline-variant-rgb) / .5); }
+.iv-preset-load { min-height: 32px; padding: 0 4px 0 11px; max-width: 170px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .74rem; font-weight: 700; color: var(--on-surface); }
+.iv-preset-load:hover { color: var(--primary); }
+.iv-preset-load:disabled, .iv-preset-del:disabled { opacity: .42; pointer-events: none; }
+.iv-preset-empty { display: block; max-width: 100%; font-size: .72rem; font-weight: 600; color: var(--on-surface-variant); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iv-preset-del { width: 26px; height: 32px; display: grid; place-items: center; flex: none; color: var(--on-surface-variant); }
+.iv-preset-del .icon { width: 12px; height: 12px; }
+.iv-preset-del:hover { color: var(--danger); }
+.iv-set-card { flex-direction: column; align-items: stretch; gap: 5px; padding: 7px 10px; }
+.iv-set-group { display: flex; flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 4px 6px; min-width: 0; }
+.iv-set-group .iv-chips { flex-wrap: nowrap; min-width: 0; }
+.iv-set-label { display: flex; align-items: center; gap: 5px; font-size: .68rem; font-weight: 800; letter-spacing: .03em; color: var(--on-surface-variant); white-space: nowrap; }
+.iv-set-label .icon { width: 14px; height: 14px; color: var(--primary); }
+.iv-set-hint { display: none; font-size: .72rem; font-weight: 550; line-height: 1.35; color: var(--on-surface-variant); }
+.iv-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.iv-chip { min-height: 30px; padding: 0 10px; border-radius: var(--radius-pill); background: rgb(var(--on-surface-rgb) / .055); border: 1px solid rgb(var(--outline-variant-rgb) / .45); color: var(--on-surface); font-size: .72rem; font-weight: 700; white-space: nowrap; transition: background-color .18s, color .18s, border-color .18s, transform .15s var(--ease), box-shadow .18s; }
+.iv-chip:hover { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+.iv-chip:active { transform: scale(.95); }
+.iv-chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: transparent; box-shadow: 0 4px 10px -4px rgb(var(--primary-rgb) / .65); }
+.iv-chip.sm { min-height: 27px; padding: 0 9px; font-size: .69rem; }
+@media (min-width: 760px) {
+  .iv-layout { grid-template-columns: minmax(0, 1.18fr) minmax(300px, .82fr); grid-template-rows: minmax(0, 1fr); gap: 18px; height: 100%; min-height: 0; align-content: stretch; }
+  .iv-main { padding: clamp(16px, 2vw, 24px); gap: 12px; }
+  .iv-stage { flex: 1 1 auto; min-height: 190px; padding: 20px 20px 16px; gap: 8px; }
+  .iv-stage-name { font-size: clamp(1.5rem, 2.6vw, 2.05rem); }
+  .iv-time { font-size: clamp(4rem, 7.6vw, 6.5rem); }
+  .iv-controls { gap: 8px; }
+  .iv-controls .btn { min-height: 54px; padding: 0 14px; }
+  .iv-controls .btn .icon { width: 18px; height: 18px; }
+  .iv-side { overflow: hidden; gap: 10px; }
+  .iv-seq-card, .iv-set-card { padding: 12px 14px 14px; gap: 7px; }
+  .iv-seq-card { flex: 1 1 auto; min-height: 0; }
+  .iv-list { gap: 5px; }
+  .iv-row { padding: 6px 6px 6px 10px; gap: 6px; }
+  .iv-row-tools .tool-btn { width: 27px; height: 27px; }
+  .iv-row-num { width: 18px; }
+  .iv-seq-actions .btn { min-height: 34px; padding: 0 12px; font-size: 12.5px; }
+  .iv-set-card { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px 14px; }
+  .iv-set-group { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; }
+  .iv-set-hint { display: block; }
+  .iv-chip.sm { min-height: 26px; }
+}
+
+/* Interval dialog & effects */
+.iv-form { display: flex; flex-direction: column; gap: 14px; }
+.iv-name-presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.iv-dur-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.iv-dur-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.iv-dur-input { text-align: center; font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; padding: 0 8px; }
+.iv-dur-unit { text-align: center; font-size: .68rem; font-weight: 700; color: var(--on-surface-variant); }
+.iv-color-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; max-width: 310px; padding: 3px; }
+.iv-color-swatch { position: relative; width: 100%; max-width: 38px; aspect-ratio: 1; height: auto; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(var(--shadow-rgb) / .18), 0 3px 7px -3px rgb(var(--shadow-rgb) / .35); transition: transform .2s var(--ease-spring); }
+.iv-color-swatch:hover { transform: scale(1.08); }
+.iv-color-swatch::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--on-surface); opacity: 0; transform: scale(.85); transition: opacity .18s, transform .22s var(--ease-spring); }
+.iv-color-swatch[aria-pressed="true"]::after { opacity: 1; transform: scale(1); }
+.iv-color-swatch[aria-pressed="true"] { transform: scale(1.06); }
+.iv-color-tools { display: flex; align-items: stretch; gap: 8px; margin-top: 10px; }
+.iv-color-picker {
+  position: relative; flex: 1 1 auto; min-width: 0; height: 40px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 10px; border-radius: var(--radius-field);
+  background: var(--field); border: 1px solid rgb(var(--outline-variant-rgb) / .55);
+  cursor: pointer; overflow: hidden;
+  transition: border-color .2s, box-shadow .2s;
+}
+.iv-color-picker:hover { border-color: var(--outline); }
+.iv-color-picker:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(var(--primary-rgb) / .2); }
+.iv-color-picker input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.iv-color-dot { flex: none; width: 22px; height: 22px; border-radius: 7px; background: var(--primary); box-shadow: inset 0 0 0 1px rgb(var(--shadow-rgb) / .16); }
+.iv-color-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
+.iv-color-text b { font-size: .74rem; font-weight: 750; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iv-color-text span { font-family: var(--font-mono); font-size: .64rem; font-weight: 600; color: var(--on-surface-variant); letter-spacing: .03em; }
+.iv-color-tools .btn { flex: none; height: 40px; min-height: 40px; padding: 0 12px; font-size: 12.5px; gap: 5px; }
+.iv-color-tools .btn .icon { width: 16px; height: 16px; }
+.iv-flash { position: fixed; inset: 0; z-index: 58; pointer-events: none; opacity: 0; background: var(--primary); }
+.iv-flash.go { animation: ivFlash .68s ease-out 1; }
+@keyframes ivFlash {
+  0% { opacity: 0; }
+  12% { opacity: .58; }
+  28% { opacity: .08; }
+  44% { opacity: .46; }
+  62% { opacity: .06; }
+  100% { opacity: 0; }
+}
+.fx-shake { animation: ivShake .46s ease-in-out 1; }
+@keyframes ivShake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-7px) rotate(-.35deg); }
+  30% { transform: translateX(6px) rotate(.3deg); }
+  45% { transform: translateX(-5px); }
+  60% { transform: translateX(4px); }
+  78% { transform: translateX(-2px); }
+}
+.fx-pulse { animation: ivPulse .6s var(--ease) 1; }
+@keyframes ivPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgb(var(--iv-rgb) / .5); }
+  40% { transform: scale(1.025); box-shadow: 0 0 0 10px rgb(var(--iv-rgb) / .14); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgb(var(--iv-rgb) / 0); }
+}
+.iv-confetti { position: fixed; inset: 0; z-index: 58; pointer-events: none; overflow: hidden; }
+.iv-confetti i {
+  position: absolute; left: 50%; top: 46%;
+  width: var(--w, 8px); height: var(--h, 12px);
+  border-radius: var(--rad, 2px);
+  background: var(--c, var(--primary));
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: ivConfetti var(--dur, .95s) cubic-bezier(.16, .62, .32, 1) var(--delay, 0s) forwards;
+  will-change: transform, opacity;
+}
+@keyframes ivConfetti {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.4) rotate(0deg); }
+  10% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 120px))) scale(var(--sc, 1)) rotate(var(--rot, 360deg)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-shake, .fx-pulse, .iv-time.tick { animation: none !important; }
+  .iv-confetti { display: none; }
+}
+
+/* ============================================================
    SETTINGS SHEET
    ============================================================ */
 .scrim {
@@ -1403,6 +1743,16 @@ button:focus:not(:focus-visible) { outline: none; }
 [data-style="paper"] .sheet { border-radius: 34px 0 0 34px; border-left-color: rgb(var(--highlight-rgb) / .9); }
 [data-style="paper"] .modal-card { box-shadow: 0 9px 0 -3px var(--tertiary-container), 0 30px 80px -20px rgb(var(--shadow-rgb) / .55); }
 [data-style="paper"] .ring-icon { border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%; box-shadow: 0 7px 0 rgb(var(--primary-rgb) / .34), 0 18px 28px -12px rgb(var(--primary-rgb) / .6), inset 0 2px 0 rgb(var(--highlight-rgb) / .3); }
+[data-style="paper"] .cal-main { border-radius: 26px 32px 26px 32px; }
+[data-style="paper"] .cal-side { background: linear-gradient(160deg, var(--surface-low), var(--card)); border-radius: 26px 32px 26px 32px; }
+[data-style="paper"] .cal-day { border-radius: 12px 16px 12px 16px; }
+[data-style="paper"] .cal-day.selected { box-shadow: 0 4px 0 rgb(var(--primary-rgb) / .34), 0 8px 12px -8px rgb(var(--shadow-rgb) / .3); }
+[data-style="paper"] .cal-detail { background: var(--surface-container); border-radius: 12px 16px 12px 16px; box-shadow: inset 0 1px 0 rgb(var(--highlight-rgb) / .7); }
+[data-style="paper"] .iv-main, [data-style="paper"] .iv-seq-card, [data-style="paper"] .iv-set-card { border-radius: 24px 30px 24px 30px; }
+[data-style="paper"] .iv-stage { border-radius: 20px 26px 20px 26px; box-shadow: 0 6px 0 -2px rgb(var(--iv-rgb) / .24), inset 0 1px 0 rgb(var(--highlight-rgb) / .5); }
+[data-style="paper"] .iv-row { border-radius: 12px 16px 12px 16px; }
+[data-style="paper"] .iv-row.current { box-shadow: 0 4px 0 -1px rgb(var(--c-rgb) / .32); }
+[data-style="paper"] .iv-chip, [data-style="paper"] .iv-preset { border-radius: 12px 16px 12px 16px; }
 @media (max-width: 520px) {
   [data-style="paper"] .sheet { border-radius: 30px 0 0 30px; }
 }
@@ -1539,6 +1889,34 @@ button:focus:not(:focus-visible) { outline: none; }
 [data-style="neumorphism"] .modal-card { border-color: transparent; box-shadow: 22px 22px 50px rgb(var(--shadow-rgb) / .4), -12px -12px 30px rgb(var(--highlight-rgb) / .4); }
 [data-style="neumorphism"] .swatch[aria-pressed="true"]::after { border-color: var(--primary); }
 [data-style="neumorphism"] .toast { background: var(--background); color: var(--primary); box-shadow: var(--shadow-float); border: none; }
+[data-style="neumorphism"] .cal-day,
+[data-style="neumorphism"] .iv-row,
+[data-style="neumorphism"] .iv-chip,
+[data-style="neumorphism"] .iv-preset,
+[data-style="neumorphism"] .cal-detail {
+  background: var(--background); border-color: transparent;
+  box-shadow: 3px 3px 7px rgb(var(--shadow-rgb) / .15), -3px -3px 7px rgb(var(--highlight-rgb) / .72);
+}
+[data-style="neumorphism"] .cal-day:hover { background: var(--background); }
+[data-style="neumorphism"] .cal-day.today { color: var(--primary); border-color: transparent; box-shadow: inset 3px 3px 6px rgb(var(--shadow-rgb) / .18), inset -3px -3px 6px rgb(var(--highlight-rgb) / .72); }
+[data-style="neumorphism"] .cal-day.selected,
+[data-style="neumorphism"] .cal-day.selected:hover { background: var(--background); color: var(--primary); box-shadow: 5px 5px 10px rgb(var(--shadow-rgb) / .18), -4px -4px 9px rgb(var(--highlight-rgb) / .82), 0 0 0 2px rgb(var(--primary-rgb) / .3); }
+[data-style="neumorphism"] .cal-day.selected::after { background: var(--primary); }
+[data-style="neumorphism"] .cal-detail { box-shadow: inset 4px 4px 8px rgb(var(--shadow-rgb) / .14), inset -4px -4px 8px rgb(var(--highlight-rgb) / .62); }
+[data-style="neumorphism"] .cal-year-bar { background: var(--background); box-shadow: inset 3px 3px 6px rgb(var(--shadow-rgb) / .16), inset -3px -3px 6px rgb(var(--highlight-rgb) / .65); }
+[data-style="neumorphism"] .iv-stage {
+  border-color: transparent;
+  background: linear-gradient(150deg, rgb(var(--iv-rgb) / .18), transparent 66%), var(--background);
+  box-shadow: 14px 14px 28px rgb(var(--shadow-rgb) / .18), -10px -10px 24px rgb(var(--highlight-rgb) / .78);
+}
+[data-style="neumorphism"] .iv-row { box-shadow: inset 4px 4px 8px rgb(var(--shadow-rgb) / .15), inset -4px -4px 8px rgb(var(--highlight-rgb) / .66); }
+[data-style="neumorphism"] .iv-row.current {
+  background: linear-gradient(150deg, rgb(var(--c-rgb) / .14), transparent), var(--background);
+  box-shadow: inset 4px 4px 8px rgb(var(--shadow-rgb) / .13), inset -4px -4px 8px rgb(var(--highlight-rgb) / .68), 0 0 0 2px rgb(var(--c-rgb) / .32);
+}
+[data-style="neumorphism"] .iv-chip[aria-pressed="true"],
+[data-style="neumorphism"] .iv-chip:hover { background: var(--background); color: var(--primary); box-shadow: 5px 5px 10px rgb(var(--shadow-rgb) / .18), -4px -4px 9px rgb(var(--highlight-rgb) / .82); }
+[data-style="neumorphism"] .iv-progress { background: var(--background); box-shadow: inset 3px 3px 6px rgb(var(--shadow-rgb) / .16), inset -3px -3px 6px rgb(var(--highlight-rgb) / .65); }
 
 /* ===== 04c_brutalism.css ===== */
 /* ============================================================
@@ -1738,6 +2116,34 @@ button:focus:not(:focus-visible) { outline: none; }
 [data-style="brutalism"] .ring-card .eyebrow { align-self: center; }
 [data-style="brutalism"] .ring-label { text-transform: uppercase; font-weight: 900; }
 [data-style="brutalism"] .toast { border-radius: 0; border: 2.5px solid var(--on-surface); box-shadow: 4px 4px 0 var(--primary); background: var(--inverse-surface); color: var(--inverse-on-surface); text-transform: uppercase; font-size: .76rem; letter-spacing: .03em; }
+[data-style="brutalism"] .cal-month-title,
+[data-style="brutalism"] .cal-weekday-long,
+[data-style="brutalism"] .cal-daynum { font-family: var(--font-display); font-weight: 900; }
+[data-style="brutalism"] .cal-month-title { text-transform: uppercase; }
+[data-style="brutalism"] .cal-weekday { font-weight: 700; letter-spacing: .02em; }
+[data-style="brutalism"] .cal-day { border-radius: 0; border: 2px solid var(--on-surface); background: var(--card); font-family: var(--font-body); font-weight: 700; }
+[data-style="brutalism"] .cal-day:hover { background: var(--tertiary); color: var(--on-tertiary); }
+[data-style="brutalism"] .cal-day.today { border-color: var(--primary); color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
+[data-style="brutalism"] .cal-day.selected,
+[data-style="brutalism"] .cal-day.selected:hover { background: var(--primary); color: var(--on-primary); border-color: var(--on-surface); box-shadow: 2px 2px 0 var(--on-surface); }
+[data-style="brutalism"] .cal-day.today::after,
+[data-style="brutalism"] .cal-day.selected::after { border-radius: 0; }
+[data-style="brutalism"] .cal-side { box-shadow: 7px 7px 0 var(--tertiary); }
+[data-style="brutalism"] .cal-detail { border-radius: 0; border: 2px solid var(--on-surface); background: var(--card); }
+[data-style="brutalism"] .cal-year-bar { border-radius: 0; height: 10px; border: 2px solid var(--on-surface); background: var(--card); }
+[data-style="brutalism"] .cal-year-fill { border-radius: 0; }
+[data-style="brutalism"] .iv-stage { border: 3px solid var(--on-surface); border-radius: 0; background: linear-gradient(150deg, rgb(var(--iv-rgb) / .32), transparent 70%), var(--card); box-shadow: 6px 6px 0 var(--on-surface); }
+[data-style="brutalism"] .iv-stage-name,
+[data-style="brutalism"] .iv-time { font-family: var(--font-display); font-weight: 900; }
+[data-style="brutalism"] .iv-stage-label,
+[data-style="brutalism"] .iv-stage-index { text-transform: uppercase; }
+[data-style="brutalism"] .iv-progress { border-radius: 0; border: 2px solid var(--on-surface); background: var(--card); height: 12px; }
+[data-style="brutalism"] .iv-progress-fill { border-radius: 0; }
+[data-style="brutalism"] .iv-row { border-radius: 0; border: 2px solid var(--on-surface); background: var(--card); }
+[data-style="brutalism"] .iv-row.current { background: rgb(var(--c-rgb) / .24); box-shadow: 4px 4px 0 var(--c); }
+[data-style="brutalism"] .iv-chip,
+[data-style="brutalism"] .iv-preset { border-radius: 0; border: 2px solid var(--on-surface); background: var(--card); box-shadow: 2px 2px 0 var(--on-surface); }
+[data-style="brutalism"] .iv-chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); box-shadow: 2px 2px 0 var(--on-surface); }
 
 /* ===== 04d_bauhaus.css ===== */
 /* ============================================================
@@ -1892,7 +2298,32 @@ button:focus:not(:focus-visible) { outline: none; }
 [data-style="bauhaus"] .ring-actions .btn { border-color: var(--on-surface); }
 [data-style="bauhaus"] .ring-actions .btn-primary { border-color: var(--on-surface); }
 [data-style="bauhaus"] .toast { border: 2px solid var(--on-surface); border-radius: 999px; }
-@media (max-width: 520px) {
+[data-style="bauhaus"] .cal-main { border-radius: 0 40px 0 40px; }
+[data-style="bauhaus"] .cal-side { background: var(--primary-container); border-radius: 38px 0 38px 0; }
+[data-style="bauhaus"] .cal-side .cal-weekday-long,
+[data-style="bauhaus"] .cal-side .cal-month-year,
+[data-style="bauhaus"] .cal-side .cal-year-top { color: var(--on-primary-container); }
+[data-style="bauhaus"] .cal-side .cal-daynum { color: var(--primary); }
+[data-style="bauhaus"] .cal-rel { background: var(--card); color: var(--on-surface); border: 1.5px solid var(--on-surface); }
+[data-style="bauhaus"] .cal-day { border-radius: 14px; border: 1.5px solid transparent; font-weight: 700; }
+[data-style="bauhaus"] .cal-day:hover { border-color: var(--on-surface); background: var(--card); }
+[data-style="bauhaus"] .cal-day.today { border-color: var(--primary); color: var(--primary); }
+[data-style="bauhaus"] .cal-day.selected,
+[data-style="bauhaus"] .cal-day.selected:hover { background: var(--primary); color: var(--on-primary); border-color: var(--on-surface); }
+[data-style="bauhaus"] .cal-day.selected::after { background: var(--on-primary); }
+[data-style="bauhaus"] .cal-detail { border: 1.5px solid var(--on-surface); background: var(--card); }
+[data-style="bauhaus"] .cal-detail .cal-detail-label { color: var(--on-surface-variant); }
+[data-style="bauhaus"] .cal-detail .cal-detail-value { color: var(--on-surface); }
+[data-style="bauhaus"] .cal-year-bar { border: 1.5px solid var(--on-surface); background: var(--card); }
+[data-style="bauhaus"] .iv-main { border-radius: 0 42px 0 42px; }
+[data-style="bauhaus"] .iv-stage { border: 2px solid var(--on-surface); border-radius: 28px; }
+[data-style="bauhaus"] .iv-row { border: 1.5px solid var(--on-surface); border-radius: 16px; background: var(--card); }
+[data-style="bauhaus"] .iv-row.current { background: rgb(var(--c-rgb) / .2); border-color: var(--c); }
+[data-style="bauhaus"] .iv-chip,
+[data-style="bauhaus"] .iv-preset { border: 1.5px solid var(--on-surface); background: var(--card); }
+[data-style="bauhaus"] .iv-chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+
+/* ===== 04e_glass.css ===== */
   [data-style="bauhaus"] .sheet { border-radius: 34px 0 0 34px; }
   [data-style="bauhaus"] .clock-main { border-radius: 0 36px 0 36px; }
   [data-style="bauhaus"] .clock-side { border-radius: 32px 0 32px 0; }
@@ -2058,6 +2489,38 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 [data-style="glass"] .ring-icon { box-shadow: 0 16px 32px -10px rgb(var(--primary-rgb) / .68), inset 0 1px 0 rgb(var(--highlight-rgb) / .45); }
 [data-style="glass"] .toast { background: rgb(var(--glass-rgb) / .82); color: var(--on-surface); border: 1px solid rgb(var(--highlight-rgb) / .36); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); }
+[data-style="glass"] .cal-main,
+[data-style="glass"] .cal-side,
+[data-style="glass"] .iv-main,
+[data-style="glass"] .iv-seq-card,
+[data-style="glass"] .iv-set-card {
+  background: rgb(var(--glass-rgb) / .55);
+  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgb(var(--highlight-rgb) / .3);
+  box-shadow: 0 20px 44px -20px rgb(var(--shadow-rgb) / .45), inset 0 1px 0 rgb(var(--highlight-rgb) / .35);
+}
+[data-style="glass"] .cal-day,
+[data-style="glass"] .cal-detail,
+[data-style="glass"] .iv-row,
+[data-style="glass"] .iv-chip,
+[data-style="glass"] .iv-preset {
+  background: rgb(var(--field-rgb) / .45); border-color: rgb(var(--highlight-rgb) / .22);
+}
+[data-style="glass"] .cal-day:hover { background: rgb(var(--primary-rgb) / .18); }
+[data-style="glass"] .cal-day.today { border-color: rgb(var(--primary-rgb) / .7); }
+[data-style="glass"] .cal-day.selected,
+[data-style="glass"] .cal-day.selected:hover { background: rgb(var(--primary-rgb) / .82); color: var(--on-primary); border-color: transparent; }
+[data-style="glass"] .cal-day.selected::after { background: var(--on-primary); }
+[data-style="glass"] .cal-year-bar { background: rgb(var(--shadow-rgb) / .2); }
+[data-style="glass"] .iv-stage {
+  background: linear-gradient(150deg, rgb(var(--iv-rgb) / .28), rgb(var(--glass-rgb) / .32) 60%, rgb(var(--glass-rgb) / .18));
+  border-color: rgb(var(--iv-rgb) / .45);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 rgb(var(--highlight-rgb) / .35);
+}
+[data-style="glass"] .iv-row.current { background: rgb(var(--c-rgb) / .2); border-color: rgb(var(--c-rgb) / .55); }
+[data-style="glass"] .iv-chip[aria-pressed="true"] { background: rgb(var(--primary-rgb) / .78); color: var(--on-primary); }
+[data-style="glass"] .iv-color-swatch { border: 1px solid rgb(var(--highlight-rgb) / .5); }
 
 /* ===== 04f_pixel.css ===== */
 /* ============================================================
@@ -2254,6 +2717,45 @@ button:focus:not(:focus-visible) { outline: none; }
 [data-style="pixel"] .ring-label { font-family: var(--font-mono); font-weight: 700; }
 [data-style="pixel"] .ring-sub { font-family: var(--font-mono); }
 [data-style="pixel"] .toast { border-radius: 0; border: 3px solid var(--on-surface); box-shadow: 4px 4px 0 var(--primary); font-family: var(--font-mono); text-transform: uppercase; font-size: .74rem; letter-spacing: .02em; padding: 12px 14px; }
+[data-style="pixel"] .cal-month-title,
+[data-style="pixel"] .cal-weekday-long,
+[data-style="pixel"] .cal-daynum,
+[data-style="pixel"] .iv-stage-name,
+[data-style="pixel"] .iv-time { font-family: var(--font-mono); font-weight: 700; letter-spacing: -.04em; }
+[data-style="pixel"] .cal-month-title { text-transform: uppercase; }
+[data-style="pixel"] .cal-weekday { font-family: var(--font-mono); font-weight: 700; letter-spacing: 0; }
+[data-style="pixel"] .cal-day { border-radius: 0; border: 2px solid var(--on-surface); background: var(--card); font-family: var(--font-mono); font-weight: 700; box-shadow: 2px 2px 0 rgb(var(--shadow-rgb) / .3); }
+[data-style="pixel"] .cal-day:hover { background: var(--primary-container); color: var(--on-primary-container); transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--on-surface); }
+[data-style="pixel"] .cal-day.today { border-color: var(--primary); color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); }
+[data-style="pixel"] .cal-day.selected,
+[data-style="pixel"] .cal-day.selected:hover { background: var(--primary); color: var(--on-primary); border-color: var(--on-surface); box-shadow: 3px 3px 0 var(--on-surface); transform: none; }
+[data-style="pixel"] .cal-day.selected::after { background: var(--on-primary); }
+[data-style="pixel"] .cal-rel { border: 2px solid var(--on-surface); }
+[data-style="pixel"] .cal-detail { border-radius: 0; border: 2px solid var(--on-surface); background: var(--card); }
+[data-style="pixel"] .cal-detail-label, [data-style="pixel"] .cal-detail-value { font-family: var(--font-mono); }
+[data-style="pixel"] .cal-year-bar { border-radius: 0; height: 12px; border: 2px solid var(--on-surface); background: var(--card); }
+[data-style="pixel"] .cal-year-fill { border-radius: 0; background: repeating-linear-gradient(90deg, var(--primary) 0 8px, var(--primary-container) 8px 12px); }
+[data-style="pixel"] .iv-stage { border-radius: 0; border: 3px solid var(--on-surface); box-shadow: 5px 5px 0 var(--on-surface); background: linear-gradient(150deg, rgb(var(--iv-rgb) / .3), transparent 70%), var(--card); }
+[data-style="pixel"] .iv-progress { border-radius: 0; height: 13px; border: 2px solid var(--on-surface); background: var(--card); }
+[data-style="pixel"] .iv-progress-fill { border-radius: 0; }
+[data-style="pixel"] .iv-stage-label, [data-style="pixel"] .iv-stage-index, [data-style="pixel"] .iv-stage-foot,
+[data-style="pixel"] .iv-row-name, [data-style="pixel"] .iv-row-dur, [data-style="pixel"] .iv-row-num,
+[data-style="pixel"] .iv-preset-load, [data-style="pixel"] .iv-empty strong, [data-style="pixel"] .iv-empty span { font-family: var(--font-mono); }
+[data-style="pixel"] .iv-stage-label { text-transform: uppercase; }
+[data-style="pixel"] .iv-row { border-radius: 0; border: 2px solid var(--on-surface); background: var(--card); box-shadow: 2px 2px 0 rgb(var(--shadow-rgb) / .28); }
+[data-style="pixel"] .iv-row.current { background: var(--primary-container); border-color: var(--on-surface); box-shadow: 3px 3px 0 var(--on-surface); }
+[data-style="pixel"] .iv-row.current .iv-row-name, [data-style="pixel"] .iv-row.current .iv-row-dur, [data-style="pixel"] .iv-row.current .iv-row-num { color: var(--on-primary-container); }
+[data-style="pixel"] .iv-row.done { opacity: .5; }
+[data-style="pixel"] .iv-empty-icon { border-radius: 0; border: 3px solid var(--on-surface); background: var(--primary-container); color: var(--on-primary-container); box-shadow: 4px 4px 0 var(--on-surface); }
+[data-style="pixel"] .iv-chip, [data-style="pixel"] .iv-preset {
+  border-radius: 0; border: 2px solid var(--on-surface); background: var(--card);
+  font-family: var(--font-mono); font-weight: 700; box-shadow: 2px 2px 0 var(--on-surface);
+}
+[data-style="pixel"] .iv-chip:hover { background: var(--secondary-container); color: var(--on-secondary-container); transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--on-surface); }
+[data-style="pixel"] .iv-chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+[data-style="pixel"] .iv-preset-del:hover { color: var(--danger); }
+[data-style="pixel"] .iv-color-swatch { border-radius: 0; border: 2px solid var(--on-surface); box-shadow: 2px 2px 0 var(--on-surface); }
+[data-style="pixel"] .iv-color-swatch::after { border-radius: 0; border: 2px solid var(--on-surface); }
 @keyframes colonSteps { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .25; } }
 
 /* ===== 04g_ascii.css ===== */
@@ -2452,6 +2954,51 @@ button:focus:not(:focus-visible) { outline: none; }
 [data-style="ascii"] .ring-sub { font-family: var(--font-mono); font-weight: 500; font-size: .8rem; }
 [data-style="ascii"] .ring-actions .btn { min-height: 52px; }
 [data-style="ascii"] .toast { border-radius: 0; border: 1px solid var(--on-surface); font-family: var(--font-mono); font-weight: 700; font-size: .75rem; box-shadow: 4px 4px 0 rgb(var(--primary-rgb) / .4); }
+[data-style="ascii"] .cal-month-title,
+[data-style="ascii"] .cal-weekday-long,
+[data-style="ascii"] .cal-daynum,
+[data-style="ascii"] .iv-stage-name,
+[data-style="ascii"] .iv-time,
+[data-style="ascii"] .iv-stage-label,
+[data-style="ascii"] .iv-stage-index,
+[data-style="ascii"] .iv-stage-foot,
+[data-style="ascii"] .iv-row-name,
+[data-style="ascii"] .iv-row-dur,
+[data-style="ascii"] .iv-preset-load,
+[data-style="ascii"] .iv-empty strong,
+[data-style="ascii"] .iv-empty span { font-family: var(--font-mono); }
+[data-style="ascii"] .cal-month-title { text-transform: uppercase; letter-spacing: -.02em; }
+[data-style="ascii"] .cal-month-title::before { content: "> "; color: var(--primary); }
+[data-style="ascii"] .cal-weekday { font-family: var(--font-mono); letter-spacing: .02em; }
+[data-style="ascii"] .cal-day { border-radius: 0; border: 1px dashed var(--outline); background: transparent; font-family: var(--font-mono); font-weight: 700; }
+[data-style="ascii"] .cal-day:hover { background: rgb(var(--primary-rgb) / .1); border-color: var(--primary); color: var(--primary); }
+[data-style="ascii"] .cal-day.today { border: 1px solid var(--primary); color: var(--primary); }
+[data-style="ascii"] .cal-day.selected,
+[data-style="ascii"] .cal-day.selected:hover { background: var(--primary); color: var(--on-primary); border-color: var(--primary); box-shadow: none; }
+[data-style="ascii"] .cal-day.selected::after { border-radius: 0; background: var(--on-primary); }
+[data-style="ascii"] .cal-rel { border: 1px solid var(--outline); background: transparent; }
+[data-style="ascii"] .cal-detail { border-radius: 0; border: 1px dashed var(--outline); background: transparent; }
+[data-style="ascii"] .cal-detail-label, [data-style="ascii"] .cal-detail-value { font-family: var(--font-mono); }
+[data-style="ascii"] .cal-year-bar { border-radius: 0; height: 11px; border: 1px solid var(--outline); background: transparent; }
+[data-style="ascii"] .cal-year-fill { border-radius: 0; background: repeating-linear-gradient(90deg, var(--primary) 0 8px, transparent 8px 11px); }
+[data-style="ascii"] .cal-hint { font-family: var(--font-mono); }
+[data-style="ascii"] .iv-stage { border: 1px dashed var(--outline); border-radius: 0; background: linear-gradient(150deg, rgb(var(--iv-rgb) / .12), transparent 65%), rgb(var(--card-rgb) / .86); box-shadow: none; }
+[data-style="ascii"] .iv-stage::before { width: 5px; background: repeating-linear-gradient(180deg, var(--iv-color) 0 6px, transparent 6px 10px); }
+[data-style="ascii"] .iv-progress { border-radius: 0; height: 11px; border: 1px solid var(--outline); background: transparent; }
+[data-style="ascii"] .iv-progress-fill { border-radius: 0; background: repeating-linear-gradient(90deg, var(--iv-color) 0 8px, transparent 8px 11px); }
+[data-style="ascii"] .iv-row { border-radius: 0; border: 1px dashed var(--outline); background: transparent; }
+[data-style="ascii"] .iv-row.current { background: var(--primary-container); border: 1px solid var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+[data-style="ascii"] .iv-row.done { opacity: .45; }
+[data-style="ascii"] .iv-empty-icon { border-radius: 0; background: transparent; border: 1px dashed var(--primary); color: var(--primary); }
+[data-style="ascii"] .iv-chip, [data-style="ascii"] .iv-preset {
+  border-radius: 0; border: 1px solid var(--outline); background: transparent;
+  font-family: var(--font-mono); font-weight: 700; text-transform: uppercase; font-size: .7rem;
+}
+[data-style="ascii"] .iv-chip:hover { background: rgb(var(--primary-rgb) / .12); color: var(--primary); border-color: var(--primary); }
+[data-style="ascii"] .iv-chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); box-shadow: none; }
+[data-style="ascii"] .iv-color-swatch { border-radius: 0; box-shadow: none; border: 1px solid var(--on-surface); }
+[data-style="ascii"] .iv-color-swatch::after { border-radius: 0; border: 2px solid var(--on-surface); }
+[data-style="ascii"] .iv-presets-label { font-family: var(--font-mono); }
 
 /* ===== 04h_clay.css ===== */
 /* ============================================================
@@ -2654,6 +3201,49 @@ button:focus:not(:focus-visible) { outline: none; }
   box-shadow: 0 9px 0 -2px rgb(var(--primary-rgb) / .48), 0 20px 28px -12px rgb(var(--primary-rgb) / .6), inset 0 4px 6px rgb(var(--highlight-rgb) / .4), inset 0 -6px 9px rgb(var(--shadow-rgb) / .2);
 }
 [data-style="clay"] .toast { border-radius: 22px; box-shadow: 0 8px 0 -2px rgb(var(--shadow-rgb) / .25), 0 18px 26px -12px rgb(var(--shadow-rgb) / .4), inset 0 2px 3px rgb(var(--highlight-rgb) / .3); }
+[data-style="clay"] .cal-main, [data-style="clay"] .cal-side { background: linear-gradient(145deg, var(--card), var(--surface-low)); }
+[data-style="clay"] .cal-day {
+  border-radius: 14px; background: var(--field); border: 1.5px solid transparent;
+  box-shadow: inset 3px 4px 7px rgb(var(--shadow-rgb) / .11), inset -3px -3px 6px rgb(var(--highlight-rgb) / .45);
+}
+[data-style="clay"] .cal-day:hover { background: var(--primary-container); color: var(--on-primary-container); box-shadow: 0 4px 0 -1px rgb(var(--primary-rgb) / .25), inset 0 2px 3px rgb(var(--highlight-rgb) / .4); transform: translateY(-1px); }
+[data-style="clay"] .cal-day.today { border-color: var(--primary); color: var(--primary); }
+[data-style="clay"] .cal-day.selected,
+[data-style="clay"] .cal-day.selected:hover {
+  background: var(--primary); color: var(--on-primary); border-color: transparent;
+  box-shadow: 0 5px 0 -1px rgb(var(--primary-rgb) / .45), 0 10px 14px -8px rgb(var(--primary-rgb) / .5), inset 0 2px 3px rgb(var(--highlight-rgb) / .35);
+  transform: none;
+}
+[data-style="clay"] .cal-day.selected::after { background: var(--on-primary); }
+[data-style="clay"] .cal-detail { border-radius: 18px; background: var(--field); box-shadow: inset 3px 4px 7px rgb(var(--shadow-rgb) / .11), inset -3px -3px 6px rgb(var(--highlight-rgb) / .45); }
+[data-style="clay"] .cal-year-bar { background: var(--field); box-shadow: inset 0 2px 4px rgb(var(--shadow-rgb) / .16), inset 0 -1px 0 rgb(var(--highlight-rgb) / .5); }
+[data-style="clay"] .iv-stage {
+  border-color: rgb(var(--iv-rgb) / .4);
+  background: linear-gradient(150deg, rgb(var(--iv-rgb) / .24), transparent 66%), linear-gradient(145deg, var(--card), var(--surface-low));
+  box-shadow: 0 14px 24px -16px rgb(var(--iv-rgb) / .55), inset 0 3px 4px rgb(var(--highlight-rgb) / .5), inset 0 -5px 8px rgb(var(--shadow-rgb) / .1);
+}
+[data-style="clay"] .iv-progress { background: var(--field); box-shadow: inset 0 2px 4px rgb(var(--shadow-rgb) / .16), inset 0 -1px 0 rgb(var(--highlight-rgb) / .5); }
+[data-style="clay"] .iv-progress-fill { box-shadow: inset 0 1px 0 rgb(var(--highlight-rgb) / .35); }
+[data-style="clay"] .iv-row {
+  border-radius: 18px; background: var(--field);
+  box-shadow: inset 3px 4px 7px rgb(var(--shadow-rgb) / .11), inset -3px -3px 6px rgb(var(--highlight-rgb) / .45);
+}
+[data-style="clay"] .iv-row.current {
+  background: linear-gradient(145deg, rgb(var(--c-rgb) / .16), rgb(var(--c-rgb) / .05)), var(--field);
+  border-color: rgb(var(--c-rgb) / .45); box-shadow: 0 4px 0 -2px rgb(var(--c-rgb) / .3), inset 0 2px 3px rgb(var(--highlight-rgb) / .4);
+}
+[data-style="clay"] .iv-empty-icon { border-radius: 18px; background: linear-gradient(145deg, var(--primary), var(--primary-container)); color: var(--on-primary); box-shadow: 0 6px 0 -1px rgb(var(--primary-rgb) / .45), inset 0 3px 4px rgb(var(--highlight-rgb) / .4); }
+[data-style="clay"] .iv-chip, [data-style="clay"] .iv-preset {
+  background: var(--field); border: 1.5px solid transparent; border-radius: 16px;
+  box-shadow: inset 3px 4px 7px rgb(var(--shadow-rgb) / .12), inset -3px -3px 6px rgb(var(--highlight-rgb) / .45);
+}
+[data-style="clay"] .iv-chip:hover { background: var(--primary-container); color: var(--on-primary-container); }
+[data-style="clay"] .iv-chip[aria-pressed="true"] {
+  background: var(--primary); color: var(--on-primary); border-color: transparent;
+  box-shadow: 0 4px 0 -1px rgb(var(--primary-rgb) / .5), 0 8px 12px -8px rgb(var(--primary-rgb) / .5), inset 0 2px 3px rgb(var(--highlight-rgb) / .35);
+}
+[data-style="clay"] .iv-color-swatch { box-shadow: inset 0 0 0 2px rgb(var(--highlight-rgb) / .35), inset 0 -4px 8px rgb(var(--highlight-rgb) / .2), 0 5px 0 -2px rgb(var(--shadow-rgb) / .2); }
+[data-style="clay"] .iv-dur-input { border-radius: 18px; }
 
 /* ===== 04z_responsive.css ===== */
 /* ============================================================
@@ -2747,6 +3337,80 @@ button:focus:not(:focus-visible) { outline: none; }
   [data-style="pixel"] .alarm-head-card .btn .icon { width: 16px; height: 16px; }
 }
 
+/* Calendar & intervals on tables and phones */
+@media (max-width: 979px) {
+  .cal-layout, .iv-layout { gap: 10px; }
+}
+@media (max-width: 560px) {
+  .iv-form { gap: 12px; }
+  .modal-card { padding: 18px 16px; }
+  .modal-head { margin-bottom: 12px; }
+  .iv-name-presets { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; -ms-overflow-style: none; }
+  .iv-name-presets::-webkit-scrollbar { display: none; }
+  .iv-name-presets .iv-chip { flex: none; }
+}
+@media (max-width: 420px) {
+  .cal-main { padding: 10px 8px 8px; gap: 7px; }
+  .cal-side { padding: 9px 10px; }
+  .cal-head .btn { min-height: 32px; padding: 0 9px; font-size: 11.5px; }
+  .cal-nav .icon-btn { width: 32px; height: 32px; }
+  .iv-main { padding: 9px 9px 9px; gap: 7px; }
+  .iv-stage { padding: 9px 10px; }
+  .iv-stage-foot { font-size: .68rem; gap: 5px; }
+  .iv-row { gap: 5px; }
+  .iv-row-tools { gap: 1px; }
+  .iv-row-tools .tool-btn { width: 23px; height: 23px; }
+  .iv-row-tools .tool-btn .icon { width: 12px; height: 12px; }
+  .iv-row-num { width: 14px; }
+  .iv-controls { gap: 4px; }
+  .iv-controls .btn { min-height: 40px; padding: 0 8px; font-size: 12.2px; gap: 4px; }
+  .iv-controls .btn .icon { width: 15px; height: 15px; }
+  .iv-preset-load { max-width: 140px; }
+  .iv-dur-row { gap: 8px; }
+  .iv-color-grid { gap: 6px; }
+  .iv-color-tools .btn { padding: 0 10px; font-size: 12px; }
+  .iv-set-group .iv-chip.sm { padding: 0 7px; }
+  .iv-set-label { gap: 4px; }
+}
+@media (max-width: 350px) {
+  .cal-main { padding: 9px 7px 7px; gap: 6px; }
+  .cal-head .btn { padding: 0 8px; }
+  .cal-head .btn .icon { display: none; }
+  .cal-side { padding: 8px 9px; gap: 5px 8px; }
+  .cal-daynum { font-size: clamp(1.9rem, 8cqi, 2.4rem); }
+  .cal-weekday-long { font-size: clamp(.72rem, 3.8cqi, .9rem); }
+  .cal-month-year { font-size: .56rem; }
+  .cal-detail-grid { gap: 3px; }
+  .cal-detail { padding: 3px 4px; }
+  .cal-detail-label { font-size: .44rem; letter-spacing: 0; line-height: 1.1; }
+  .cal-detail-value { font-size: clamp(.66rem, 3.3cqi, .84rem); }
+  .iv-main { padding: 8px 8px 8px; gap: 6px; }
+  .iv-controls .btn { padding: 0 7px; gap: 3px; font-size: 11.5px; }
+  .iv-row { gap: 4px; padding: 6px 5px 6px 7px; }
+  .iv-row-dur { display: none; }
+  .iv-row-tools .tool-btn { width: 22px; height: 22px; }
+  .iv-card-head .btn { padding: 0 9px; }
+  .iv-color-tools { gap: 6px; }
+  .iv-color-tools .btn { padding: 0 8px; }
+  .iv-color-text b { display: none; }
+  .iv-set-card { padding: 6px 8px; }
+  .iv-set-group { gap: 3px; min-width: 0; }
+  .iv-set-group .iv-chips { gap: 3px; }
+  .iv-set-label { font-size: .6rem; gap: 3px; letter-spacing: 0; }
+  .iv-set-label .icon { width: 12px; height: 12px; }
+  .iv-set-group .iv-chip.sm { padding: 0 5px; font-size: .66rem; }
+}
+@media (max-width: 759px) and (max-height: 700px) {
+  .iv-main { padding: 7px 8px; gap: 5px; }
+  .iv-stage { padding: 8px 10px; gap: 5px; }
+  .iv-stage-label { display: none; }
+  .iv-stage-name { font-size: 1.02rem; }
+  .iv-time { font-size: clamp(2.5rem, 11vw, 3.2rem); }
+  .iv-controls .btn { min-height: 36px; }
+  .iv-seq-card { padding: 8px 9px; gap: 4px; }
+  .iv-set-card { padding: 6px 8px; }
+}
+
 /* ---------- Phones in landscape ---------- */
 @media (max-width: 979px) and (max-height: 560px) and (orientation: landscape) {
   .topbar { min-height: 48px; padding: 5px 14px 3px; }
@@ -2760,7 +3424,7 @@ button:focus:not(:focus-visible) { outline: none; }
   .view { padding: 2px 14px 8px; }
 
   .bottom-nav { margin: 0 10px calc(6px + env(safe-area-inset-bottom, 0px)); padding: 4px; gap: 2px; }
-  .bottom-nav .nav-item { height: 40px; flex-direction: row; gap: 6px; font-size: 11px; border-radius: calc(var(--radius-nav) - 7px); }
+  .bottom-nav .nav-item { height: 40px; flex-direction: row; gap: 4px; font-size: 10px; border-radius: calc(var(--radius-nav) - 7px); }
   .bottom-nav .nav-item .icon { width: 18px; height: 18px; }
   .bottom-nav .nav-dot { top: 5px; right: calc(50% - 25px); }
 
@@ -2872,6 +3536,74 @@ button:focus:not(:focus-visible) { outline: none; }
   .sheet-head { padding: 14px 18px 10px; }
   .sheet-title { font-size: 1.3rem; }
   .sheet-body { padding: 14px 18px 20px; gap: 18px; }
+
+  /* calendar */
+  .cal-layout { grid-template-columns: minmax(0, 1.05fr) minmax(220px, .95fr); grid-template-rows: minmax(0, 1fr); gap: 10px; height: 100%; min-height: 0; align-content: stretch; }
+  .cal-main { padding: 8px 12px 8px; gap: 4px; }
+  .cal-head .btn { min-height: 30px; padding: 0 10px; font-size: 11px; }
+  .cal-head .btn .icon, .cal-hint { display: none; }
+  .cal-nav .icon-btn { width: 30px; height: 30px; }
+  .cal-month-title { font-size: 1rem; }
+  .cal-weekdays { margin-top: 0; }
+  .cal-weekday { height: 16px; font-size: .52rem; }
+  .cal-weekdays, .cal-grid { gap: 2px; }
+  .cal-day { height: clamp(24px, 6.2vh, 34px); font-size: .72rem; }
+  .cal-day.today::after { bottom: 2px; width: 3px; height: 3px; }
+  .cal-side { padding: 10px 12px; gap: 5px; overflow-y: auto; }
+  .cal-bigday { gap: 6px; }
+  .cal-daynum { font-size: 2.2rem; }
+  .cal-weekday-long { font-size: .92rem; }
+  .cal-month-year { font-size: .7rem; }
+  .cal-detail-grid { gap: 4px; }
+  .cal-detail { padding: 5px 7px; }
+  .cal-detail-label { font-size: .5rem; }
+  .cal-detail-value { font-size: .8rem; }
+  .cal-year { gap: 2px; padding-top: 0; }
+  .cal-year-top { font-size: .58rem; }
+  .cal-year-bar { height: 6px; }
+
+  /* intervals */
+  .iv-layout { grid-template-columns: minmax(0, 1.05fr) minmax(220px, .95fr); gap: 10px; height: 100%; min-height: 0; align-content: stretch; }
+  .iv-main { padding: 8px 12px 10px; gap: 6px; }
+  .iv-head .pill { min-height: 24px; font-size: 10.5px; padding: 0 9px; }
+  .iv-stage { flex: 1 1 auto; min-height: 0; padding: 8px 12px 8px; gap: 4px; }
+  .iv-stage::before { width: 5px; }
+  .iv-stage-label { font-size: .54rem; }
+  .iv-stage-name { font-size: 1.02rem; margin-top: 1px; }
+  .iv-stage-index { padding: 3px 8px; font-size: .66rem; }
+  .iv-time-wrap { padding: 0; }
+  .iv-time { font-size: clamp(2rem, 10vh, 3.1rem); }
+  .iv-progress { height: 7px; }
+  .iv-stage-foot { font-size: .68rem; gap: 6px; }
+  .iv-controls { gap: 6px; }
+  .iv-controls .btn { min-height: 38px; padding: 0 10px; font-size: 12px; gap: 5px; }
+  .iv-controls .btn .icon { width: 15px; height: 15px; }
+  .iv-side { overflow: hidden; gap: 8px; }
+  .iv-seq-card, .iv-set-card { padding: 8px 10px 10px; gap: 6px; }
+  .iv-set-hint { display: none; }
+  .iv-card-head .eyebrow { font-size: .6rem; }
+  .iv-list { max-height: none; gap: 4px; }
+  .iv-row { padding: 5px 6px 5px 8px; gap: 6px; }
+  .iv-row-name { font-size: .78rem; }
+  .iv-row-dur { font-size: .66rem; }
+  .iv-row-tools .tool-btn { width: 24px; height: 24px; }
+  .iv-row-tools .tool-btn .icon { width: 12px; height: 12px; }
+  .iv-seq-actions .btn { min-height: 32px; font-size: 11px; padding: 0 9px; }
+  .iv-presets { padding-top: 5px; }
+  .iv-row-tools .tool-btn { width: 25px; height: 25px; }
+  .iv-preset-load { min-height: 28px; font-size: .68rem; }
+  .iv-preset-del { height: 28px; }
+  .iv-chip { min-height: 27px; padding: 0 9px; font-size: .68rem; }
+  .iv-chip.sm { min-height: 25px; }
+  .iv-set-card { padding: 6px 8px; }
+  .iv-set-group { gap: 3px; }
+  .iv-set-group .iv-chips { gap: 3px; }
+  .iv-set-label { font-size: .6rem; gap: 3px; }
+  .iv-set-label .icon { width: 12px; height: 12px; }
+  .iv-set-group .iv-chip.sm { padding: 0 5px; font-size: .66rem; }
+  .iv-empty { padding: 8px 10px; }
+  .iv-empty-icon { width: 32px; height: 32px; }
+  .iv-empty span { display: none; }
 }
 </style>
 </head>
@@ -2901,6 +3633,16 @@ button:focus:not(:focus-visible) { outline: none; }
     <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5M12 7.6v.2"/></symbol>
     <symbol id="i-snooze" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.3 1.4M5 3.5 2.5 6M19 3.5 21.5 6M8 2.5h4l-4 5h4"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></symbol>
+    <symbol id="i-intervals" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7.5v9M3.5 9.5v5M17.5 7.5v9M20.5 9.5v5M6.5 12h11"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.2L5 21V4.5a1 1 0 0 1 1-1Z"/></symbol>
+    <symbol id="i-skip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 5v14M9.5 12 19 5.5v13L9.5 12Z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h4l5-4v13l-5-4H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9l5.7.2-4.5 3.5 1.6 5.6L12 15.1l-4.6 3.2 1.6-5.6L4.5 9.2 10.2 9 12 3.5Z"/></symbol>
   </defs>
 </svg>
 
@@ -2931,6 +3673,12 @@ button:focus:not(:focus-visible) { outline: none; }
       </button>
       <button type="button" class="nav-item" data-view="alarm">
         <svg class="icon"><use href="#i-alarm"/></svg><span data-i18n="nav.alarm"></span><span class="nav-badge" id="sideAlarmBadge" hidden>0</span>
+      </button>
+      <button type="button" class="nav-item" data-view="calendar">
+        <svg class="icon"><use href="#i-calendar"/></svg><span data-i18n="nav.calendar"></span>
+      </button>
+      <button type="button" class="nav-item" data-view="intervals">
+        <svg class="icon"><use href="#i-intervals"/></svg><span data-i18n="nav.intervals"></span>
       </button>
     </nav>
     <div class="side-foot">
@@ -3139,6 +3887,135 @@ button:focus:not(:focus-visible) { outline: none; }
           </div>
         </div>
       </section>
+
+      <!-- ================= CALENDAR ================= -->
+      <section class="view" id="view-calendar" data-view-panel="calendar" aria-labelledby="viewTitle">
+        <div class="view-inner">
+          <div class="cal-layout">
+            <div class="card cal-main">
+              <div class="cal-head">
+                <span class="eyebrow" data-i18n="cal.eyebrow"></span>
+                <button type="button" class="btn btn-tonal btn-sm" id="calTodayBtn">
+                  <svg class="icon"><use href="#i-calendar"/></svg><span data-i18n="cal.today"></span>
+                </button>
+              </div>
+              <div class="cal-nav">
+                <button type="button" class="icon-btn soft" id="calPrev" aria-label="Previous month" data-i18n-aria-label="cal.prev">
+                  <svg class="icon"><use href="#i-chevron-left"/></svg>
+                </button>
+                <h2 class="cal-month-title" id="calMonthTitle"></h2>
+                <button type="button" class="icon-btn soft" id="calNext" aria-label="Next month" data-i18n-aria-label="cal.next">
+                  <svg class="icon"><use href="#i-chevron-right"/></svg>
+                </button>
+              </div>
+              <div class="cal-weekdays" id="calWeekdays" aria-hidden="true"></div>
+              <div class="cal-grid" id="calGrid" role="grid"></div>
+              <p class="cal-hint" data-i18n="cal.hint"></p>
+            </div>
+            <aside class="card cal-side" aria-live="polite">
+              <div class="cal-side-head">
+                <span class="eyebrow" data-i18n="cal.selected"></span>
+                <span class="pill cal-rel" id="calRel"></span>
+              </div>
+              <div class="cal-bigday">
+                <span class="cal-daynum" id="calDayNum">1</span>
+                <div class="cal-date-text">
+                  <span class="cal-weekday-long" id="calWeekdayLong"></span>
+                  <span class="cal-month-year" id="calMonthYear"></span>
+                </div>
+              </div>
+              <div class="cal-detail-grid">
+                <div class="cal-detail"><span class="cal-detail-label" data-i18n="cal.week"></span><span class="cal-detail-value" id="calWeekNum"></span></div>
+                <div class="cal-detail"><span class="cal-detail-label" data-i18n="cal.dayOfYear"></span><span class="cal-detail-value" id="calDayOfYear"></span></div>
+                <div class="cal-detail"><span class="cal-detail-label" data-i18n="cal.daysLeft"></span><span class="cal-detail-value" id="calDaysLeft"></span></div>
+                <div class="cal-detail"><span class="cal-detail-label" data-i18n="cal.dayType"></span><span class="cal-detail-value" id="calDayType"></span></div>
+              </div>
+              <div class="cal-year">
+                <div class="cal-year-top"><span data-i18n="cal.yearProgress"></span><span id="calYearPct"></span></div>
+                <div class="cal-year-bar" aria-hidden="true"><div class="cal-year-fill" id="calYearFill"></div></div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INTERVALS ================= -->
+      <section class="view" id="view-intervals" data-view-panel="intervals" aria-labelledby="viewTitle">
+        <div class="view-inner">
+          <div class="iv-layout">
+            <div class="card iv-main" id="ivMain">
+              <div class="iv-head">
+                <span class="eyebrow" data-i18n="iv.eyebrow"></span>
+                <span class="pill" id="ivStatus" data-state="idle"><span class="live-dot"></span><span id="ivStatusText" data-i18n="iv.status.ready"></span></span>
+              </div>
+              <div class="iv-stage" id="ivStage" role="timer" aria-live="off">
+                <div class="iv-stage-head">
+                  <div class="iv-stage-namewrap">
+                    <span class="iv-stage-label"><span class="iv-stage-dot"></span><span id="ivStageLabel" data-i18n="iv.current"></span></span>
+                    <span class="iv-stage-name" id="ivStageName"></span>
+                  </div>
+                  <span class="iv-stage-index" id="ivStageIndex">0 / 0</span>
+                </div>
+                <div class="iv-time-wrap"><span class="iv-time" id="ivTime">00:00</span></div>
+                <div>
+                  <div class="iv-progress" aria-hidden="true"><div class="iv-progress-fill" id="ivProgressFill" style="width:100%"></div></div>
+                  <div class="iv-stage-foot">
+                    <span class="iv-total"><span data-i18n="iv.totalLeft"></span>: <strong id="ivTotalLeft">00:00</strong></span>
+                    <span class="iv-next" id="ivNext"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="iv-controls">
+                <button type="button" class="btn btn-primary" id="ivToggle" disabled>
+                  <svg class="icon icon-play"><use href="#i-play"/></svg>
+                  <svg class="icon icon-pause"><use href="#i-pause"/></svg>
+                  <span id="ivToggleLabel" data-i18n="iv.start"></span>
+                </button>
+                <button type="button" class="btn btn-tonal" id="ivSkip" disabled>
+                  <svg class="icon"><use href="#i-skip"/></svg><span data-i18n="iv.skip"></span>
+                </button>
+                <button type="button" class="btn btn-ghost" id="ivReset" disabled>
+                  <svg class="icon"><use href="#i-reset"/></svg><span data-i18n="iv.reset"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="iv-side">
+              <div class="card iv-seq-card">
+                <div class="iv-card-head">
+                  <span class="eyebrow" data-i18n="iv.sequence"></span>
+                  <button type="button" class="btn btn-tonal btn-sm" id="ivAddBtn">
+                    <svg class="icon"><use href="#i-plus"/></svg><span data-i18n="iv.add"></span>
+                  </button>
+                </div>
+                <div class="iv-list scroll-area" id="ivList" aria-live="polite"></div>
+                <div class="iv-seq-actions">
+                  <button type="button" class="btn btn-outline" id="ivSavePresetBtn">
+                    <svg class="icon"><use href="#i-save"/></svg><span data-i18n="iv.saveSeq"></span>
+                  </button>
+                </div>
+                <div class="iv-presets">
+                  <span class="iv-presets-label" data-i18n="iv.myPresets"></span>
+                  <div class="iv-preset-list" id="ivPresetList"></div>
+                </div>
+              </div>
+
+              <div class="card iv-set-card">
+                <div class="iv-set-group" role="group" aria-labelledby="ivDeltaLabel">
+                  <span class="iv-set-label" id="ivDeltaLabel"><svg class="icon"><use href="#i-bell"/></svg><span data-i18n="iv.deltaLabel"></span></span>
+                  <div class="iv-chips" id="ivDeltaChips">
+                    <button type="button" class="iv-chip sm" data-iv-delta="0" aria-pressed="false" data-i18n="iv.off"></button>
+                    <button type="button" class="iv-chip sm" data-iv-delta="3" aria-pressed="false" data-i18n="iv.delta3"></button>
+                    <button type="button" class="iv-chip sm" data-iv-delta="5" aria-pressed="false" data-i18n="iv.delta5"></button>
+                    <button type="button" class="iv-chip sm" data-iv-delta="10" aria-pressed="false" data-i18n="iv.delta10"></button>
+                  </div>
+                </div>
+                <p class="iv-set-hint" data-i18n="iv.perIntervalHint"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <nav class="bottom-nav" data-i18n-aria-label="nav.aria">
@@ -3153,6 +4030,12 @@ button:focus:not(:focus-visible) { outline: none; }
       </button>
       <button type="button" class="nav-item" data-view="alarm">
         <svg class="icon"><use href="#i-alarm"/></svg><span data-i18n="nav.alarm"></span><span class="nav-dot" id="bottomAlarmDot" hidden></span>
+      </button>
+      <button type="button" class="nav-item" data-view="calendar">
+        <svg class="icon"><use href="#i-calendar"/></svg><span data-i18n="nav.calendar"></span>
+      </button>
+      <button type="button" class="nav-item" data-view="intervals">
+        <svg class="icon"><use href="#i-intervals"/></svg><span data-i18n="nav.intervals"></span>
       </button>
     </nav>
   </div>
@@ -3277,6 +4160,109 @@ button:focus:not(:focus-visible) { outline: none; }
     </div>
   </div>
 
+  <!-- ================= INTERVAL DIALOG ================= -->
+  <div class="modal" id="ivDialog" role="dialog" aria-modal="true" aria-labelledby="ivDialogTitle" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="ivDialogTitle"></h2>
+        <button type="button" class="icon-btn soft" id="ivDialogClose" aria-label="Close" data-i18n-aria-label="common.close">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <form class="iv-form" id="ivForm" novalidate>
+        <div>
+          <label class="field-label" for="ivNameInput" data-i18n="iv.nameLabel"></label>
+          <input class="text-input" type="text" id="ivNameInput" maxlength="32" autocomplete="off" data-i18n-placeholder="iv.namePlaceholder">
+          <div class="iv-name-presets" id="ivNamePresets">
+            <button type="button" class="iv-chip sm" data-iv-name="warmup" data-i18n="iv.names.warmup"></button>
+            <button type="button" class="iv-chip sm" data-iv-name="work" data-i18n="iv.names.work"></button>
+            <button type="button" class="iv-chip sm" data-iv-name="rest" data-i18n="iv.names.rest"></button>
+            <button type="button" class="iv-chip sm" data-iv-name="set" data-i18n="iv.names.set"></button>
+            <button type="button" class="iv-chip sm" data-iv-name="cooldown" data-i18n="iv.names.cooldown"></button>
+            <button type="button" class="iv-chip sm" data-iv-name="break" data-i18n="iv.names.break"></button>
+          </div>
+        </div>
+        <div>
+          <span class="field-label" data-i18n="iv.durationLabel"></span>
+          <div class="iv-dur-row">
+            <label class="iv-dur-field">
+              <input class="text-input iv-dur-input" type="number" id="ivMinInput" min="0" max="99" inputmode="numeric" aria-label="Minutes" data-i18n-aria-label="timer.minutes">
+              <span class="iv-dur-unit" data-i18n="unit.m"></span>
+            </label>
+            <label class="iv-dur-field">
+              <input class="text-input iv-dur-input" type="number" id="ivSecInput" min="0" max="59" inputmode="numeric" aria-label="Seconds" data-i18n-aria-label="timer.seconds">
+              <span class="iv-dur-unit" data-i18n="unit.s"></span>
+            </label>
+          </div>
+        </div>
+        <div>
+          <span class="field-label" data-i18n="iv.colorLabel"></span>
+          <div class="iv-color-grid" id="ivColorGrid" role="group" data-i18n-aria-label="iv.colorLabel"></div>
+          <div class="iv-color-tools">
+            <label class="iv-color-picker">
+              <input type="color" id="ivColorPicker" value="#6750A4" data-i18n-aria-label="iv.customColor">
+              <span class="iv-color-dot" id="ivColorDot"></span>
+              <span class="iv-color-text"><b data-i18n="iv.customColor"></b><span id="ivColorHex">#6750A4</span></span>
+            </label>
+            <button type="button" class="btn btn-tonal" id="ivRandomColorBtn">
+              <svg class="icon"><use href="#i-shuffle"/></svg><span data-i18n="iv.randomColor"></span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <span class="field-label" data-i18n="iv.soundLabel"></span>
+          <div class="iv-chips" id="ivDialogSoundChips" role="group" data-i18n-aria-label="iv.soundLabel">
+            <button type="button" class="iv-chip" data-iv-dsound="off" aria-pressed="false" data-i18n="iv.off"></button>
+            <button type="button" class="iv-chip" data-iv-dsound="chime" aria-pressed="false" data-i18n="iv.sounds.chime"></button>
+            <button type="button" class="iv-chip" data-iv-dsound="beep" aria-pressed="false" data-i18n="iv.sounds.beep"></button>
+            <button type="button" class="iv-chip" data-iv-dsound="bell" aria-pressed="false" data-i18n="iv.sounds.bell"></button>
+            <button type="button" class="iv-chip" data-iv-dsound="buzz" aria-pressed="false" data-i18n="iv.sounds.buzz"></button>
+          </div>
+        </div>
+        <div>
+          <span class="field-label" data-i18n="iv.effectLabel"></span>
+          <div class="iv-chips" id="ivDialogEffectChips" role="group" data-i18n-aria-label="iv.effectLabel">
+            <button type="button" class="iv-chip" data-iv-deffect="off" aria-pressed="false" data-i18n="iv.off"></button>
+            <button type="button" class="iv-chip" data-iv-deffect="flash" aria-pressed="false" data-i18n="iv.effects.flash"></button>
+            <button type="button" class="iv-chip" data-iv-deffect="pulse" aria-pressed="false" data-i18n="iv.effects.pulse"></button>
+            <button type="button" class="iv-chip" data-iv-deffect="shake" aria-pressed="false" data-i18n="iv.effects.shake"></button>
+            <button type="button" class="iv-chip" data-iv-deffect="confetti" aria-pressed="false" data-i18n="iv.effects.confetti"></button>
+          </div>
+        </div>
+        <p class="form-error" id="ivFormError" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="ivCancelBtn" data-i18n="iv.cancel"></button>
+          <button type="submit" class="btn btn-primary" id="ivSaveBtn" data-i18n="iv.save"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= SAVE SEQUENCE DIALOG ================= -->
+  <div class="modal" id="ivPresetDialog" role="dialog" aria-modal="true" aria-labelledby="ivPresetDialogTitle" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="ivPresetDialogTitle" data-i18n="iv.savePresetTitle"></h2>
+        <button type="button" class="icon-btn soft" id="ivPresetClose" aria-label="Close" data-i18n-aria-label="common.close">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <form class="iv-form" id="ivPresetForm" novalidate>
+        <div>
+          <label class="field-label" for="ivPresetNameInput" data-i18n="iv.presetNameLabel"></label>
+          <input class="text-input" type="text" id="ivPresetNameInput" maxlength="32" autocomplete="off" data-i18n-placeholder="iv.presetNamePlaceholder">
+        </div>
+        <p class="form-error" id="ivPresetError" role="alert"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="ivPresetCancel" data-i18n="iv.cancel"></button>
+          <button type="submit" class="btn btn-primary" id="ivPresetSave" data-i18n="iv.save"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="iv-flash" id="ivFlash" aria-hidden="true"></div>
+  <div class="iv-confetti" id="ivConfetti" aria-hidden="true"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
@@ -3289,9 +4275,9 @@ button:focus:not(:focus-visible) { outline: none; }
 var I18N = {
   ru: {
     appName: 'timme',
-    meta: { title: 'timme — часы, секундомер, таймер, будильник' },
-    nav: { aria: 'Основная навигация', clock: 'Часы', stopwatch: 'Секундомер', timer: 'Таймер', alarm: 'Будильник', settings: 'Настройки' },
-    side: { note: 'Часы · секундомер · таймер · будильник' },
+    meta: { title: 'timme — часы, секундомер, таймер, будильник, календарь, интервалы' },
+    nav: { aria: 'Основная навигация', clock: 'Часы', stopwatch: 'Секундомер', timer: 'Таймер', alarm: 'Будильник', calendar: 'Календарь', intervals: 'Интервалы', settings: 'Настройки' },
+    side: { note: 'Часы · таймер · календарь · интервалы' },
     common: { close: 'Закрыть' },
     clock: {
       local: 'Местное время', format24: '24Ч', analog: 'Аналоговые часы', analogAria: 'Аналоговые часы',
@@ -3330,6 +4316,42 @@ var I18N = {
       snoozedUntil: 'Отложен до {time}', off: 'Выключен', invalidTime: 'Укажите время',
       nextIn: 'через {in}', activeTitle: '{label} — timme'
     },
+    cal: {
+      eyebrow: 'Обзор месяца', today: 'Сегодня', prev: 'Предыдущий месяц', next: 'Следующий месяц',
+      hint: 'Стрелки ← → ↑ ↓ переключают дни, Page Up / Page Down — месяцы.',
+      selected: 'Выбранная дата', week: 'Неделя', dayOfYear: 'День года', daysLeft: 'Дней до конца года',
+      dayType: 'Тип дня', workday: 'Будний', weekend: 'Выходной', yearProgress: 'Прогресс года',
+      todayRel: 'Сегодня', tomorrowRel: 'Завтра', yesterdayRel: 'Вчера',
+      weekdaysAria: 'Дни недели', monthAria: '{month} {year}'
+    },
+    iv: {
+      eyebrow: 'Интервальная тренировка', sequence: 'Последовательность', add: 'Добавить',
+      saveSeq: 'Сохранить', myPresets: 'Мои последовательности', noPresets: 'Пока нет сохранённых последовательностей',
+      current: 'Текущий интервал', totalLeft: 'Всего осталось', nextUp: 'Далее: {name} · {time}', finish: 'Финиш',
+      start: 'Старт', pause: 'Пауза', resume: 'Продолжить', restart: 'Заново', skip: 'Далее', reset: 'Сброс',
+      status: { ready: 'Готов', running: 'Идёт', paused: 'Пауза', done: 'Завершено' },
+      intervalOf: 'Интервал {i} из {n}', doneName: 'Тренировка завершена', doneToast: 'Последовательность завершена',
+      deltaLabel: 'Сигнал заранее', soundLabel: 'Звук интервала', effectLabel: 'Эффект интервала',
+      perIntervalHint: 'Звук и эффект настраиваются у каждого интервала отдельно.',
+      off: 'Выкл', delta3: '3 с', delta5: '5 с', delta10: '10 с',
+      sounds: { chime: 'Перезвон', beep: 'Писк', bell: 'Колокол', buzz: 'Зуммер' },
+      effects: { flash: 'Вспышка', pulse: 'Пульс', shake: 'Тряска', confetti: 'Конфетти' },
+      names: { warmup: 'Разминка', work: 'Работа', rest: 'Отдых', set: 'Подход', cooldown: 'Заминка', break: 'Перерыв' },
+      nameLabel: 'Название', namePlaceholder: 'Например, «Работа»', durationLabel: 'Длительность',
+      colorLabel: 'Цвет', customColor: 'Свой цвет', randomColor: 'Случайный', customColorAria: 'Выбрать свой цвет',
+      cancel: 'Отмена', save: 'Сохранить', unnamed: 'Интервал',
+      editTitle: 'Изменить интервал', newTitle: 'Новый интервал',
+      invalidDuration: 'Длительность должна быть больше нуля',
+      moveUp: 'Переместить выше: {name}', moveDown: 'Переместить ниже: {name}',
+      editAria: 'Изменить интервал {name}', deleteAria: 'Удалить интервал {name}',
+      colorAria: 'Выбрать цвет: {name}',
+      colors: { violet: 'Лаванда', indigo: 'Индиго', ocean: 'Океан', cyan: 'Циан', teal: 'Бирюза', emerald: 'Изумруд', lime: 'Лайм', amber: 'Янтарь', orange: 'Апельсин', red: 'Алый', rose: 'Роза', magenta: 'Фуксия' },
+      emptyTitle: 'Нет интервалов', emptyText: 'Добавьте интервалы — название, длительность и цвет.',
+      savePresetTitle: 'Сохранить последовательность', presetNameLabel: 'Название последовательности',
+      presetNamePlaceholder: 'Например, «Табата»', presetNameRequired: 'Введите название',
+      presetSaved: 'Последовательность сохранена', presetLoaded: 'Последовательность загружена', presetDeleted: 'Последовательность удалена',
+      loadPresetAria: 'Загрузить последовательность {name}', deletePresetAria: 'Удалить последовательность {name}'
+    },
     settings: {
       open: 'Открыть настройки', close: 'Закрыть настройки', title: 'Настройки', subtitle: 'Оформление, цвет и язык',
       theme: 'Тема', color: 'Цвет акцента', colorSub: 'Палитра Material You пересчитывается из одного базового цвета.',
@@ -3355,13 +4377,14 @@ var I18N = {
     weekdaysLong: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'],
     monthsLong: ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'],
     monthsShort: ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+    monthsNom: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
     yearSuffix: ' г.'
   },
   en: {
     appName: 'timme',
-    meta: { title: 'timme — clock, stopwatch, timer, alarm' },
-    nav: { aria: 'Main navigation', clock: 'Clock', stopwatch: 'Stopwatch', timer: 'Timer', alarm: 'Alarm', settings: 'Settings' },
-    side: { note: 'Clock · stopwatch · timer · alarm' },
+    meta: { title: 'timme — clock, stopwatch, timer, alarm, calendar, intervals' },
+    nav: { aria: 'Main navigation', clock: 'Clock', stopwatch: 'Stopwatch', timer: 'Timer', alarm: 'Alarm', calendar: 'Calendar', intervals: 'Intervals', settings: 'Settings' },
+    side: { note: 'Clock · timer · calendar · intervals' },
     common: { close: 'Close' },
     clock: {
       local: 'Local time', format24: '24H', analog: 'Analog clock', analogAria: 'Analog clock',
@@ -3400,6 +4423,42 @@ var I18N = {
       snoozedUntil: 'Snoozed until {time}', off: 'Off', invalidTime: 'Enter a time',
       nextIn: 'in {in}', activeTitle: '{label} — timme'
     },
+    cal: {
+      eyebrow: 'Month overview', today: 'Today', prev: 'Previous month', next: 'Next month',
+      hint: 'Arrow keys move between days, Page Up / Page Down switch months.',
+      selected: 'Selected date', week: 'Week', dayOfYear: 'Day of year', daysLeft: 'Days left in year',
+      dayType: 'Day type', workday: 'Weekday', weekend: 'Weekend', yearProgress: 'Year progress',
+      todayRel: 'Today', tomorrowRel: 'Tomorrow', yesterdayRel: 'Yesterday',
+      weekdaysAria: 'Weekdays', monthAria: '{month} {year}'
+    },
+    iv: {
+      eyebrow: 'Interval training', sequence: 'Sequence', add: 'Add',
+      saveSeq: 'Save', myPresets: 'My sequences', noPresets: 'No saved sequences yet',
+      current: 'Current interval', totalLeft: 'Total left', nextUp: 'Next: {name} · {time}', finish: 'Finish',
+      start: 'Start', pause: 'Pause', resume: 'Resume', restart: 'Restart', skip: 'Next', reset: 'Reset',
+      status: { ready: 'Ready', running: 'Running', paused: 'Paused', done: 'Done' },
+      intervalOf: 'Interval {i} of {n}', doneName: 'Workout complete', doneToast: 'Sequence complete',
+      deltaLabel: 'Heads-up', soundLabel: 'Interval sound', effectLabel: 'Interval effect',
+      perIntervalHint: 'Sound and effect are set per interval.',
+      off: 'Off', delta3: '3s', delta5: '5s', delta10: '10s',
+      sounds: { chime: 'Chime', beep: 'Beep', bell: 'Bell', buzz: 'Buzz' },
+      effects: { flash: 'Flash', pulse: 'Pulse', shake: 'Shake', confetti: 'Confetti' },
+      names: { warmup: 'Warm-up', work: 'Work', rest: 'Rest', set: 'Set', cooldown: 'Cool-down', break: 'Break' },
+      nameLabel: 'Name', namePlaceholder: 'e.g. “Work”', durationLabel: 'Duration',
+      colorLabel: 'Color', customColor: 'Custom color', randomColor: 'Random', customColorAria: 'Pick a custom color',
+      cancel: 'Cancel', save: 'Save', unnamed: 'Interval',
+      editTitle: 'Edit interval', newTitle: 'New interval',
+      invalidDuration: 'Duration must be greater than zero',
+      moveUp: 'Move up: {name}', moveDown: 'Move down: {name}',
+      editAria: 'Edit interval {name}', deleteAria: 'Delete interval {name}',
+      colorAria: 'Choose color: {name}',
+      colors: { violet: 'Lavender', indigo: 'Indigo', ocean: 'Ocean', cyan: 'Cyan', teal: 'Teal', emerald: 'Emerald', lime: 'Lime', amber: 'Amber', orange: 'Orange', red: 'Scarlet', rose: 'Rose', magenta: 'Magenta' },
+      emptyTitle: 'No intervals', emptyText: 'Add intervals with a name, duration and color.',
+      savePresetTitle: 'Save sequence', presetNameLabel: 'Sequence name',
+      presetNamePlaceholder: 'e.g. “Tabata”', presetNameRequired: 'Enter a name',
+      presetSaved: 'Sequence saved', presetLoaded: 'Sequence loaded', presetDeleted: 'Sequence deleted',
+      loadPresetAria: 'Load sequence {name}', deletePresetAria: 'Delete sequence {name}'
+    },
     settings: {
       open: 'Open settings', close: 'Close settings', title: 'Settings', subtitle: 'Appearance, color and language',
       theme: 'Theme', color: 'Accent color', colorSub: 'The Material You palette is generated from a single seed color.',
@@ -3425,6 +4484,7 @@ var I18N = {
     weekdaysLong: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     monthsLong: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    monthsNom: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     yearSuffix: ''
   }
 };
@@ -3663,6 +4723,27 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
       stop: function () {
         if (loop) { clearInterval(loop); loop = null; }
         mode = null; buzz(0);
+      },
+      /* one-shot cues for the interval trainer (never loop) */
+      signal: function (kind) {
+        if (!kind || kind === 'off') return;
+        var c = ensure();
+        if (!c) return;
+        var now = c.currentTime + 0.02;
+        var notes, vol = 0.17, type = 'sine';
+        if (kind === 'tick') {
+          notes = [[988, 0, 0.07]]; vol = 0.11;
+        } else if (kind === 'beep') {
+          notes = [[880, 0, 0.09], [880, 0.14, 0.09], [880, 0.28, 0.16]]; type = 'square'; vol = 0.12;
+        } else if (kind === 'bell') {
+          notes = [[1318.5, 0, 0.42], [1975.5, 0.02, 0.16], [1318.5, 0.42, 0.5]];
+        } else if (kind === 'buzz') {
+          notes = [[196, 0, 0.16], [196, 0.2, 0.16], [196, 0.4, 0.26]]; type = 'sawtooth'; vol = 0.16;
+        } else {
+          notes = [[659.25, 0, 0.16], [783.99, 0.16, 0.16], [987.77, 0.32, 0.3], [987.77, 0.68, 0.3]];
+        }
+        notes.forEach(function (n) { beep(n[0], now + n[1], n[2], vol, type); });
+        if (kind !== 'tick') buzz(kind === 'buzz' ? [240, 90, 240] : [160, 70, 160]);
       }
     };
   })();
@@ -3725,7 +4806,7 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
 /* ============================================================
    Part 2: title flash, navigation, clock
    ============================================================ */
-  var VIEWS = ['clock', 'stopwatch', 'timer', 'alarm'];
+  var VIEWS = ['clock', 'stopwatch', 'timer', 'alarm', 'calendar', 'intervals'];
   var currentView = 'clock';
   var baseTitle = 'timme';
 
@@ -3751,7 +4832,14 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
     $$('.nav-item[data-view]').forEach(function (b) {
       var on = b.getAttribute('data-view') === v;
       b.classList.toggle('active', on);
-      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      if (on) {
+        b.setAttribute('aria-current', 'page');
+        var bn = b.parentElement;
+        if (bn && bn.classList.contains('bottom-nav') && bn.scrollWidth > bn.clientWidth) {
+          var left = b.offsetLeft - (bn.clientWidth - b.offsetWidth) / 2;
+          bn.scrollLeft = Math.max(0, Math.min(left, bn.scrollWidth - bn.clientWidth));
+        }
+      } else b.removeAttribute('aria-current');
     });
     var title = $('#viewTitle');
     if (title) title.textContent = t('nav.' + v);
@@ -3834,6 +4922,7 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
   function clockLoop() {
     updateClock();
     TitleFx.refresh();
+    if (typeof calCheckToday === 'function') calCheckToday();
   }
 
   function bindNavigation() {
@@ -4604,9 +5693,1029 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
     if (stop) stop.addEventListener('click', stopAlarm);
   }
 
+/* ===== 07f_calendar.js ===== */
+/* ============================================================
+   Part 6: calendar
+   ============================================================ */
+  var CAL_STATE = { year: 0, month: 0, selected: null, todayKey: '' };
+
+  function calDateKey(d) {
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function calDayDiff(a, b) {
+    return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000);
+  }
+  function calDayOfYear(d) {
+    return calDayDiff(d, new Date(d.getFullYear(), 0, 1)) + 1;
+  }
+  function calDaysInYear(y) {
+    return calDayDiff(new Date(y + 1, 0, 1), new Date(y, 0, 1));
+  }
+  function calParseDate(key) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key || '');
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+
+  function calRenderWeekdays() {
+    var host = $('#calWeekdays');
+    if (!host) return;
+    var L = dict();
+    host.innerHTML = DAY_ORDER.map(function (d) {
+      var weekend = d === 0 || d === 6;
+      return '<span class="cal-weekday' + (weekend ? ' weekend' : '') + '">' + esc(L.weekdaysShort[d]) + '</span>';
+    }).join('');
+  }
+
+  function calRenderGrid() {
+    var grid = $('#calGrid');
+    if (!grid) return;
+    var L = dict();
+    var y = CAL_STATE.year, m = CAL_STATE.month;
+    var first = new Date(y, m, 1);
+    var startOffset = (first.getDay() + 6) % 7;   /* Monday first */
+    var daysInMonth = new Date(y, m + 1, 0).getDate();
+    var totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+    var today = new Date();
+    var todayKey = calDateKey(today);
+    var selectedKey = calDateKey(CAL_STATE.selected);
+    var monthTitle = L.monthsNom[m] + ' ' + y;
+    grid.setAttribute('aria-label', t('cal.monthAria', { month: L.monthsNom[m], year: y }));
+
+    var html = '';
+    for (var i = 0; i < totalCells; i++) {
+      var d = new Date(y, m, 1 - startOffset + i);
+      var key = calDateKey(d);
+      var cls = 'cal-day';
+      if (d.getMonth() !== m) cls += ' other';
+      if (d.getDay() === 0 || d.getDay() === 6) cls += ' weekend';
+      if (key === todayKey) cls += ' today';
+      if (key === selectedKey) cls += ' selected';
+      var aria = formatLongDate(d);
+      if (key === todayKey) aria = t('cal.todayRel') + ', ' + aria;
+      html += '<button type="button" class="' + cls + '" role="gridcell" data-date="' + key + '"' +
+        ' tabindex="' + (key === selectedKey ? '0' : '-1') + '"' +
+        ' aria-selected="' + (key === selectedKey ? 'true' : 'false') + '"' +
+        (key === todayKey ? ' aria-current="date"' : '') +
+        ' aria-label="' + esc(aria) + '">' + d.getDate() + '</button>';
+    }
+    grid.innerHTML = html;
+  }
+
+  function calRenderSide() {
+    var d = CAL_STATE.selected;
+    if (!d) return;
+    var L = dict();
+    var today = new Date();
+    var t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    var diff = calDayDiff(d, t0);
+    var rel;
+    if (diff === 0) rel = t('cal.todayRel');
+    else if (diff === 1) rel = t('cal.tomorrowRel');
+    else if (diff === -1) rel = t('cal.yesterdayRel');
+    else rel = L.weekdaysShort[d.getDay()];
+    var setText = function (sel, txt) { var el = $(sel); if (el) el.textContent = txt; };
+    setText('#calRel', rel);
+    setText('#calDayNum', String(d.getDate()));
+    setText('#calWeekdayLong', capitalize(L.weekdaysLong[d.getDay()]));
+    setText('#calMonthYear', L.monthsNom[d.getMonth()] + ' ' + d.getFullYear() + (prefs.lang === 'ru' ? L.yearSuffix : ''));
+    setText('#calWeekNum', String(isoWeek(d)));
+    var doy = calDayOfYear(d);
+    var diy = calDaysInYear(d.getFullYear());
+    setText('#calDayOfYear', doy + ' / ' + diy);
+    setText('#calDaysLeft', String(Math.max(0, diy - doy)));
+    var weekend = d.getDay() === 0 || d.getDay() === 6;
+    setText('#calDayType', t(weekend ? 'cal.weekend' : 'cal.workday'));
+    var pct = doy / diy * 100;
+    setText('#calYearPct', Math.round(pct) + '%');
+    var fill = $('#calYearFill');
+    if (fill) fill.style.width = pct.toFixed(1) + '%';
+  }
+
+  function calRenderAll() {
+    var mt = $('#calMonthTitle');
+    if (mt) mt.textContent = dict().monthsNom[CAL_STATE.month] + ' ' + CAL_STATE.year;
+    calRenderWeekdays();
+    calRenderGrid();
+    calRenderSide();
+  }
+
+  function calSelectDate(d, focus) {
+    if (!d) return;
+    CAL_STATE.selected = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    CAL_STATE.year = CAL_STATE.selected.getFullYear();
+    CAL_STATE.month = CAL_STATE.selected.getMonth();
+    calRenderAll();
+    if (focus) {
+      var grid = $('#calGrid');
+      var btn = grid ? grid.querySelector('.cal-day[data-date="' + calDateKey(CAL_STATE.selected) + '"]') : null;
+      if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); } }
+    }
+  }
+
+  function calNavigate(delta) {
+    if (!CAL_STATE.selected) return;
+    var day = CAL_STATE.selected.getDate();
+    var target = new Date(CAL_STATE.year, CAL_STATE.month + delta, 1);
+    var max = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    calSelectDate(new Date(target.getFullYear(), target.getMonth(), Math.min(day, max)), false);
+  }
+
+  function calGoToday() {
+    var now = new Date();
+    calSelectDate(new Date(now.getFullYear(), now.getMonth(), now.getDate()), true);
+  }
+
+  function calCheckToday() {
+    var now = new Date();
+    var key = calDateKey(now);
+    if (key === CAL_STATE.todayKey) return;
+    CAL_STATE.todayKey = key;
+    calRenderAll();
+  }
+
+  function bindCalendar() {
+    var prev = $('#calPrev'), next = $('#calNext'), today = $('#calTodayBtn');
+    if (prev) prev.addEventListener('click', function () { calNavigate(-1); });
+    if (next) next.addEventListener('click', function () { calNavigate(1); });
+    if (today) today.addEventListener('click', calGoToday);
+
+    var grid = $('#calGrid');
+    if (grid) {
+      grid.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.cal-day') : null;
+        if (!btn) return;
+        var d = calParseDate(btn.getAttribute('data-date'));
+        if (d) calSelectDate(d, true);
+      });
+      grid.addEventListener('keydown', function (e) {
+        var btn = e.target.closest ? e.target.closest('.cal-day') : null;
+        if (!btn) return;
+        var d = calParseDate(btn.getAttribute('data-date'));
+        if (!d) return;
+        var key = e.key, target = null;
+        if (key === 'ArrowLeft') target = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+        else if (key === 'ArrowRight') target = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+        else if (key === 'ArrowUp') target = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7);
+        else if (key === 'ArrowDown') target = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+        else if (key === 'Home') target = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+        else if (key === 'End') target = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (6 - ((d.getDay() + 6) % 7)));
+        else if (key === 'PageUp' || key === 'PageDown') {
+          var dir = (key === 'PageUp' ? -1 : 1) * (e.shiftKey ? 12 : 1);
+          var first = new Date(d.getFullYear(), d.getMonth() + dir, 1);
+          var max = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+          target = new Date(first.getFullYear(), first.getMonth(), Math.min(d.getDate(), max));
+        }
+        if (target) {
+          e.preventDefault();
+          calSelectDate(target, true);
+        }
+      });
+    }
+  }
+
+  function initCalendar() {
+    var now = new Date();
+    CAL_STATE.selected = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    CAL_STATE.year = now.getFullYear();
+    CAL_STATE.month = now.getMonth();
+    CAL_STATE.todayKey = calDateKey(now);
+    bindCalendar();
+    calRenderAll();
+  }
+
+/* ===== 07g_intervals.js ===== */
+/* ============================================================
+   Part 7: interval trainer
+   ============================================================ */
+  var IV_KEY = 'timme:intervals:v1';
+  var IV_COLORS = [
+    { hex: '#6750A4', key: 'violet' },
+    { hex: '#3949AB', key: 'indigo' },
+    { hex: '#0B6BCB', key: 'ocean' },
+    { hex: '#0891B2', key: 'cyan' },
+    { hex: '#00897B', key: 'teal' },
+    { hex: '#2E7D32', key: 'emerald' },
+    { hex: '#7CB342', key: 'lime' },
+    { hex: '#C56A00', key: 'amber' },
+    { hex: '#E65100', key: 'orange' },
+    { hex: '#D14343', key: 'red' },
+    { hex: '#B3265E', key: 'rose' },
+    { hex: '#AD1457', key: 'magenta' }
+  ];
+  var IV_NAME_PRESETS = ['warmup', 'work', 'rest', 'set', 'cooldown', 'break'];
+  var IV_SOUNDS = ['off', 'chime', 'beep', 'bell', 'buzz'];
+  var IV_EFFECTS = ['off', 'flash', 'pulse', 'shake', 'confetti'];
+  var IV_DELTAS = [0, 3, 5, 10];
+
+  var iv = {
+    seq: [],
+    presets: [],
+    settings: { delta: 3 },
+    status: 'idle',          /* idle | running | paused | done */
+    index: 0,
+    remaining: 0,
+    total: 0,
+    endAt: 0,
+    timer: 0,
+    warnCount: -1,
+    flashTimer: 0,
+    shakeTimer: 0,
+    pulseTimer: 0,
+    confettiTimer: 0,
+    editingId: null,
+    draftColor: IV_COLORS[0].hex,
+    draftSound: 'chime',
+    draftEffect: 'flash',
+    draftNameKey: null
+  };
+
+  function makeIvId(prefix) {
+    return (prefix || 'iv') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function ivValidColor(color) {
+    color = String(color || '').trim().toUpperCase();
+    if (/^#[0-9A-F]{6}$/.test(color)) return color;
+    if (/^#[0-9A-F]{3}$/.test(color)) return '#' + color.charAt(1) + color.charAt(1) + color.charAt(2) + color.charAt(2) + color.charAt(3) + color.charAt(3);
+    return IV_COLORS[0].hex;
+  }
+  function ivRandomColor() {
+    var c = TT.randomColor();
+    c = ivValidColor(c);
+    if (c === iv.draftColor) c = ivValidColor(TT.randomColor());
+    return c;
+  }
+  function ivDefaultSeq() {
+    return [
+      { id: makeIvId(), name: '', nameKey: 'warmup', sec: 30, color: '#00897B', sound: 'chime', effect: 'pulse' },
+      { id: makeIvId(), name: '', nameKey: 'work', sec: 40, color: '#B3265E', sound: 'bell', effect: 'confetti' },
+      { id: makeIvId(), name: '', nameKey: 'rest', sec: 20, color: '#0B6BCB', sound: 'beep', effect: 'shake' },
+      { id: makeIvId(), name: '', nameKey: 'cooldown', sec: 30, color: '#C56A00', sound: 'chime', effect: 'flash' }
+    ];
+  }
+  function sanitizeIvItem(raw, fallback) {
+    if (!raw || typeof raw !== 'object') return null;
+    var sec = Math.round(Number(raw.sec));
+    if (!isFinite(sec)) return null;
+    sec = clamp(sec, 1, 5999);
+    var nameKey = (typeof raw.nameKey === 'string' && IV_NAME_PRESETS.indexOf(raw.nameKey) >= 0) ? raw.nameKey : null;
+    var name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 32) : '';
+    var fb = fallback && typeof fallback === 'object' ? fallback : {};
+    var sound = IV_SOUNDS.indexOf(raw.sound) >= 0 ? raw.sound : (IV_SOUNDS.indexOf(fb.sound) >= 0 ? fb.sound : 'chime');
+    var effect = IV_EFFECTS.indexOf(raw.effect) >= 0 ? raw.effect : (IV_EFFECTS.indexOf(fb.effect) >= 0 ? fb.effect : 'flash');
+    return {
+      id: (typeof raw.id === 'string' && raw.id) ? raw.id : makeIvId(),
+      name: nameKey ? '' : name,
+      nameKey: nameKey,
+      sec: sec,
+      color: ivValidColor(raw.color),
+      sound: sound,
+      effect: effect
+    };
+  }
+  function sanitizeIvPreset(raw, fallback) {
+    if (!raw || typeof raw !== 'object') return null;
+    var name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 32) : '';
+    if (!name) return null;
+    var items = Array.isArray(raw.items) ? raw.items.map(function (it) { return sanitizeIvItem(it, fallback); }).filter(Boolean) : [];
+    if (!items.length) return null;
+    return { id: (typeof raw.id === 'string' && raw.id) ? raw.id : makeIvId('ip'), name: name, items: items };
+  }
+  function sanitizeIvSettings(raw) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    var delta = Number(raw.delta);
+    if (IV_DELTAS.indexOf(delta) < 0) delta = 3;
+    return { delta: delta };
+  }
+  function loadIntervals() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(IV_KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        var legacy = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
+        var fallback = { sound: legacy.sound, effect: legacy.effect };
+        iv.seq = Array.isArray(raw.seq) ? raw.seq.map(function (it) { return sanitizeIvItem(it, fallback); }).filter(Boolean) : ivDefaultSeq();
+        iv.presets = Array.isArray(raw.presets) ? raw.presets.map(function (p) { return sanitizeIvPreset(p, fallback); }).filter(Boolean) : [];
+        iv.settings = sanitizeIvSettings(raw.settings);
+      } else {
+        iv.seq = ivDefaultSeq();
+        iv.presets = [];
+        iv.settings = sanitizeIvSettings(null);
+      }
+    } catch (e) {
+      iv.seq = ivDefaultSeq();
+      iv.presets = [];
+      iv.settings = sanitizeIvSettings(null);
+    }
+    var seen = {};
+    iv.seq.forEach(function (it) {
+      while (seen[it.id]) it.id = makeIvId();
+      seen[it.id] = true;
+    });
+    iv.presets.forEach(function (p) {
+      while (seen[p.id]) p.id = makeIvId('ip');
+      seen[p.id] = true;
+      p.items.forEach(function (it) { it.id = makeIvId(); });
+    });
+  }
+  function saveIntervals() {
+    try {
+      localStorage.setItem(IV_KEY, JSON.stringify({ seq: iv.seq, presets: iv.presets, settings: iv.settings }));
+    } catch (e) {}
+  }
+  function ivClock(ms) {
+    var sec = Math.max(0, Math.ceil(Math.max(0, ms) / 1000));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (h > 0) return h + ':' + pad2(m) + ':' + pad2(s);
+    return pad2(m) + ':' + pad2(s);
+  }
+  function ivHexToRgb(hex) {
+    var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''));
+    if (!m) return '103 80 164';
+    return parseInt(m[1], 16) + ' ' + parseInt(m[2], 16) + ' ' + parseInt(m[3], 16);
+  }
+  function ivName(item) {
+    if (!item) return '';
+    if (item.nameKey) return t('iv.names.' + item.nameKey);
+    return item.name && item.name.trim() ? item.name : t('iv.unnamed');
+  }
+  function ivCloneItem(it) {
+    return { id: makeIvId(), name: it.name || '', nameKey: it.nameKey || null, sec: it.sec, color: it.color, sound: it.sound || 'chime', effect: it.effect || 'flash' };
+  }
+  function ivLocked() {
+    return iv.status === 'running' || iv.status === 'paused';
+  }
+  function ivTotalLeftMs() {
+    if (!iv.seq.length || iv.status === 'done') return 0;
+    if (iv.status === 'idle') {
+      var sum = 0;
+      for (var k = 0; k < iv.seq.length; k++) sum += iv.seq[k].sec * 1000;
+      return sum;
+    }
+    var total = iv.remaining;
+    for (var i = iv.index + 1; i < iv.seq.length; i++) total += iv.seq[i].sec * 1000;
+    return total;
+  }
+
+  function ivStopTimer() {
+    if (iv.timer) { window.clearInterval(iv.timer); iv.timer = 0; }
+  }
+  function ivStartTimer() {
+    ivStopTimer();
+    iv.timer = window.setInterval(ivTick, 50);
+  }
+
+  function ivPrepare(idx, now) {
+    var item = iv.seq[idx];
+    if (!item) return false;
+    iv.index = idx;
+    iv.total = item.sec * 1000;
+    iv.remaining = iv.total;
+    iv.endAt = (now || performance.now()) + iv.total;
+    iv.warnCount = -1;
+    return true;
+  }
+
+  function ivConfettiBurst(accent) {
+    var host = $('#ivConfetti');
+    if (!host) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var palette = [accent || IV_COLORS[0].hex, '#FFD166', '#06D6A0', '#EF476F', '#3A86FF', '#B388FF', '#F78C6B'];
+    var minSide = Math.min(window.innerWidth || 360, window.innerHeight || 640);
+    var html = '';
+    for (var i = 0; i < 30; i++) {
+      var ang = Math.random() * Math.PI * 2;
+      var dist = minSide * (0.16 + Math.random() * 0.34);
+      var dx = Math.cos(ang) * dist;
+      var dy = Math.sin(ang) * dist * 0.72 + minSide * (0.08 + Math.random() * 0.12);
+      html += '<i style="' +
+        '--c:' + palette[i % palette.length] + ';' +
+        '--dx:' + dx.toFixed(0) + 'px;' +
+        '--dy:' + dy.toFixed(0) + 'px;' +
+        '--rot:' + (Math.random() * 720 - 360).toFixed(0) + 'deg;' +
+        '--w:' + (5 + Math.random() * 5).toFixed(0) + 'px;' +
+        '--h:' + (8 + Math.random() * 7).toFixed(0) + 'px;' +
+        '--dur:' + (0.75 + Math.random() * 0.45).toFixed(2) + 's;' +
+        '--delay:' + (Math.random() * 0.1).toFixed(2) + 's;' +
+        '--rad:' + (i % 3 === 0 ? '50%' : '2px') + ';"></i>';
+    }
+    host.innerHTML = html;
+    if (iv.confettiTimer) window.clearTimeout(iv.confettiTimer);
+    iv.confettiTimer = window.setTimeout(function () { host.innerHTML = ''; iv.confettiTimer = 0; }, 1700);
+  }
+  function ivPlayEffect(kind, color) {
+    if (!kind || kind === 'off') return;
+    if (kind === 'flash') {
+      var el = $('#ivFlash');
+      if (el) {
+        el.style.background = color || '';
+        el.classList.remove('go');
+        void el.offsetWidth;
+        el.classList.add('go');
+        if (iv.flashTimer) window.clearTimeout(iv.flashTimer);
+        iv.flashTimer = window.setTimeout(function () { el.classList.remove('go'); iv.flashTimer = 0; }, 720);
+      }
+    } else if (kind === 'shake') {
+      var main = $('#ivMain');
+      if (main) {
+        main.classList.remove('fx-shake');
+        void main.offsetWidth;
+        main.classList.add('fx-shake');
+        if (iv.shakeTimer) window.clearTimeout(iv.shakeTimer);
+        iv.shakeTimer = window.setTimeout(function () { main.classList.remove('fx-shake'); iv.shakeTimer = 0; }, 500);
+      }
+    } else if (kind === 'pulse') {
+      var stage = $('#ivStage');
+      if (stage) {
+        stage.classList.remove('fx-pulse');
+        void stage.offsetWidth;
+        stage.classList.add('fx-pulse');
+        if (iv.pulseTimer) window.clearTimeout(iv.pulseTimer);
+        iv.pulseTimer = window.setTimeout(function () { stage.classList.remove('fx-pulse'); iv.pulseTimer = 0; }, 640);
+      }
+    } else if (kind === 'confetti') {
+      ivConfettiBurst(color);
+    }
+  }
+  function ivFireAlert(item) {
+    if (!item) return;
+    if (item.sound && item.sound !== 'off') Sound.signal(item.sound);
+    ivPlayEffect(item.effect || 'off', item.color);
+  }
+
+  function ivPaintLive() {
+    var timeEl = $('#ivTime'), fill = $('#ivProgressFill'), totalEl = $('#ivTotalLeft');
+    var rem, frac;
+    if (!iv.seq.length || iv.status === 'done') {
+      rem = 0; frac = 0;
+    } else if (iv.status === 'idle') {
+      rem = iv.seq[0].sec * 1000; frac = 100;
+    } else {
+      rem = iv.remaining;
+      frac = iv.total > 0 ? clamp(rem / iv.total * 100, 0, 100) : 0;
+    }
+    if (timeEl) {
+      timeEl.textContent = ivClock(rem);
+      var ending = iv.status === 'running' && iv.settings.delta > 0 && rem > 0 && rem <= iv.settings.delta * 1000;
+      timeEl.classList.toggle('is-ending', ending);
+    }
+    if (fill) fill.style.width = frac.toFixed(1) + '%';
+    if (totalEl) totalEl.textContent = ivClock(ivTotalLeftMs());
+  }
+
+  function ivRenderStage() {
+    var main = $('#ivMain'), statusEl = $('#ivStatus'), statusText = $('#ivStatusText');
+    var stageName = $('#ivStageName'), stageIndex = $('#ivStageIndex'), stageLabel = $('#ivStageLabel');
+    var nextEl = $('#ivNext'), toggle = $('#ivToggle'), toggleLabel = $('#ivToggleLabel');
+    var skipBtn = $('#ivSkip'), resetBtn = $('#ivReset');
+    var locked = ivLocked();
+    var item = iv.seq.length ? iv.seq[Math.min(iv.index, iv.seq.length - 1)] : null;
+
+    if (main) {
+      main.classList.toggle('is-running', iv.status === 'running');
+      main.setAttribute('data-state', iv.status);
+      if (item) {
+        main.style.setProperty('--iv-color', item.color);
+        main.style.setProperty('--iv-rgb', ivHexToRgb(item.color));
+      } else {
+        main.style.removeProperty('--iv-color');
+        main.style.removeProperty('--iv-rgb');
+      }
+    }
+    if (statusEl) statusEl.setAttribute('data-state', iv.status);
+    if (statusText) statusText.textContent = t('iv.status.' + (iv.status === 'idle' ? 'ready' : iv.status));
+
+    if (!iv.seq.length) {
+      if (stageLabel) stageLabel.textContent = t('iv.current');
+      if (stageName) stageName.textContent = t('iv.emptyTitle');
+      if (stageIndex) stageIndex.textContent = '0 / 0';
+      if (nextEl) nextEl.textContent = '';
+    } else if (iv.status === 'done') {
+      var last = iv.seq[iv.seq.length - 1];
+      if (main) {
+        main.style.setProperty('--iv-color', last.color);
+        main.style.setProperty('--iv-rgb', ivHexToRgb(last.color));
+      }
+      if (stageLabel) stageLabel.textContent = t('iv.status.done');
+      if (stageName) stageName.textContent = t('iv.doneName');
+      if (stageIndex) stageIndex.textContent = iv.seq.length + ' / ' + iv.seq.length;
+      if (nextEl) nextEl.textContent = '';
+    } else {
+      if (stageLabel) stageLabel.textContent = t('iv.current');
+      if (stageName) stageName.textContent = ivName(item);
+      if (stageIndex) stageIndex.textContent = (iv.index + 1) + ' / ' + iv.seq.length;
+      if (nextEl) {
+        if (iv.index + 1 < iv.seq.length) {
+          var nx = iv.seq[iv.index + 1];
+          nextEl.textContent = t('iv.nextUp', { name: ivName(nx), time: ivClock(nx.sec * 1000) });
+        } else {
+          nextEl.textContent = t('iv.finish');
+        }
+      }
+    }
+
+    if (toggle) toggle.disabled = !iv.seq.length;
+    if (toggleLabel) {
+      if (iv.status === 'running') toggleLabel.textContent = t('iv.pause');
+      else if (iv.status === 'paused') toggleLabel.textContent = t('iv.resume');
+      else if (iv.status === 'done') toggleLabel.textContent = t('iv.restart');
+      else toggleLabel.textContent = t('iv.start');
+    }
+    if (resetBtn) resetBtn.disabled = !iv.seq.length || iv.status === 'idle' || iv.status === 'done';
+    if (skipBtn) skipBtn.disabled = !iv.seq.length || !(iv.status === 'running' || iv.status === 'paused');
+
+    var addBtn = $('#ivAddBtn'), saveBtn = $('#ivSavePresetBtn');
+    if (addBtn) addBtn.disabled = locked;
+    if (saveBtn) saveBtn.disabled = locked || !iv.seq.length;
+
+    ivPaintLive();
+  }
+
+  function ivRenderList() {
+    var list = $('#ivList');
+    if (!list) return;
+    if (!iv.seq.length) {
+      list.innerHTML = '<div class="iv-empty">' +
+        '<div class="iv-empty-icon"><svg class="icon"><use href="#i-intervals"/></svg></div>' +
+        '<strong>' + esc(t('iv.emptyTitle')) + '</strong>' +
+        '<span>' + esc(t('iv.emptyText')) + '</span></div>';
+      return;
+    }
+    var locked = ivLocked();
+    var done = iv.status === 'done';
+    var html = '';
+    for (var i = 0; i < iv.seq.length; i++) {
+      var it = iv.seq[i];
+      var name = ivName(it);
+      var isCurrent = locked && i === iv.index;
+      var cls = 'iv-row' + (isCurrent ? ' current' : '') + ((done || (locked && i < iv.index)) ? ' done' : '');
+      var dis = locked ? ' disabled' : '';
+      var snd = IV_SOUNDS.indexOf(it.sound) >= 0 ? it.sound : 'chime';
+      var eff = IV_EFFECTS.indexOf(it.effect) >= 0 ? it.effect : 'flash';
+      var sndLabel = snd === 'off' ? t('iv.off') : t('iv.sounds.' + snd);
+      var effLabel = eff === 'off' ? t('iv.off') : t('iv.effects.' + eff);
+      html += '<div class="' + cls + '" style="--c:' + it.color + ';--c-rgb:' + ivHexToRgb(it.color) + '" data-idx="' + i + '">' +
+        '<span class="iv-row-color"></span>' +
+        '<span class="iv-row-num">' + (i + 1) + '</span>' +
+        '<span class="iv-row-main"><span class="iv-row-name">' + esc(name) + '</span>' +
+        '<span class="iv-row-meta"><span class="iv-row-dur">' + ivClock(it.sec * 1000) + '</span>' +
+        '<span class="iv-row-tag' + (snd === 'off' ? ' is-off' : '') + '"><svg class="icon"><use href="#i-volume"/></svg>' + esc(sndLabel) + '</span>' +
+        '<span class="iv-row-tag' + (eff === 'off' ? ' is-off' : '') + '"><svg class="icon"><use href="#i-spark"/></svg>' + esc(effLabel) + '</span>' +
+        '</span></span>' +
+        '<span class="iv-row-tools">' +
+        '<button type="button" class="tool-btn" data-iv-act="up" aria-label="' + esc(t('iv.moveUp', { name: name })) + '"' + ((i === 0 || locked) ? ' disabled' : '') + '><svg class="icon"><use href="#i-arrow-up"/></svg></button>' +
+        '<button type="button" class="tool-btn" data-iv-act="down" aria-label="' + esc(t('iv.moveDown', { name: name })) + '"' + ((i === iv.seq.length - 1 || locked) ? ' disabled' : '') + '><svg class="icon"><use href="#i-arrow-down"/></svg></button>' +
+        '<button type="button" class="tool-btn" data-iv-act="edit" aria-label="' + esc(t('iv.editAria', { name: name })) + '"' + dis + '><svg class="icon"><use href="#i-edit"/></svg></button>' +
+        '<button type="button" class="tool-btn danger" data-iv-act="delete" aria-label="' + esc(t('iv.deleteAria', { name: name })) + '"' + dis + '><svg class="icon"><use href="#i-trash"/></svg></button>' +
+        '</span></div>';
+    }
+    list.innerHTML = html;
+  }
+
+  function ivRenderPresets() {
+    var host = $('#ivPresetList');
+    if (!host) return;
+    if (!iv.presets.length) {
+      host.innerHTML = '<span class="iv-preset-empty">' + esc(t('iv.noPresets')) + '</span>';
+      return;
+    }
+    var locked = ivLocked();
+    host.innerHTML = iv.presets.map(function (p) {
+      var dis = locked ? ' disabled' : '';
+      return '<span class="iv-preset">' +
+        '<button type="button" class="iv-preset-load" data-preset-load="' + esc(p.id) + '" aria-label="' + esc(t('iv.loadPresetAria', { name: p.name })) + '"' + dis + '>' + esc(p.name) + '</button>' +
+        '<button type="button" class="iv-preset-del" data-preset-del="' + esc(p.id) + '" aria-label="' + esc(t('iv.deletePresetAria', { name: p.name })) + '"' + dis + '><svg class="icon"><use href="#i-x"/></svg></button>' +
+        '</span>';
+    }).join('');
+  }
+
+  function ivRenderSettings() {
+    $$('#ivDeltaChips [data-iv-delta]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-iv-delta')) === iv.settings.delta));
+    });
+  }
+
+  function ivRenderAll() {
+    ivRenderStage();
+    ivRenderList();
+    ivRenderPresets();
+    ivRenderSettings();
+  }
+
+  function ivTick() {
+    if (iv.status !== 'running') return;
+    var now = performance.now();
+    var rem = iv.endAt - now;
+    if (rem <= 0) {
+      ivIntervalEnd(now);
+      return;
+    }
+    iv.remaining = rem;
+    var curItem = iv.seq[iv.index];
+    if (iv.settings.delta > 0 && curItem && curItem.sound !== 'off') {
+      var secLeft = Math.ceil(rem / 1000);
+      if (secLeft <= iv.settings.delta && iv.warnCount !== secLeft) {
+        iv.warnCount = secLeft;
+        Sound.signal('tick');
+      }
+    }
+    ivPaintLive();
+  }
+
+  function ivIntervalEnd(now) {
+    var item = iv.seq[iv.index];
+    ivFireAlert(item);
+    if (iv.index >= iv.seq.length - 1) {
+      ivFinish(false);
+    } else {
+      iv.index += 1;
+      iv.total = iv.seq[iv.index].sec * 1000;
+      iv.remaining = iv.total;
+      iv.endAt = now + iv.total;
+      iv.warnCount = -1;
+      ivRenderAll();
+    }
+  }
+
+  function ivFinish(quiet) {
+    ivStopTimer();
+    iv.status = 'done';
+    iv.remaining = 0;
+    iv.warnCount = -1;
+    if (!quiet) toast(t('iv.doneToast'));
+    if (iv.seq.length) iv.index = iv.seq.length - 1;
+    ivRenderAll();
+  }
+
+  function ivToggle() {
+    if (!iv.seq.length) return;
+    if (iv.status === 'running') {
+      iv.remaining = Math.max(0, iv.endAt - performance.now());
+      iv.status = 'paused';
+      ivStopTimer();
+      ivRenderAll();
+    } else if (iv.status === 'paused') {
+      iv.endAt = performance.now() + iv.remaining;
+      iv.status = 'running';
+      ivStartTimer();
+      ivRenderAll();
+    } else {
+      if (!ivPrepare(0)) return;
+      iv.status = 'running';
+      ivStartTimer();
+      ivTick();
+      ivRenderAll();
+    }
+  }
+
+  function ivSkip() {
+    if (!iv.seq.length) return;
+    if (iv.status !== 'running' && iv.status !== 'paused') return;
+    if (iv.index >= iv.seq.length - 1) { ivFinish(true); return; }
+    iv.index += 1;
+    iv.total = iv.seq[iv.index].sec * 1000;
+    iv.remaining = iv.total;
+    iv.warnCount = -1;
+    if (iv.status === 'running') iv.endAt = performance.now() + iv.total;
+    ivRenderAll();
+  }
+
+  function ivReset() {
+    ivStopTimer();
+    iv.status = 'idle';
+    iv.index = 0;
+    iv.warnCount = -1;
+    if (iv.seq.length) {
+      iv.total = iv.seq[0].sec * 1000;
+      iv.remaining = iv.total;
+    } else {
+      iv.total = 0;
+      iv.remaining = 0;
+    }
+    ivRenderAll();
+  }
+
+  function ivRenderColorGrid() {
+    var grid = $('#ivColorGrid');
+    if (!grid) return;
+    grid.innerHTML = IV_COLORS.map(function (c) {
+      var on = String(iv.draftColor).toUpperCase() === c.hex;
+      return '<button type="button" class="iv-color-swatch" data-color="' + c.hex + '" style="--c:' + c.hex + '"' +
+        ' aria-pressed="' + (on ? 'true' : 'false') + '"' +
+        ' aria-label="' + esc(t('iv.colorAria', { name: t('iv.colors.' + c.key) })) + '"></button>';
+    }).join('');
+  }
+  function ivSyncColorGrid() {
+    $$('#ivColorGrid .iv-color-swatch').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(String(b.getAttribute('data-color')).toUpperCase() === String(iv.draftColor).toUpperCase()));
+    });
+  }
+  function ivSyncColorUI() {
+    var c = ivValidColor(iv.draftColor);
+    iv.draftColor = c;
+    ivSyncColorGrid();
+    var picker = $('#ivColorPicker');
+    if (picker && String(picker.value || '').toUpperCase() !== c) picker.value = c;
+    var dot = $('#ivColorDot');
+    if (dot) dot.style.background = c;
+    var hex = $('#ivColorHex');
+    if (hex) hex.textContent = c;
+  }
+  function ivSyncDialogUI() {
+    ivSyncColorUI();
+    $$('#ivDialogSoundChips [data-iv-dsound]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-iv-dsound') === iv.draftSound));
+    });
+    $$('#ivDialogEffectChips [data-iv-deffect]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-iv-deffect') === iv.draftEffect));
+    });
+  }
+  function ivSyncNamePresetChips() {
+    $$('#ivNamePresets [data-iv-name]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-iv-name') === iv.draftNameKey));
+    });
+  }
+
+  function ivOpenDialog(item) {
+    if (ivLocked()) return;
+    iv.editingId = item ? item.id : null;
+    var title = $('#ivDialogTitle');
+    if (title) title.textContent = t(item ? 'iv.editTitle' : 'iv.newTitle');
+    var nameInput = $('#ivNameInput'), minInput = $('#ivMinInput'), secInput = $('#ivSecInput');
+    var len = iv.seq.length;
+    if (item) {
+      iv.draftNameKey = item.nameKey || null;
+      if (nameInput) nameInput.value = item.nameKey ? t('iv.names.' + item.nameKey) : (item.name || '');
+      if (minInput) minInput.value = String(Math.floor(item.sec / 60));
+      if (secInput) secInput.value = String(item.sec % 60);
+      iv.draftColor = ivValidColor(item.color);
+      iv.draftSound = IV_SOUNDS.indexOf(item.sound) >= 0 ? item.sound : 'chime';
+      iv.draftEffect = IV_EFFECTS.indexOf(item.effect) >= 0 ? item.effect : 'flash';
+    } else {
+      iv.draftNameKey = null;
+      if (nameInput) nameInput.value = '';
+      if (minInput) minInput.value = '0';
+      if (secInput) secInput.value = '30';
+      iv.draftColor = IV_COLORS[len % IV_COLORS.length].hex;
+      iv.draftSound = IV_SOUNDS[1 + (len % (IV_SOUNDS.length - 1))];
+      iv.draftEffect = IV_EFFECTS[1 + (len % (IV_EFFECTS.length - 1))];
+    }
+    var err = $('#ivFormError');
+    if (err) { err.textContent = ''; err.classList.remove('show'); }
+    ivRenderColorGrid();
+    ivSyncDialogUI();
+    ivSyncNamePresetChips();
+    openModal($('#ivDialog'), nameInput);
+  }
+
+  function closeIvDialog() {
+    var dlg = $('#ivDialog');
+    if (dlg && dlg.classList.contains('open')) closeModal(dlg);
+    iv.editingId = null;
+  }
+
+  function ivSubmitDialog(e) {
+    if (e) e.preventDefault();
+    var nameInput = $('#ivNameInput'), minInput = $('#ivMinInput'), secInput = $('#ivSecInput'), err = $('#ivFormError');
+    var mins = parseInt(minInput ? minInput.value : '0', 10);
+    var secs = parseInt(secInput ? secInput.value : '0', 10);
+    if (!isFinite(mins) || mins < 0) mins = 0;
+    if (!isFinite(secs) || secs < 0) secs = 0;
+    if (mins > 99) mins = 99;
+    if (secs > 59) secs = 59;
+    var total = mins * 60 + secs;
+    if (total <= 0) {
+      if (err) { err.textContent = t('iv.invalidDuration'); err.classList.add('show'); }
+      if (minInput) minInput.focus();
+      return;
+    }
+    var rawName = nameInput ? nameInput.value.trim().slice(0, 32) : '';
+    var nameKey = iv.draftNameKey;
+    if (nameKey && rawName !== t('iv.names.' + nameKey)) nameKey = null;
+    var name = nameKey ? '' : rawName;
+    if (iv.editingId) {
+      var found = false;
+      for (var i = 0; i < iv.seq.length; i++) {
+        if (iv.seq[i].id === iv.editingId) {
+          iv.seq[i] = { id: iv.seq[i].id, name: name, nameKey: nameKey, sec: total, color: iv.draftColor, sound: iv.draftSound, effect: iv.draftEffect };
+          found = true;
+          break;
+        }
+      }
+      if (!found) iv.seq.push({ id: makeIvId(), name: name, nameKey: nameKey, sec: total, color: iv.draftColor, sound: iv.draftSound, effect: iv.draftEffect });
+    } else {
+      iv.seq.push({ id: makeIvId(), name: name, nameKey: nameKey, sec: total, color: iv.draftColor, sound: iv.draftSound, effect: iv.draftEffect });
+    }
+    saveIntervals();
+    closeIvDialog();
+    ivReset();
+  }
+
+  function ivRowClick(e) {
+    if (ivLocked()) return;
+    var btn = e.target.closest ? e.target.closest('[data-iv-act]') : null;
+    if (!btn) return;
+    var row = btn.closest('.iv-row');
+    if (!row) return;
+    var idx = Number(row.getAttribute('data-idx'));
+    if (!(idx >= 0 && idx < iv.seq.length)) return;
+    var act = btn.getAttribute('data-iv-act');
+    if (act === 'edit') { ivOpenDialog(iv.seq[idx]); return; }
+    if (act === 'delete') {
+      iv.seq.splice(idx, 1);
+      saveIntervals();
+      ivReset();
+      return;
+    }
+    var tmp;
+    if (act === 'up' && idx > 0) {
+      tmp = iv.seq[idx - 1]; iv.seq[idx - 1] = iv.seq[idx]; iv.seq[idx] = tmp;
+    } else if (act === 'down' && idx < iv.seq.length - 1) {
+      tmp = iv.seq[idx + 1]; iv.seq[idx + 1] = iv.seq[idx]; iv.seq[idx] = tmp;
+    } else {
+      return;
+    }
+    saveIntervals();
+    ivReset();
+  }
+
+  function openIvPresetDialog() {
+    if (ivLocked() || !iv.seq.length) return;
+    var input = $('#ivPresetNameInput'), err = $('#ivPresetError');
+    if (input) input.value = '';
+    if (err) { err.textContent = ''; err.classList.remove('show'); }
+    openModal($('#ivPresetDialog'), input);
+  }
+  function closeIvPresetDialog() {
+    var dlg = $('#ivPresetDialog');
+    if (dlg && dlg.classList.contains('open')) closeModal(dlg);
+  }
+  function submitIvPreset(e) {
+    if (e) e.preventDefault();
+    var input = $('#ivPresetNameInput'), err = $('#ivPresetError');
+    var name = input ? input.value.trim().slice(0, 32) : '';
+    if (!name) {
+      if (err) { err.textContent = t('iv.presetNameRequired'); err.classList.add('show'); }
+      if (input) input.focus();
+      return;
+    }
+    var existing = null;
+    for (var i = 0; i < iv.presets.length; i++) {
+      if (iv.presets[i].name.toLowerCase() === name.toLowerCase()) { existing = iv.presets[i]; break; }
+    }
+    var items = iv.seq.map(ivCloneItem);
+    if (existing) {
+      existing.name = name;
+      existing.items = items;
+    } else {
+      iv.presets.unshift({ id: makeIvId('ip'), name: name, items: items });
+      if (iv.presets.length > 30) iv.presets.length = 30;
+    }
+    saveIntervals();
+    ivRenderPresets();
+    closeIvPresetDialog();
+    toast(t('iv.presetSaved'));
+  }
+  function ivLoadPreset(id) {
+    if (ivLocked()) return;
+    var preset = null;
+    for (var i = 0; i < iv.presets.length; i++) if (iv.presets[i].id === id) { preset = iv.presets[i]; break; }
+    if (!preset) return;
+    iv.seq = preset.items.map(ivCloneItem);
+    saveIntervals();
+    ivReset();
+    toast(t('iv.presetLoaded'));
+  }
+  function ivDeletePreset(id) {
+    if (ivLocked()) return;
+    var idx = -1;
+    for (var i = 0; i < iv.presets.length; i++) if (iv.presets[i].id === id) { idx = i; break; }
+    if (idx < 0) return;
+    iv.presets.splice(idx, 1);
+    saveIntervals();
+    ivRenderPresets();
+    toast(t('iv.presetDeleted'));
+  }
+
+  function bindIntervals() {
+    var toggle = $('#ivToggle'), skip = $('#ivSkip'), reset = $('#ivReset');
+    if (toggle) toggle.addEventListener('click', ivToggle);
+    if (skip) skip.addEventListener('click', ivSkip);
+    if (reset) reset.addEventListener('click', ivReset);
+
+    var add = $('#ivAddBtn');
+    if (add) add.addEventListener('click', function () { ivOpenDialog(null); });
+    var savePreset = $('#ivSavePresetBtn');
+    if (savePreset) savePreset.addEventListener('click', openIvPresetDialog);
+
+    var list = $('#ivList');
+    if (list) list.addEventListener('click', ivRowClick);
+
+    var presetList = $('#ivPresetList');
+    if (presetList) presetList.addEventListener('click', function (e) {
+      if (ivLocked()) return;
+      var loadBtn = e.target.closest ? e.target.closest('[data-preset-load]') : null;
+      if (loadBtn) { ivLoadPreset(loadBtn.getAttribute('data-preset-load')); return; }
+      var delBtn = e.target.closest ? e.target.closest('[data-preset-del]') : null;
+      if (delBtn) ivDeletePreset(delBtn.getAttribute('data-preset-del'));
+    });
+
+    var deltaChips = $('#ivDeltaChips');
+    if (deltaChips) deltaChips.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-iv-delta]') : null;
+      if (!b) return;
+      iv.settings.delta = Number(b.getAttribute('data-iv-delta')) || 0;
+      iv.warnCount = -1;
+      saveIntervals();
+      ivRenderSettings();
+    });
+    var dlg = $('#ivDialog');
+    var closeBtn = $('#ivDialogClose'), cancelBtn = $('#ivCancelBtn');
+    if (closeBtn) closeBtn.addEventListener('click', closeIvDialog);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeIvDialog);
+    if (dlg) dlg.addEventListener('click', function (e) { if (e.target === dlg) closeIvDialog(); });
+    var form = $('#ivForm');
+    if (form) form.addEventListener('submit', ivSubmitDialog);
+    var nameInput = $('#ivNameInput');
+    if (nameInput) nameInput.addEventListener('input', function () {
+      iv.draftNameKey = null;
+      ivSyncNamePresetChips();
+    });
+    var namePresets = $('#ivNamePresets');
+    if (namePresets) namePresets.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-iv-name]') : null;
+      if (!b) return;
+      var key = b.getAttribute('data-iv-name');
+      if (IV_NAME_PRESETS.indexOf(key) < 0) return;
+      iv.draftNameKey = key;
+      if (nameInput) nameInput.value = t('iv.names.' + key);
+      ivSyncNamePresetChips();
+    });
+    var colorGrid = $('#ivColorGrid');
+    if (colorGrid) colorGrid.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-color]') : null;
+      if (!b) return;
+      iv.draftColor = ivValidColor(b.getAttribute('data-color'));
+      ivSyncColorUI();
+    });
+    var ivPicker = $('#ivColorPicker');
+    if (ivPicker) {
+      var onIvPick = function () {
+        iv.draftColor = ivValidColor(ivPicker.value);
+        ivSyncColorUI();
+      };
+      ivPicker.addEventListener('input', onIvPick);
+      ivPicker.addEventListener('change', onIvPick);
+    }
+    var ivRandom = $('#ivRandomColorBtn');
+    if (ivRandom) ivRandom.addEventListener('click', function () {
+      iv.draftColor = ivRandomColor();
+      ivSyncColorUI();
+    });
+    var dialogSounds = $('#ivDialogSoundChips');
+    if (dialogSounds) dialogSounds.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-iv-dsound]') : null;
+      if (!b) return;
+      var v = b.getAttribute('data-iv-dsound');
+      iv.draftSound = IV_SOUNDS.indexOf(v) >= 0 ? v : 'chime';
+      ivSyncDialogUI();
+      if (v !== 'off') Sound.signal(v);
+    });
+    var dialogEffects = $('#ivDialogEffectChips');
+    if (dialogEffects) dialogEffects.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-iv-deffect]') : null;
+      if (!b) return;
+      var v = b.getAttribute('data-iv-deffect');
+      iv.draftEffect = IV_EFFECTS.indexOf(v) >= 0 ? v : 'flash';
+      ivSyncDialogUI();
+      ivPlayEffect(v, iv.draftColor);
+    });
+    var minInput = $('#ivMinInput'), secInput = $('#ivSecInput');
+    if (minInput) minInput.addEventListener('input', function () { var er = $('#ivFormError'); if (er) er.classList.remove('show'); });
+    if (secInput) secInput.addEventListener('input', function () { var er = $('#ivFormError'); if (er) er.classList.remove('show'); });
+
+    var pdlg = $('#ivPresetDialog');
+    var pClose = $('#ivPresetClose'), pCancel = $('#ivPresetCancel');
+    if (pClose) pClose.addEventListener('click', closeIvPresetDialog);
+    if (pCancel) pCancel.addEventListener('click', closeIvPresetDialog);
+    if (pdlg) pdlg.addEventListener('click', function (e) { if (e.target === pdlg) closeIvPresetDialog(); });
+    var pform = $('#ivPresetForm');
+    if (pform) pform.addEventListener('submit', submitIvPreset);
+    var pinput = $('#ivPresetNameInput');
+    if (pinput) pinput.addEventListener('input', function () { var er = $('#ivPresetError'); if (er) er.classList.remove('show'); });
+  }
+
+  function initIntervals() {
+    loadIntervals();
+    bindIntervals();
+    ivRenderColorGrid();
+    ivSyncDialogUI();
+    ivSyncNamePresetChips();
+    ivRenderAll();
+  }
+
 /* ===== 07f_settings.js ===== */
 /* ============================================================
-   Part 6: overlays, settings, keyboard, bootstrap
+   Part 8: overlays, settings, keyboard, bootstrap
    ============================================================ */
   var settingsOpen = false;
   var settingsOpener = null;
@@ -4690,6 +6799,19 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
     swRenderAll();
     renderTimer();
     renderAlarms();
+    calRenderAll();
+    ivRenderAll();
+    if ($('#ivDialog').classList.contains('open')) {
+      var ivt = $('#ivDialogTitle');
+      if (ivt) ivt.textContent = t(iv.editingId ? 'iv.editTitle' : 'iv.newTitle');
+      ivRenderColorGrid();
+      ivSyncDialogUI();
+      ivSyncNamePresetChips();
+      if (iv.draftNameKey) {
+        var ni = $('#ivNameInput');
+        if (ni) ni.value = t('iv.names.' + iv.draftNameKey);
+      }
+    }
     updateClock();
     TitleFx.refresh();
   }
@@ -4762,6 +6884,8 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
     if ($('#alarmRingModal').classList.contains('open')) return $('#alarmRingModal');
     if ($('#timerDoneModal').classList.contains('open')) return $('#timerDoneModal');
     if ($('#alarmDialog').classList.contains('open')) return $('#alarmDialog');
+    if ($('#ivDialog').classList.contains('open')) return $('#ivDialog');
+    if ($('#ivPresetDialog').classList.contains('open')) return $('#ivPresetDialog');
     if (settingsOpen) return $('#settingsSheet');
     return null;
   }
@@ -4788,6 +6912,8 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
       if (e.key === 'Escape' || e.key === 'Esc') {
         if (ringing) { e.preventDefault(); stopAlarm(); return; }
         if (tm.doneOpen) { e.preventDefault(); dismissTimerDone(); return; }
+        if ($('#ivDialog').classList.contains('open')) { e.preventDefault(); closeIvDialog(); return; }
+        if ($('#ivPresetDialog').classList.contains('open')) { e.preventDefault(); closeIvPresetDialog(); return; }
         if ($('#alarmDialog').classList.contains('open')) { e.preventDefault(); closeAlarmDialog(); return; }
         if (settingsOpen) { e.preventDefault(); closeSettings(); return; }
         return;
@@ -4803,6 +6929,7 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
         }
         if (currentView === 'stopwatch') { e.preventDefault(); swToggle(); }
         else if (currentView === 'timer') { e.preventDefault(); timerToggle(); }
+        else if (currentView === 'intervals') { e.preventDefault(); ivToggle(); }
       }
     });
   }
@@ -4823,6 +6950,8 @@ function dict() { return I18N[window.TimmeTheme.getPrefs().lang] || I18N.ru; }
     bindAlarms();
     bindSettings();
     bindGlobalKeys();
+    initCalendar();
+    initIntervals();
     swRenderAll();
     timerReset();
     renderAlarms();
